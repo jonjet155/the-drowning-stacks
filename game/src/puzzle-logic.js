@@ -2,8 +2,11 @@
 // Reading Hall shelf marks -> Map Vault chart -> Microfilm frame 7 -> Pump gauge 3 ->
 // Sluice rivets 9 -> final code 739, understood from three clues, never brute-forced.
 
-import { ROOMS, VALVE_CHOICES, PRICES, KEYPAD_CODE, FINAL_CODE } from './room-data.js';
-import { spendTime, formatClock } from './game-state.js';
+import {
+  ROOMS, VALVE_CHOICES, PRICES, WATER_PRICES_CM, FAST_DRAIN_DISPLACED_CM,
+  KEYPAD_CODE, FINAL_CODE,
+} from './room-data.js';
+import { spendTime, raiseWater, formatClock } from './game-state.js';
 import { playClick, playUnlock, playBuzz, playSplash } from './audio-feedback.js';
 
 const has = (state, item) => state.inventory.includes(item);
@@ -12,11 +15,14 @@ function solve(state, roomId, n) { state.solvedLocks.add(`${roomId}-lock-${n}`);
 function clue(state, roomId, n) { state.foundClues.add(`${roomId}-clue-${n}`); }
 
 export function buyHint(state) {
-  const price = state.hintsBought === 0 ? PRICES.hint1 : PRICES.hint2;
+  const first = state.hintsBought === 0;
+  const price = first ? PRICES.hint1 : PRICES.hint2;
+  const waterCm = first ? WATER_PRICES_CM.hint1 : WATER_PRICES_CM.hint2;
   state.hintsBought += 1;
   state.hintBillSeconds += price;
-  spendTime(state, price);
-  state.message = `HINT (-${formatClock(price)}): ${state.objective}`;
+  // Every clue costs water: the hint raises the live waterline by its cm price.
+  spendTime(state, price, null, waterCm, 'hints');
+  state.message = `HINT (-${formatClock(price)}, water +${waterCm} cm): ${state.objective}`;
   playSplash();
 }
 
@@ -48,7 +54,8 @@ export function submitKeypadCode(state) {
     state.keypadEntry = '';
     state.shake = 14;
     spendTime(state, PRICES.wrongCode,
-      `WRONG CODE -3:00. The water answers, and rises.`);
+      `WRONG CODE -3:00, water +${WATER_PRICES_CM.wrongCode} cm. The river answers.`,
+      WATER_PRICES_CM.wrongCode, 'wrongCodes');
     playBuzz();
   }
 }
@@ -57,18 +64,21 @@ export function chooseValve(state, choiceId) {
   const choice = VALVE_CHOICES.find((c) => c.id === choiceId);
   if (!choice || state.valveChoice) return;
   state.valveChoice = choiceId;
-  spendTime(state, choice.costSeconds);
+  // The valve is priced in water too: slow/overdrive raise this room's level
+  // and join the paid bill; fast drain shoves its water into the Map Vault.
+  spendTime(state, choice.costSeconds, null, choice.waterCm, 'valve');
   solve(state, 'pump-gallery', 5);
   state.flags.add('sluice-open');
   if (choiceId === 'fast') {
     state.flags.add('folios-lost');
-    state.message = 'FAST DRAIN -1:00. The Map Vault floods. Its folios are gone.';
+    state.valveDisplacedCm += FAST_DRAIN_DISPLACED_CM;
+    raiseWater(state, FAST_DRAIN_DISPLACED_CM, 'map-vault');
+    state.message = `FAST DRAIN -1:00. Map Vault +${FAST_DRAIN_DISPLACED_CM} cm — its folios are gone.`;
   } else if (choiceId === 'slow') {
-    state.message = 'SLOW SAFE -6:00. Every folio survives. Six minutes do not.';
+    state.message = `SLOW SAFE -6:00, water +${choice.waterCm} cm here. Every folio survives.`;
   } else {
     state.flags.add('seal-leaking');
-    state.water = Math.min(0.92, state.water + 0.1);
-    state.message = 'PUMP OVERDRIVE -0:00. The seal leaks: water +40%/min here.';
+    state.message = `PUMP OVERDRIVE -0:00, water +${choice.waterCm} cm. The seal leaks from here on.`;
   }
   state.objective = 'Sluice Gate: count the rivets, then the final keypad.';
   state.radio = 'INGRID HALVORSEN (plate): "Whatever you picked, Mara, commit to it."';
@@ -92,7 +102,7 @@ export function useInventoryItem(state, itemId) {
   } else if (itemId === 'wrench' && room === 'pump-gallery') {
     state.flags.add('impeller-freed'); solve(state, 'pump-gallery', 3);
     state.message = 'Impeller freed. The screaming stops. The gauge reads 3 — second number.';
-    state.objective = 'Choose a drain valve. Every choice has a price.';
+    state.objective = 'Choose a drain valve. Every clue costs water.';
     playUnlock();
   } else if (itemId === 'seal-ring' && room === 'pump-gallery') {
     state.flags.add('seal-fixed'); solve(state, 'pump-gallery', 2);
@@ -128,7 +138,7 @@ export function activateHotspot(state, id) {
       state.keypadTarget = room === 'sluice-gate' || room === 'directors-strongroom' ? 'final' : 'gate';
       state.message = state.keypadTarget === 'final'
         ? 'Final keypad. Three numbers you understand: frame, gauge, rivets.'
-        : 'Brass keypad. Four digits. Wrong code costs -3:00.';
+        : 'Brass keypad. Four digits. Wrong code: -3:00 and +9 cm of water.';
       break;
     case 'safe':
       if (!has(state, 'microfilm-reel')) {
@@ -165,7 +175,7 @@ export function activateHotspot(state, id) {
     case 'chart':
       clue(state, 'map-vault', 1); clue(state, 'map-vault', 2);
       state.view = 'clue';
-      state.message = 'The flood chart prices every valve choice in minutes.';
+      state.message = 'The flood chart prices every valve choice in minutes and water.';
       break;
     case 'reader':
       if (has(state, 'microfilm-reel')) useInventoryItem(state, 'microfilm-reel');

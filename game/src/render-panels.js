@@ -1,7 +1,9 @@
 // Panels and full-screen views: flood clock header, side panel, inventory strip,
 // the clue desk (shot 2), the progress map (shot 3) and the debrief (shot 4).
 
-import { ROOMS, ITEMS, VALVE_CHOICES, PUMP_PARTS, PUZZLE_STATE_COUNT } from './room-data.js';
+import {
+  ROOMS, ITEMS, VALVE_CHOICES, PUMP_PARTS, PUZZLE_STATE_COUNT, WATER_PRICES_CM,
+} from './room-data.js';
 import { formatClock, roomsOpen } from './game-state.js';
 import { gradeFor } from './puzzle-logic.js';
 import { W, H, SCENE, PANEL_X, rr, text, wrapText, tag, drawKeyIcon, drawValveWheel, drawPadlock } from './render-scene.js';
@@ -11,11 +13,11 @@ const BRASS = '#c9973f', BRASS_D = '#9a7227', TEAL = '#177e78', INK = '#33241a',
 const SANS = 'Helvetica, Arial, sans-serif';
 
 export const PANEL_BUTTONS = [
-  { id: 'view-clue', label: 'CLUE DESK', x: PANEL_X + 18, y: 452, w: 228, h: 44 },
-  { id: 'view-map', label: 'ARCHIVE MAP', x: PANEL_X + 18, y: 506, w: 228, h: 44 },
-  { id: 'hint', label: 'HINT', x: PANEL_X + 18, y: 560, w: 228, h: 44 },
-  { id: 'prev-room', label: '◀ ROOM', x: PANEL_X + 18, y: 614, w: 110, h: 44 },
-  { id: 'next-room', label: 'ROOM ▶', x: PANEL_X + 136, y: 614, w: 110, h: 44 },
+  { id: 'view-clue', label: 'CLUE DESK', x: PANEL_X + 18, y: 458, w: 110, h: 42 },
+  { id: 'view-map', label: 'MAP', x: PANEL_X + 136, y: 458, w: 110, h: 42 },
+  { id: 'hint', label: 'HINT', x: PANEL_X + 18, y: 508, w: 228, h: 42 },
+  { id: 'prev-room', label: '◀ ROOM', x: PANEL_X + 18, y: 558, w: 110, h: 42 },
+  { id: 'next-room', label: 'ROOM ▶', x: PANEL_X + 136, y: 558, w: 110, h: 42 },
 ];
 export const VALVE_CARDS = VALVE_CHOICES.map((c, i) => ({
   id: `valve-${c.id}`, choice: c, x: 736, y: 150 + i * 138, w: 504, h: 122,
@@ -72,7 +74,7 @@ export function drawHeader(ctx, state) {
   ctx.fillStyle = WOOD_D; ctx.fillRect(0, 0, W, 88);
   ctx.fillStyle = BRASS; ctx.fillRect(0, 84, W, 4);
   text(ctx, 'THE DROWNING STACKS', 28, 36, 46, PAPER, 'left', '900');
-  text(ctx, 'MARA VOSS, ARCHIVIST  •  ONE ROOM  •  THREE LOCKS  •  THE RIVER IS COMING IN',
+  text(ctx, 'MARA VOSS, ARCHIVIST  •  SIX ROOMS  •  30 LOCKS  •  THE RIVER IS COMING IN',
     30, 70, 16, '#e8cf9e', 'left', '700', SANS);
   // Giant flood clock
   ctx.fillStyle = RED; rr(ctx, 986, 10, 266, 68, 12); ctx.fill();
@@ -85,31 +87,48 @@ export function drawSidePanel(ctx, state) {
   ctx.fillStyle = CREAM; ctx.fillRect(PANEL_X, SCENE.y, W - PANEL_X, SCENE.h);
   ctx.fillStyle = BRASS; ctx.fillRect(PANEL_X, SCENE.y, 4, SCENE.h);
   const x = PANEL_X + 18, w = W - PANEL_X - 36;
-  text(ctx, 'ESCAPE PROGRESS', x, 116, 18, WOOD_D, 'left', '900', SANS);
+  text(ctx, 'ESCAPE PROGRESS', x, 112, 18, WOOD_D, 'left', '900', SANS);
   const open = roomsOpen(state);
-  text(ctx, `${open} / 6 ROOMS OPEN`, x, 152, 26, INK, 'left', '900', SANS);
+  text(ctx, `${open} / 6 ROOMS OPEN`, x, 144, 26, INK, 'left', '900', SANS);
   for (let i = 0; i < 6; i++) {
     ctx.fillStyle = i < open ? TEAL : '#d8c9a8';
-    rr(ctx, x + i * 39, 176, 33, 16, 8); ctx.fill();
+    rr(ctx, x + i * 39, 162, 33, 15, 7); ctx.fill();
   }
-  text(ctx, `LOCKS SOLVED  ${state.solvedLocks.size} / 30`, x, 216, 19, INK, 'left', '900', SANS);
-  text(ctx, `CLUES FOUND  ${state.foundClues.size} / 24`, x, 244, 19, INK, 'left', '900', SANS);
-  ctx.fillStyle = PAPER; rr(ctx, x, 264, w, 84, 10); ctx.fill();
+  text(ctx, `LOCKS SOLVED  ${state.solvedLocks.size} / 30`, x, 196, 19, INK, 'left', '900', SANS);
+  text(ctx, `CLUES FOUND  ${state.foundClues.size} / 24`, x, 222, 19, INK, 'left', '900', SANS);
+  // The water price list: every priced action, minutes and cm side by side.
+  ctx.fillStyle = '#173f3d'; rr(ctx, x, 238, w, 132, 10); ctx.fill();
+  text(ctx, 'WATER PRICE LIST', x + 12, 258, 16, '#7fe8dc', 'left', '900', SANS);
+  const prices = [
+    ['HINT 1', `-2:00  +${WATER_PRICES_CM.hint1} cm`],
+    ['HINT 2', `-5:00  +${WATER_PRICES_CM.hint2} cm`],
+    ['WRONG CODE', `-3:00  +${WATER_PRICES_CM.wrongCode} cm`],
+    ['FAST DRAIN', 'vault +40 cm'],
+  ];
+  prices.forEach(([label, value], i) => {
+    const y = 284 + i * 24;
+    text(ctx, label, x + 12, y, 15, '#eafffb', 'left', '900', SANS);
+    text(ctx, value, x + w - 12, y, 15, '#ff9d8a', 'right', '900', SANS);
+  });
+  ctx.fillStyle = PAPER; rr(ctx, x, 380, w, 68, 10); ctx.fill();
   ctx.strokeStyle = BRASS_D; ctx.lineWidth = 2; ctx.stroke();
-  text(ctx, 'NEXT STEP', x + 12, 282, 15, RED, 'left', '900', SANS);
-  wrapText(ctx, state.objective, x + 12, 304, w - 24, 21, 17, INK, '700', SANS);
-  ctx.fillStyle = '#173f3d'; rr(ctx, x, 358, w, 82, 10); ctx.fill();
-  text(ctx, '📻 RADIO', x + 12, 376, 15, '#7fe8dc', 'left', '900', SANS);
-  wrapText(ctx, state.radio.replace('ELIAS REN (radio): ', 'ELIAS: '), x + 12, 398, w - 24, 20, 16, '#eafffb', '700', SANS);
+  text(ctx, 'NEXT STEP', x + 12, 398, 15, RED, 'left', '900', SANS);
+  wrapText(ctx, state.objective, x + 12, 420, w - 24, 20, 16, INK, '700', SANS);
   for (const b of PANEL_BUTTONS) {
     const label = b.id === 'hint'
-      ? `HINT  ${state.hintsBought === 0 ? '-2:00' : '-5:00'}`
+      ? (state.hintsBought === 0
+        ? `HINT -2:00 \u00B7 +${WATER_PRICES_CM.hint1} cm`
+        : `HINT -5:00 \u00B7 +${WATER_PRICES_CM.hint2} cm`)
       : b.label;
     ctx.fillStyle = b.id === 'hint' ? '#f3dfae' : PAPER;
     rr(ctx, b.x, b.y, b.w, b.h, 10); ctx.fill();
     ctx.strokeStyle = WOOD; ctx.lineWidth = 3; ctx.stroke();
-    text(ctx, label, b.x + b.w / 2, b.y + b.h / 2 + 1, 20, INK, 'center', '900', SANS);
+    text(ctx, label, b.x + b.w / 2, b.y + b.h / 2 + 1, b.w < 200 ? 18 : 20, INK, 'center', '900', SANS);
   }
+  // Radio strip under the buttons
+  ctx.fillStyle = '#173f3d'; rr(ctx, x, 610, w, 62, 10); ctx.fill();
+  wrapText(ctx, state.radio.replace('ELIAS REN (radio): ', 'ELIAS: '),
+    x + 12, 630, w - 24, 19, 15, '#eafffb', '700', SANS);
 }
 
 export function drawInventory(ctx, state) {
@@ -151,16 +170,19 @@ export function drawClueDesk(ctx, state) {
   text(ctx, 'THE CHAIN OF CLUES', 68, 360, 22, WOOD_D, 'left', '900', SANS);
   const chain = [
     '1  Shelf marks 4-1-9-2  →  opens the Map Vault',
-    '2  Flood chart  →  prices every valve choice',
+    '2  Flood chart  →  prices every choice in water',
     '3  Microfilm FRAME 7  →  first number of the final code',
     '4  Pump gauge reads 3  →  second number',
     '5  Nine sluice rivets  →  third number.  Final: 7-3-9',
   ];
   chain.forEach((line, i) => text(ctx, line, 68, 396 + i * 34, 21, INK, 'left', '700', SANS));
-  ctx.fillStyle = '#f3dfae'; rr(ctx, 68, 574, 600, 68, 10); ctx.fill();
-  text(ctx, 'PRICES:  HINT 1 -2:00  •  HINT 2 -5:00', 368, 594, 21, INK, 'center', '900', SANS);
-  text(ctx, 'WRONG CODE -3:00 + water rises', 368, 622, 21, RED, 'center', '900', SANS);
-  // Valve pick-1-of-3, priced in minutes
+  ctx.fillStyle = '#173f3d'; rr(ctx, 68, 554, 600, 96, 10); ctx.fill();
+  text(ctx, 'EVERY CLUE COSTS WATER', 368, 578, 23, '#fdf6e3', 'center', '900', SANS);
+  text(ctx, `HINT 1 -2:00 +${WATER_PRICES_CM.hint1} cm   •   HINT 2 -5:00 +${WATER_PRICES_CM.hint2} cm`,
+    368, 606, 20, '#ff9d8a', 'center', '900', SANS);
+  text(ctx, `WRONG CODE -3:00 +${WATER_PRICES_CM.wrongCode} cm   •   FAST DRAIN: vault floods`,
+    368, 632, 20, '#ff9d8a', 'center', '900', SANS);
+  // Valve pick-1-of-3, priced in minutes and water
   text(ctx, 'DRAIN VALVE — PICK 1 OF 3', 736, 124, 26, WOOD_D, 'left', '900', SANS);
   for (const card of VALVE_CARDS) {
     const chosen = state.valveChoice === card.choice.id;
@@ -168,10 +190,14 @@ export function drawClueDesk(ctx, state) {
     rr(ctx, card.x, card.y, card.w, card.h, 14); ctx.fill();
     ctx.strokeStyle = chosen ? TEAL : WOOD; ctx.lineWidth = chosen ? 6 : 3; ctx.stroke();
     drawValveWheel(ctx, card.x + 52, card.y + 52, 34);
-    text(ctx, card.choice.name, card.x + 104, card.y + 36, 30, INK, 'left', '900', SANS);
-    text(ctx, card.choice.price, card.x + card.w - 24, card.y + 36, 34, RED, 'right', '900', SANS);
-    wrapText(ctx, card.choice.consequence, card.x + 104, card.y + 76, card.w - 230, 24, 20, INK, '400', SANS);
-    if (chosen) text(ctx, '✓ CHOSEN', card.x + card.w - 24, card.y + 94, 18, TEAL, 'right', '900', SANS);
+    text(ctx, card.choice.name, card.x + 104, card.y + 34, 30, INK, 'left', '900', SANS);
+    text(ctx, card.choice.price, card.x + card.w - 24, card.y + 34, 34, RED, 'right', '900', SANS);
+    text(ctx, card.choice.waterNote, card.x + card.w - 24, card.y + 68, 19, TEAL, 'right', '900', SANS);
+    text(ctx, card.choice.consequence, card.x + 104, card.y + 94, 20, INK, 'left', '400', SANS);
+    if (chosen) {
+      ctx.fillStyle = TEAL; rr(ctx, card.x + card.w - 138, card.y - 13, 122, 26, 13); ctx.fill();
+      text(ctx, '✓ CHOSEN', card.x + card.w - 77, card.y, 16, '#ffffff', 'center', '900', SANS);
+    }
   }
   // Pump parts with consequences
   text(ctx, 'PUMP — INGRID HALVORSEN\'S PLATE', 736, 580, 20, WOOD_D, 'left', '900', SANS);
@@ -187,12 +213,15 @@ export function drawClueDesk(ctx, state) {
 export function drawProgressMap(ctx, state) {
   ctx.fillStyle = '#e9d9b8'; ctx.fillRect(0, SCENE.y, W, SCENE.h);
   text(ctx, 'THE ARCHIVE — 6 ROOMS, 30 LOCKS, 24 CLUES', 40, 126, 34, WOOD_D, 'left', '900');
-  text(ctx, `${PUZZLE_STATE_COUNT} puzzle states  •  ${roomsOpen(state)} of 6 rooms open  •  water rising in every frame`,
+  text(ctx, `EVERY CLUE COSTS WATER  •  ${roomsOpen(state)} of 6 rooms open`
+    + `  •  paid water +${state.waterPaidCm} cm  •  ${PUZZLE_STATE_COUNT} puzzle states`,
     40, 162, 20, INK, 'left', '700', SANS);
-  const statusColor = { DRY: TEAL, FLOODING: RED, LOCKED: '#8a6d3b', OPEN: TEAL };
+  const statusColor = { DRY: TEAL, FLOODING: RED, FLOODED: RED, LOCKED: '#8a6d3b', OPEN: TEAL };
   ROOMS.forEach((room, i) => {
     const x = 40 + (i % 3) * 408, y = 188 + Math.floor(i / 3) * 238, w = 384, h = 216;
-    const status = i < roomsOpen(state) ? (room.status === 'LOCKED' ? 'OPEN' : room.status) : 'LOCKED';
+    let status = i < roomsOpen(state) ? (room.status === 'LOCKED' ? 'OPEN' : room.status) : 'LOCKED';
+    // The fast drain's bill lands here: a flooded vault, folios lost.
+    if (room.id === 'map-vault' && state.flags.has('folios-lost')) status = 'FLOODED';
     ctx.fillStyle = PAPER; rr(ctx, x, y, w, h, 14); ctx.fill();
     ctx.strokeStyle = room.hue; ctx.lineWidth = 5; ctx.stroke();
     ctx.fillStyle = room.hue; rr(ctx, x, y, w, 52, 14); ctx.fill();
@@ -216,7 +245,18 @@ export function drawProgressMap(ctx, state) {
       rr(ctx, x + 84 + j * 40, y + 104, 30, 28, 5); ctx.fill();
       text(ctx, found ? '✓' : '?', x + 99 + j * 40, y + 119, 17, found ? '#fff' : WOOD_D, 'center', '900', SANS);
     });
-    wrapText(ctx, room.consequence, x + 18, y + 156, w - 36, 24, 19, INK, '400', SANS);
+    const consequence = room.id === 'map-vault' && state.flags.has('folios-lost')
+      ? 'Fast drain flooded it — folios 1–40 lost to the water.'
+      : room.consequence;
+    wrapText(ctx, consequence, x + 18, y + 150, w - 36, 23, 19, INK, '400', SANS);
+    // Live water level for this room, in cm, as a bar against a 120 cm scale
+    const cm = Math.round(state.roomWaterCm[room.id] ?? 0);
+    text(ctx, `WATER ${cm} cm`, x + 18, y + 196, 17, cm >= 60 ? RED : TEAL, 'left', '900', SANS);
+    ctx.fillStyle = '#d8e8e2'; rr(ctx, x + 132, y + 187, w - 150, 16, 8); ctx.fill();
+    if (cm > 0) {
+      ctx.fillStyle = cm >= 60 ? RED : TEAL;
+      rr(ctx, x + 132, y + 187, Math.max(16, (w - 150) * Math.min(120, cm) / 120), 16, 8); ctx.fill();
+    }
   });
 }
 
@@ -234,13 +274,22 @@ export function drawDebrief(ctx, state) {
     'Charter saved. Hatch wheel turned. Daylight.',
   ];
   steps.forEach((step, i) => {
-    ctx.fillStyle = TEAL; ctx.beginPath(); ctx.arc(92, 256 + i * 52, 17, 0, Math.PI * 2); ctx.fill();
-    text(ctx, String(i + 1), 92, 257 + i * 52, 19, '#fff', 'center', '900', SANS);
-    text(ctx, step, 126, 257 + i * 52, 21, INK, 'left', '700', SANS);
+    ctx.fillStyle = TEAL; ctx.beginPath(); ctx.arc(92, 250 + i * 48, 17, 0, Math.PI * 2); ctx.fill();
+    text(ctx, String(i + 1), 92, 251 + i * 48, 19, '#fff', 'center', '900', SANS);
+    text(ctx, step, 126, 251 + i * 48, 21, INK, 'left', '700', SANS);
   });
-  ctx.fillStyle = '#f3dfae'; rr(ctx, 68, 536, 696, 100, 12); ctx.fill();
-  text(ctx, 'LOST TO THE WATER:  Map Vault folios 1–40', 92, 568, 23, RED, 'left', '900', SANS);
-  text(ctx, 'Fast drain saved minutes. Paper paid for them.', 92, 602, 20, INK, 'left', '400', SANS);
+  // The water bill, summed live from the breakdown: hints + wrong codes
+  // (+ valve, if she paid here) = total paid cm. Fast drain bills the vault.
+  const bill = state.waterPaidBreakdown;
+  ctx.fillStyle = '#173f3d'; rr(ctx, 68, 502, 696, 142, 12); ctx.fill();
+  text(ctx, `WATER YOU PAID FOR: +${state.waterPaidCm} cm HERE`, 92, 534, 27, '#fdf6e3', 'left', '900', SANS);
+  const parts = [`hints +${bill.hints} cm`, `wrong code +${bill.wrongCodes} cm`];
+  if (bill.valve > 0) parts.push(`valve +${bill.valve} cm`);
+  text(ctx, `EVERY CLUE COSTS WATER — ${parts.join(', ')}`, 92, 572, 20, '#ff9d8a', 'left', '900', SANS);
+  text(ctx, state.valveDisplacedCm > 0
+    ? `Fast drain sent +${state.valveDisplacedCm} cm into the Map Vault: folios 1–40 lost.`
+    : 'No room was flooded to save minutes. Paper survived.',
+  92, 606, 20, '#eafffb', 'left', '400', SANS);
   // Grade panel
   ctx.fillStyle = '#173f3d'; rr(ctx, 828, 112, 416, 552, 14); ctx.fill();
   text(ctx, 'TIME LEFT', 1036, 168, 22, '#7fe8dc', 'center', '900', SANS);
@@ -249,13 +298,14 @@ export function drawDebrief(ctx, state) {
   ctx.fillStyle = 'rgba(255,247,232,0.25)'; ctx.fillRect(876, 316, 320, 3);
   const rows = [
     ['HINT BILL', `-${formatClock(state.hintBillSeconds)}`],
+    ['WATER PAID', `+${state.waterPaidCm} cm`],
     ['WRONG CODES', String(state.wrongCodes)],
     ['LOCKS SOLVED', `${state.solvedLocks.size} / 30`],
     ['CLUES FOUND', `${state.foundClues.size} / 24`],
   ];
   rows.forEach(([label, value], i) => {
-    text(ctx, label, 876, 356 + i * 44, 20, '#bfe8e2', 'left', '900', SANS);
-    text(ctx, value, 1196, 356 + i * 44, 24, '#fff7e8', 'right', '900', SANS);
+    text(ctx, label, 876, 350 + i * 40, 20, '#bfe8e2', 'left', '900', SANS);
+    text(ctx, value, 1196, 350 + i * 40, 24, '#fff7e8', 'right', '900', SANS);
   });
   ctx.fillStyle = BRASS; rr(ctx, 876, 544, 320, 84, 12); ctx.fill();
   const grade = gradeFor(state);
@@ -279,7 +329,7 @@ export function drawKeypadModal(ctx, state) {
     text(ctx, key.label, key.x + key.w / 2, key.y + key.h / 2 + 1,
       key.label.length > 1 ? 17 : 30, key.id === 'digit-enter' ? '#fff' : INK, 'center', '900', SANS);
   }
-  text(ctx, 'wrong code: -3:00, water rises', 690, 648, 17, RED, 'center', '900', SANS);
+  text(ctx, `wrong code: -3:00 and +${WATER_PRICES_CM.wrongCode} cm of water`, 690, 648, 17, RED, 'center', '900', SANS);
 }
 
 export function drawHoverLabel(ctx, state) {

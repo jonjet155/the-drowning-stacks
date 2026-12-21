@@ -8,12 +8,14 @@ import { activateHotspot, useInventoryItem, buyHint, submitKeypadCode, chooseVal
 const baseY = SCENE.y + SCENE.h;
 
 // Rectangles match where render-scene.js draws each prop.
+// Order matters: small precise props (keypad, valve, chain) win over the
+// broad shelf-mark areas they overlap.
 export const ROOM_HOTSPOTS = [
-  { id: 'shelf-marks', label: 'SHELF-END MARKS 4 · 1 · 9 · 2', x: 226, y: 190, w: 120, h: 300 },
-  { id: 'shelf-marks', label: 'SHELF-END MARKS 4 · 1 · 9 · 2', x: 670, y: 190, w: 120, h: 300 },
-  { id: 'gate-chain', label: 'GATE CHAIN + PADLOCK', x: 420, y: 360, w: 180, h: 110 },
   { id: 'keypad', label: 'BRASS KEYPAD', x: 690, y: 330, w: 100, h: 170 },
   { id: 'valve-wheel', label: 'RED VALVE WHEEL', x: 816, y: 242, w: 136, h: 136 },
+  { id: 'gate-chain', label: 'GATE CHAIN + PADLOCK', x: 420, y: 360, w: 180, h: 110 },
+  { id: 'shelf-marks', label: 'SHELF-END MARKS 4 · 1 · 9 · 2', x: 226, y: 190, w: 120, h: 300 },
+  { id: 'shelf-marks', label: 'SHELF-END MARKS 4 · 1 · 9 · 2', x: 670, y: 190, w: 120, h: 300 },
   { id: 'desk', label: 'ARCHIVIST DESK', x: 300, y: baseY - 210, w: 330, h: 170 },
   { id: 'safe', label: 'MICROFILM SAFE', x: 60, y: baseY - 210, w: 190, h: 170 },
   { id: 'cabinet', label: 'MAP CABINET', x: 750, y: baseY - 224, w: 210, h: 180 },

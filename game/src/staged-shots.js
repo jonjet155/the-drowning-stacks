@@ -1,12 +1,28 @@
 // Staged screenshot states (?shot=1..4): the climax moment, frozen.
-// Clock 07:42 and the same waterline in every shot; the debrief clock is stopped at 07:42.
+// Clock 07:42 in every shot; the debrief clock is stopped at 07:42.
+// Water bill, consistent across all four shots: hint 1 (-2:00, +6 cm) and
+// hint 2 (-5:00, +15 cm) = hint bill -07:00, +21 cm; one wrong code
+// (-3:00, +9 cm); total paid water here 21 + 9 = +30 cm. The fast drain
+// separately shoved +40 cm into the Map Vault and drowned its folios.
 
-import { ROOMS } from './room-data.js';
+import { ROOMS, WATER_PRICES_CM, FAST_DRAIN_DISPLACED_CM } from './room-data.js';
 
 export function applyStagedShot(state, shot) {
   state.staged = true;
   state.timeLeft = 7 * 60 + 42;   // 07:42
-  state.water = 0.52;             // half the room under teal water
+  state.waterLevelCm = 92;        // waist-high on Mara
+  state.roomWaterCm = {
+    'reading-hall': 92, 'map-vault': 84, 'microfilm-crypt': 12,
+    'pump-gallery': 68, 'sluice-gate': 74, 'directors-strongroom': 0,
+  };
+  state.waterPaidBreakdown = {
+    hints: WATER_PRICES_CM.hint1 + WATER_PRICES_CM.hint2,   // 6 + 15 = 21
+    wrongCodes: WATER_PRICES_CM.wrongCode,                  // 9
+    valve: 0,
+  };
+  state.waterPaidCm = state.waterPaidBreakdown.hints
+    + state.waterPaidBreakdown.wrongCodes;                  // 21 + 9 = 30
+  state.valveDisplacedCm = FAST_DRAIN_DISPLACED_CM;         // Map Vault +40
   state.inventory = ['brass-key', 'valve-handle', 'microfilm-reel', 'flood-chart', 'wrench', 'seal-ring'];
   state.flags = new Set([
     'shelf-marks-read', 'chain-open', 'map-vault-open', 'crypt-open', 'pump-open',

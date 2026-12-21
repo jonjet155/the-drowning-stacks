@@ -137,7 +137,6 @@ function drawSluiceGate(ctx, state) {
     ctx.beginPath(); ctx.arc(kx - 24 + c * 24, ky + 2 + r * 24, 9, 0, Math.PI * 2); ctx.fill();
     text(ctx, String(r * 3 + c + 1), kx - 24 + c * 24, ky + 3 + r * 24, 13, INK, 'center', '900', 'Helvetica, Arial, sans-serif');
   }
-  text(ctx, 'KEYPAD', kx, ky + 82, 17, INK, 'center', '900', 'Helvetica, Arial, sans-serif');
 }
 
 export function drawPadlock(ctx, x, y, s) {
@@ -151,7 +150,7 @@ export function drawPadlock(ctx, x, y, s) {
 }
 
 function drawWallClock(ctx, state) {
-  const x = 368, y = SCENE.y + 108;
+  const x = 368, y = SCENE.y + 134;
   ctx.fillStyle = PAPER; ctx.beginPath(); ctx.arc(x, y, 46, 0, Math.PI * 2); ctx.fill();
   ctx.strokeStyle = WOOD_D; ctx.lineWidth = 7; ctx.stroke();
   // Hands stopped at 4:19, second hand on 2 — the clock agrees with the shelf marks.
@@ -176,10 +175,13 @@ function drawDeskAndProps(ctx, state) {
   rr(ctx, 482, baseY - 128, 112, 30, 4); ctx.fill();
   ctx.fillStyle = BRASS;
   ctx.beginPath(); ctx.arc(392, baseY - 113, 7, 0, Math.PI * 2); ctx.arc(538, baseY - 113, 7, 0, Math.PI * 2); ctx.fill();
-  // Papers + lamp on the desk
+  // Papers + lamp on the desk (the shelf-marks sign hangs clear of the water)
   ctx.fillStyle = PAPER; rr(ctx, 356, baseY - 196, 130, 30, 3); ctx.fill();
   ctx.strokeStyle = '#b8a888'; ctx.lineWidth = 2; ctx.stroke();
-  text(ctx, 'SHELF MARKS 4-1-9-2', 421, baseY - 181, 15, RED, 'center', '900', 'Helvetica, Arial, sans-serif');
+  ctx.strokeStyle = '#b8a888';
+  for (let i = 0; i < 3; i++) {
+    ctx.beginPath(); ctx.moveTo(368, baseY - 188 + i * 8); ctx.lineTo(474, baseY - 188 + i * 8); ctx.stroke();
+  }
   ctx.strokeStyle = BRASS_D; ctx.lineWidth = 6;
   ctx.beginPath(); ctx.moveTo(586, baseY - 168); ctx.lineTo(566, baseY - 236); ctx.stroke();
   ctx.fillStyle = '#2e7d6b';
@@ -187,10 +189,9 @@ function drawDeskAndProps(ctx, state) {
   const glow = ctx.createRadialGradient(566, baseY - 230, 8, 566, baseY - 230, 130);
   glow.addColorStop(0, 'rgba(255,214,120,0.55)'); glow.addColorStop(1, 'rgba(255,214,120,0)');
   ctx.fillStyle = glow; ctx.fillRect(420, baseY - 370, 300, 280);
-  // The brass key, floating / glowing on the desk
-  if (!state.inventory.includes('brass-key') || state.staged) {
+  // The brass key glows on the desk until Mara takes it (staged: in her hand)
+  if (!state.inventory.includes('brass-key')) {
     drawKeyIcon(ctx, 470, baseY - 212, 34, BRASS);
-    tag(ctx, 'BRASS KEY', 470, baseY - 248);
   }
   // Microfilm safe, foreground left, with padlock
   ctx.fillStyle = '#4a5a5e'; rr(ctx, 66, baseY - 196, 168, 150, 12); ctx.fill();
@@ -204,7 +205,6 @@ function drawDeskAndProps(ctx, state) {
     ctx.lineTo(150 + Math.cos(a) * 30, baseY - 122 + Math.sin(a) * 30); ctx.stroke();
   }
   drawPadlock(ctx, 216, baseY - 176, 40);
-  tag(ctx, 'MICROFILM SAFE', 150, baseY - 222);
   // Map cabinet, foreground right, with padlock
   ctx.fillStyle = WOOD; rr(ctx, 756, baseY - 210, 196, 164, 10); ctx.fill();
   ctx.strokeStyle = WOOD_D; ctx.lineWidth = 5; ctx.stroke();
@@ -213,14 +213,12 @@ function drawDeskAndProps(ctx, state) {
     ctx.fillStyle = PAPER; rr(ctx, 812, baseY - 186 + i * 52, 84, 22, 3); ctx.fill();
     text(ctx, ['MAPS', 'FOLIOS', 'CHARTS'][i], 854, baseY - 174 + i * 52, 16, INK, 'center', '900', 'Helvetica, Arial, sans-serif');
   }
-  drawPadlock(ctx, 936, baseY - 196, 40);
-  tag(ctx, 'MAP CABINET', 854, baseY - 222);
+  drawPadlock(ctx, 912, baseY - 196, 40);
   // Red valve wheel on a pipe, clear of the keypad, above the map cabinet
   const vx = 884, vy = SCENE.y + 222;
   ctx.strokeStyle = '#6d7a7d'; ctx.lineWidth = 20;
   ctx.beginPath(); ctx.moveTo(vx, vy); ctx.lineTo(vx, baseY - 210); ctx.stroke();
   drawValveWheel(ctx, vx, vy, 56);
-  tag(ctx, 'VALVE WHEEL', vx, vy - 82);
 }
 
 export function tag(ctx, str, x, y) {
@@ -255,94 +253,230 @@ export function drawValveWheel(ctx, x, y, r) {
 }
 
 function drawMara(ctx, state) {
-  // Mara Voss in a yellow raincoat, standing in the floodwater.
-  const x = 648, feetY = SCENE.y + SCENE.h - 34;
+  // Mara Voss, big in the foreground: yellow raincoat, brass key raised toward
+  // the sluice gate, flood chart in her other hand, head turned to the lock.
+  // Waist (belt) sits at y=541, exactly the staged 92 cm waterline.
+  const x = 555, feetY = SCENE.y + SCENE.h - 16;
   const bob = state.staged ? 0 : Math.sin(state.tick / 22) * 3;
-  const y = feetY + bob;
-  ctx.fillStyle = '#e8a91c'; // raincoat
-  ctx.beginPath();
-  ctx.moveTo(x - 30, y); ctx.lineTo(x - 20, y - 118); ctx.lineTo(x + 20, y - 118); ctx.lineTo(x + 30, y);
-  ctx.closePath(); ctx.fill();
-  ctx.fillStyle = '#c98a12'; ctx.fillRect(x - 24, y - 62, 48, 9); // belt
-  ctx.strokeStyle = '#e8a91c'; ctx.lineWidth = 15; ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.moveTo(x - 18, y - 106); ctx.lineTo(x - 44, y - 52); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(x + 18, y - 106); ctx.lineTo(x + 46, y - 78); ctx.stroke();
-  ctx.fillStyle = '#f2c49b'; ctx.beginPath(); ctx.arc(x, y - 142, 24, 0, Math.PI * 2); ctx.fill(); // face
-  ctx.fillStyle = '#4a2e1c'; // hair
-  ctx.beginPath(); ctx.arc(x, y - 150, 25, Math.PI * 0.95, Math.PI * 2.05); ctx.fill();
-  ctx.fillRect(x - 25, y - 152, 10, 42); ctx.fillRect(x + 15, y - 152, 10, 42);
-  ctx.fillStyle = INK;
-  ctx.beginPath(); ctx.arc(x - 8, y - 142, 2.6, 0, Math.PI * 2); ctx.arc(x + 8, y - 142, 2.6, 0, Math.PI * 2); ctx.fill();
-  ctx.strokeStyle = INK; ctx.lineWidth = 2.4;
-  ctx.beginPath(); ctx.arc(x, y - 132, 8, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
-  // Torch beam toward the gate
-  const beam = ctx.createLinearGradient(x + 46, y - 78, x + 190, y - 150);
-  beam.addColorStop(0, 'rgba(255,226,150,0.5)'); beam.addColorStop(1, 'rgba(255,226,150,0)');
+  const y = feetY + bob;              // 672 staged
+  const waistY = y - 131;             // 541 staged
+  const shoulderY = y - 218;          // 454
+  // Torch beam from her raised hand toward the gate padlock
+  const beam = ctx.createLinearGradient(x + 92, y - 226, x + 30, y - 330);
+  beam.addColorStop(0, 'rgba(255,226,150,0.45)'); beam.addColorStop(1, 'rgba(255,226,150,0)');
   ctx.fillStyle = beam;
-  ctx.beginPath(); ctx.moveTo(x + 46, y - 78); ctx.lineTo(x + 200, y - 196); ctx.lineTo(x + 200, y - 96); ctx.closePath(); ctx.fill();
-  tag(ctx, 'MARA VOSS', x - 34, y - 206);
+  ctx.beginPath();
+  ctx.moveTo(x + 92, y - 226); ctx.lineTo(x - 120, y - 356); ctx.lineTo(x + 96, y - 356);
+  ctx.closePath(); ctx.fill();
+  // Raincoat body
+  ctx.fillStyle = '#e8a91c';
+  ctx.beginPath();
+  ctx.moveTo(x - 72, y); ctx.lineTo(x - 54, shoulderY); ctx.lineTo(x + 54, shoulderY);
+  ctx.lineTo(x + 72, y); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#d1940f';
+  ctx.beginPath();
+  ctx.moveTo(x + 54, shoulderY); ctx.lineTo(x + 72, y); ctx.lineTo(x + 30, y);
+  ctx.lineTo(x + 22, shoulderY); ctx.closePath(); ctx.fill();
+  // Collar, placket, buttons, belt at the waterline
+  ctx.fillStyle = '#c98a12';
+  ctx.beginPath();
+  ctx.moveTo(x - 30, shoulderY - 4); ctx.lineTo(x + 30, shoulderY - 4);
+  ctx.lineTo(x, shoulderY + 42); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = '#a86f08'; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.moveTo(x, shoulderY + 42); ctx.lineTo(x, y - 8); ctx.stroke();
+  ctx.fillStyle = WOOD_D;
+  [58, 84].forEach((dy) => {
+    ctx.beginPath(); ctx.arc(x + 14, shoulderY + dy, 5, 0, Math.PI * 2); ctx.fill();
+  });
+  ctx.fillStyle = '#8a5a12'; ctx.fillRect(x - 62, waistY - 10, 124, 18);
+  ctx.fillStyle = BRASS; rr(ctx, x - 14, waistY - 8, 28, 14, 3); ctx.fill();
+  // Left arm forward, holding the flood chart clear of the water
+  ctx.strokeStyle = '#e8a91c'; ctx.lineWidth = 26; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(x - 48, shoulderY + 18); ctx.lineTo(x - 96, waistY - 34); ctx.stroke();
+  ctx.fillStyle = '#f2c49b';
+  ctx.beginPath(); ctx.arc(x - 98, waistY - 36, 13, 0, Math.PI * 2); ctx.fill();
+  ctx.save();
+  ctx.translate(x - 118, waistY - 62); ctx.rotate(-0.14);
+  ctx.fillStyle = PAPER; rr(ctx, -44, -34, 88, 68, 4); ctx.fill();
+  ctx.strokeStyle = BRASS_D; ctx.lineWidth = 3; ctx.stroke();
+  ctx.strokeStyle = TEAL; ctx.lineWidth = 4;
+  ctx.beginPath();
+  for (let i = 0; i <= 4; i++) {
+    const px = -34 + i * 17, py = 18 - i * 9;
+    i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+  }
+  ctx.stroke();
+  ctx.fillStyle = RED; ctx.beginPath(); ctx.arc(34, -18, 6, 0, Math.PI * 2); ctx.fill();
+  text(ctx, 'CHART', 0, -20, 15, WOOD_D, 'center', '900', 'Helvetica, Arial, sans-serif');
+  ctx.restore();
+  // Right arm raised, brass key up toward the gate
+  ctx.strokeStyle = '#e8a91c'; ctx.lineWidth = 26;
+  ctx.beginPath(); ctx.moveTo(x + 48, shoulderY + 18); ctx.lineTo(x + 86, shoulderY - 52); ctx.stroke();
+  ctx.fillStyle = '#f2c49b';
+  ctx.beginPath(); ctx.arc(x + 88, shoulderY - 56, 13, 0, Math.PI * 2); ctx.fill();
+  drawKeyIcon(ctx, x + 92, shoulderY - 86, 36, BRASS);
+  // Head, turned toward the gate: bun, side hair, determined face
+  const hx = x + 6, hy = shoulderY - 52;
+  ctx.fillStyle = '#4a2e1c';
+  ctx.beginPath(); ctx.arc(hx - 30, hy - 30, 17, 0, Math.PI * 2); ctx.fill();   // bun
+  ctx.fillRect(hx - 40, hy - 34, 16, 78);                                       // back hair
+  ctx.fillStyle = '#f2c49b';
+  ctx.beginPath(); ctx.arc(hx, hy, 37, 0, Math.PI * 2); ctx.fill();             // face
+  ctx.fillStyle = '#4a2e1c';
+  ctx.beginPath(); ctx.arc(hx - 6, hy - 18, 37, Math.PI * 0.95, Math.PI * 1.95); ctx.fill();
+  ctx.fillRect(hx - 42, hy - 16, 15, 58);
+  ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(hx + 2, hy - 14); ctx.lineTo(hx + 16, hy - 10); ctx.stroke();  // brow
+  ctx.beginPath(); ctx.moveTo(hx + 22, hy - 12); ctx.lineTo(hx + 33, hy - 14); ctx.stroke();
+  ctx.fillStyle = INK;
+  ctx.beginPath(); ctx.arc(hx + 11, hy - 2, 4, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(hx + 28, hy - 3, 3.6, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#c98a5e'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(hx + 24, hy + 4); ctx.lineTo(hx + 20, hy + 13); ctx.stroke();  // nose
+  ctx.strokeStyle = INK; ctx.lineWidth = 3.6;
+  ctx.beginPath(); ctx.arc(hx + 16, hy + 24, 10, 0.1 * Math.PI, 0.75 * Math.PI); ctx.stroke(); // set mouth
+  ctx.fillStyle = 'rgba(220,120,90,0.45)';
+  ctx.beginPath(); ctx.arc(hx - 2, hy + 14, 9, 0, Math.PI * 2); ctx.fill();     // cheek
+}
+
+// The rendered waterline is the state: 1.6 px per cm of waterLevelCm, so a
+// priced action visibly lifts the line (hint 2 = +15 cm = +24 px).
+export const WATER_PX_PER_CM = 1.6;
+export function waterlineY(state) {
+  return SCENE.y + SCENE.h - Math.min(140, state.waterLevelCm) * WATER_PX_PER_CM;
 }
 
 function drawWater(ctx, state) {
   const bottom = SCENE.y + SCENE.h;
-  const levelY = bottom - state.water * SCENE.h * 0.72;
+  const levelY = waterlineY(state);
+  const wave = (x) => levelY + Math.sin(x / 46 + (state.staged ? 0 : state.tick / 16)) * 4;
   const grad = ctx.createLinearGradient(0, levelY, 0, bottom);
-  grad.addColorStop(0, 'rgba(47,168,160,0.42)');
-  grad.addColorStop(1, 'rgba(15,95,92,0.74)');
+  grad.addColorStop(0, 'rgba(47,168,160,0.58)');
+  grad.addColorStop(1, 'rgba(13,84,82,0.88)');
   ctx.fillStyle = grad;
   ctx.beginPath();
   ctx.moveTo(0, bottom);
-  for (let x = 0; x <= SCENE.w; x += 16) {
-    const y = levelY + Math.sin(x / 46 + (state.staged ? 0 : state.tick / 16)) * 5;
-    ctx.lineTo(x, y);
-  }
+  for (let x = 0; x <= SCENE.w; x += 16) ctx.lineTo(x, wave(x));
   ctx.lineTo(SCENE.w, bottom);
   ctx.closePath(); ctx.fill();
-  // Bright waterline + reflections
-  ctx.strokeStyle = 'rgba(190,255,246,0.95)'; ctx.lineWidth = 4;
+  // Hard bright waterline across the whole room, plus a foam line under it
+  ctx.strokeStyle = 'rgba(225,255,250,0.98)'; ctx.lineWidth = 6;
+  ctx.beginPath();
+  for (let x = 0; x <= SCENE.w; x += 16) x === 0 ? ctx.moveTo(x, wave(x)) : ctx.lineTo(x, wave(x));
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(160,240,230,0.55)'; ctx.lineWidth = 3;
   ctx.beginPath();
   for (let x = 0; x <= SCENE.w; x += 16) {
-    const y = levelY + Math.sin(x / 46 + (state.staged ? 0 : state.tick / 16)) * 5;
+    const y = wave(x) + 11;
     x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
   }
   ctx.stroke();
-  ctx.strokeStyle = 'rgba(255,220,150,0.5)'; ctx.lineWidth = 5;
+  // Warm reflections and ripple rings on the surface
+  ctx.strokeStyle = 'rgba(255,220,150,0.55)'; ctx.lineWidth = 5; ctx.lineCap = 'round';
   for (let i = 0; i < 26; i++) {
     const x = 40 + i * 38 + (i % 3) * 9;
-    const y = levelY + 22 + (i % 5) * 34;
+    const y = levelY + 24 + (i % 5) * 26;
     if (y > bottom - 14) continue;
-    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 20, y); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 22, y); ctx.stroke();
   }
+  ctx.strokeStyle = 'rgba(225,255,250,0.5)'; ctx.lineWidth = 3;
+  [[180, 34], [392, 58], [812, 40], [918, 76]].forEach(([x, dy]) => {
+    ctx.beginPath(); ctx.ellipse(x, levelY + dy, 44, 9, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(x, levelY + dy, 24, 5, 0, 0, Math.PI * 2); ctx.stroke();
+  });
   // Floating paper
-  ctx.fillStyle = 'rgba(253,246,227,0.9)';
-  [[210, 60], [430, 96], [760, 70], [900, 120]].forEach(([x, dy], i) => {
+  ctx.fillStyle = 'rgba(253,246,227,0.92)';
+  [[210, 52], [430, 84], [760, 62], [900, 104]].forEach(([x, dy], i) => {
+    if (levelY + dy > bottom - 16) return;
     ctx.save(); ctx.translate(x, levelY + dy); ctx.rotate((i - 1.5) * 0.16);
     ctx.fillRect(-26, -8, 52, 16); ctx.restore();
   });
   return levelY;
 }
 
+function drawMantraBanner(ctx, room) {
+  // The identity mechanic as a hung sign over the room: readable at thumbnail.
+  ctx.fillStyle = '#173f3d'; ctx.fillRect(0, SCENE.y, SCENE.w, 78);
+  ctx.fillStyle = BRASS; ctx.fillRect(0, SCENE.y + 78, SCENE.w, 5);
+  ctx.strokeStyle = BRASS; ctx.lineWidth = 3;
+  [70, SCENE.w - 70].forEach((x) => {
+    ctx.beginPath(); ctx.moveTo(x, SCENE.y); ctx.lineTo(x, SCENE.y + 14); ctx.stroke();
+    ctx.fillStyle = BRASS; ctx.beginPath(); ctx.arc(x, SCENE.y + 18, 5, 0, Math.PI * 2); ctx.fill();
+  });
+  text(ctx, 'EVERY CLUE COSTS WATER', SCENE.w / 2, SCENE.y + 34, 45, '#fdf6e3', 'center', '900');
+  text(ctx, room.name, SCENE.w / 2, SCENE.y + 66, 16, '#7fe8dc', 'center', '900',
+    'Helvetica, Arial, sans-serif');
+}
+
+function drawWaterGauge(ctx, state, levelY) {
+  // Vertical gauge on the scene edge: the live level, the paid water, and
+  // where the next hint would push the line.
+  const gx = 972, gw = 30, top = 214, bottom = 652, maxCm = 120;
+  const yFor = (cm) => bottom - (Math.min(maxCm, cm) / maxCm) * (bottom - top);
+  ctx.fillStyle = 'rgba(253,246,227,0.96)';
+  rr(ctx, gx - 34, top - 34, gw + 46, bottom - top + 52, 12); ctx.fill();
+  ctx.strokeStyle = BRASS_D; ctx.lineWidth = 3; ctx.stroke();
+  text(ctx, 'cm', gx + gw / 2, top - 18, 17, WOOD_D, 'center', '900', 'Helvetica, Arial, sans-serif');
+  ctx.fillStyle = '#d8e8e2'; rr(ctx, gx, top, gw, bottom - top, 6); ctx.fill();
+  const fillTop = yFor(state.waterLevelCm);
+  const grad = ctx.createLinearGradient(0, fillTop, 0, bottom);
+  grad.addColorStop(0, TEAL_L); grad.addColorStop(1, '#0f5f5c');
+  ctx.fillStyle = grad; rr(ctx, gx, fillTop, gw, bottom - fillTop, 6); ctx.fill();
+  // Paid water shown as the red band at the top of the fill
+  if (state.waterPaidCm > 0) {
+    ctx.fillStyle = 'rgba(194,59,46,0.85)';
+    const paidBottom = yFor(state.waterLevelCm - state.waterPaidCm);
+    ctx.fillRect(gx, fillTop, gw, Math.max(4, paidBottom - fillTop));
+    if (paidBottom - fillTop > 44) {
+      ctx.save();
+      ctx.translate(gx + gw / 2, (fillTop + paidBottom) / 2);
+      ctx.rotate(-Math.PI / 2);
+      text(ctx, `paid +${state.waterPaidCm}`, 0, 0, 14, '#ffffff', 'center', '900',
+        'Helvetica, Arial, sans-serif');
+      ctx.restore();
+    }
+  }
+  ctx.strokeStyle = WOOD_D; ctx.lineWidth = 2; rr(ctx, gx, top, gw, bottom - top, 6); ctx.stroke();
+  [0, 30, 60, 90, 120].forEach((cm) => {
+    const y = yFor(cm);
+    ctx.strokeStyle = WOOD_D; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(gx - 8, y); ctx.lineTo(gx, y); ctx.stroke();
+    text(ctx, String(cm), gx - 12, y, 15, WOOD_D, 'right', '900', 'Helvetica, Arial, sans-serif');
+  });
+  // Now-marker, level with the room waterline story: 92 cm at her waist
+  ctx.fillStyle = RED;
+  ctx.beginPath();
+  ctx.moveTo(gx - 30, fillTop); ctx.lineTo(gx - 14, fillTop - 9); ctx.lineTo(gx - 14, fillTop + 9);
+  ctx.closePath(); ctx.fill();
+  void levelY;
+}
+
 export function drawRoomScene(ctx, state) {
   const room = ROOMS[state.roomIndex];
   // Back wall, warm plaster with wainscot
   ctx.fillStyle = '#e9d9b8'; ctx.fillRect(0, SCENE.y, SCENE.w, SCENE.h);
-  ctx.fillStyle = '#dcc69c'; ctx.fillRect(0, SCENE.y, SCENE.w, 54);
-  text(ctx, room.name, SCENE.w / 2, SCENE.y + 27, 26, WOOD_D, 'center', '900');
   drawShelfWall(ctx, 'left', room);
   drawShelfWall(ctx, 'right', room);
   drawSluiceGate(ctx, state);
   drawWallClock(ctx, state);
   drawDeskAndProps(ctx, state);
-  const levelY = drawWater(ctx, state);
-  // Mara and the prop labels stay readable above the floodwater.
   drawMara(ctx, state);
-  const baseY = SCENE.y + SCENE.h;
-  tag(ctx, 'MICROFILM SAFE', 150, baseY - 222);
-  tag(ctx, 'BRASS KEY', 470, baseY - 248);
-  tag(ctx, 'MAP CABINET', 854, baseY - 222);
-  tag(ctx, 'KEYPAD', SCENE.w / 2 + 209, SCENE.y + 358);
-  // Waterline label
-  ctx.fillStyle = TEAL; rr(ctx, 14, levelY - 40, 196, 32, 16); ctx.fill();
-  text(ctx, '▲ WATER RISING', 112, levelY - 23, 17, '#eafffb', 'center', '900', 'Helvetica, Arial, sans-serif');
+  const levelY = drawWater(ctx, state);
+  // Foam ring where the waterline crosses Mara's waist
+  ctx.strokeStyle = 'rgba(240,255,252,0.95)'; ctx.lineWidth = 5;
+  ctx.beginPath(); ctx.ellipse(555, levelY + 3, 92, 13, 0, 0.08 * Math.PI, 0.92 * Math.PI); ctx.stroke();
+  ctx.strokeStyle = 'rgba(240,255,252,0.55)'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.ellipse(555, levelY + 12, 118, 16, 0, 0.1 * Math.PI, 0.9 * Math.PI); ctx.stroke();
+  // Shelf-marks sign, hung clear above the waterline
+  ctx.fillStyle = PAPER; rr(ctx, 22, 446, 272, 48, 10); ctx.fill();
+  ctx.strokeStyle = RED; ctx.lineWidth = 4; ctx.stroke();
+  text(ctx, 'SHELF MARKS 4-1-9-2', 158, 471, 25, RED, 'center', '900',
+    'Helvetica, Arial, sans-serif');
+  // Waterline pill: the level, in cm, where the eye lands
+  ctx.fillStyle = TEAL; rr(ctx, 22, levelY - 44, 252, 36, 18); ctx.fill();
+  text(ctx, `\u25B2 ${Math.round(state.waterLevelCm)} cm \u2014 AT HER WAIST`, 148, levelY - 25, 19,
+    '#eafffb', 'center', '900', 'Helvetica, Arial, sans-serif');
+  drawWaterGauge(ctx, state, levelY);
+  drawMantraBanner(ctx, room);
   void CREAM;
 }
