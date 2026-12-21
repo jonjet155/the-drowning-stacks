@@ -1,0 +1,348 @@
+// Scene rendering: one room in a single frame, drawn with canvas shapes.
+// Warm cream paper, brass, warm wood, teal floodwater, one red valve wheel.
+
+import { ROOMS } from './room-data.js';
+
+export const W = 1280, H = 800;
+export const SCENE = { x: 0, y: 88, w: 1016, h: 600 };
+export const PANEL_X = 1016;
+
+const CREAM = '#f7ecd4', PAPER = '#fdf6e3', WOOD = '#7a4a2a', WOOD_D = '#5d3620';
+const BRASS = '#c9973f', BRASS_D = '#9a7227', TEAL = '#177e78', TEAL_L = '#2fa8a0';
+const INK = '#33241a', RED = '#c23b2e';
+
+export function rr(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, r);
+}
+export function text(ctx, str, x, y, size, color = INK, align = 'left', weight = '700', font = 'Georgia, serif') {
+  ctx.fillStyle = color;
+  ctx.font = `${weight} ${size}px ${font}`;
+  ctx.textAlign = align;
+  ctx.textBaseline = 'middle';
+  ctx.fillText(str, x, y);
+}
+export function wrapText(ctx, str, x, y, maxWidth, lineHeight, size, color = INK, weight = '400', font = 'Helvetica, Arial, sans-serif') {
+  ctx.font = `${weight} ${size}px ${font}`;
+  const words = str.split(' ');
+  let line = '', yy = y;
+  for (const word of words) {
+    const test = line ? `${line} ${word}` : word;
+    if (ctx.measureText(test).width > maxWidth && line) {
+      text(ctx, line, x, yy, size, color, 'left', weight, font);
+      line = word; yy += lineHeight;
+    } else line = test;
+  }
+  if (line) text(ctx, line, x, yy, size, color, 'left', weight, font);
+  return yy + lineHeight;
+}
+
+function drawShelfWall(ctx, side, room) {
+  // Perspective document shelves filling the left and right of the frame.
+  const top = SCENE.y, bottom = SCENE.y + SCENE.h;
+  const outerX = side === 'left' ? 0 : SCENE.w;
+  const innerX = side === 'left' ? 300 : SCENE.w - 300;
+  ctx.fillStyle = WOOD_D;
+  ctx.beginPath();
+  ctx.moveTo(outerX, top); ctx.lineTo(innerX, top + 70);
+  ctx.lineTo(innerX, bottom - 90); ctx.lineTo(outerX, bottom);
+  ctx.closePath(); ctx.fill();
+  const spineColors = ['#a85b3a', '#7d8a4a', '#4a6d8a', '#b08a3e', '#8a4a5a', '#5a7a6d', '#c2a15a'];
+  for (let row = 0; row < 6; row++) {
+    const t0 = row / 6, t1 = (row + 1) / 6;
+    const yOuter0 = top + 18 + t0 * (SCENE.h - 40);
+    const yInner0 = top + 88 + t0 * (SCENE.h - 180);
+    const yOuter1 = top + 18 + t1 * (SCENE.h - 40);
+    const yInner1 = top + 88 + t1 * (SCENE.h - 180);
+    for (let i = 0; i < 9; i++) {
+      const u0 = i / 9, u1 = (i + 1) / 9 - 0.012;
+      const x = (u) => outerX + (innerX - outerX) * u;
+      const yTop = (u) => yOuter0 + (yInner0 - yOuter0) * u;
+      const yBot = (u) => yOuter1 + (yInner1 - yOuter1) * u;
+      ctx.fillStyle = spineColors[(row * 3 + i * 2 + (side === 'left' ? 0 : 1)) % spineColors.length];
+      ctx.beginPath();
+      ctx.moveTo(x(u0), yTop(u0) + 4); ctx.lineTo(x(u1), yTop(u1) + 4);
+      ctx.lineTo(x(u1), yBot(u1) - 8); ctx.lineTo(x(u0), yBot(u0) - 8);
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = 'rgba(253,246,227,0.85)';
+      const lx = x((u0 + u1) / 2), ly = (yTop(u0) + yBot(u0)) / 2;
+      ctx.fillRect(lx - 3, ly - 12, 6, 24);
+    }
+    ctx.fillStyle = WOOD;
+    ctx.beginPath();
+    ctx.moveTo(outerX, yOuter1 - 8); ctx.lineTo(innerX, yInner1 - 8);
+    ctx.lineTo(innerX, yInner1); ctx.lineTo(outerX, yOuter1);
+    ctx.closePath(); ctx.fill();
+  }
+  // Shelf-end marks: the clue hidden in plain sight, huge on the shelf ends.
+  const marks = side === 'left' ? ['4', '1'] : ['9', '2'];
+  marks.forEach((mark, i) => {
+    // The lower-right mark sits clear of the brass keypad so all four digits read.
+    const x = side === 'left' ? 286 : (i === 0 ? SCENE.w - 286 : SCENE.w - 196);
+    const y = SCENE.y + 150 + i * 176;
+    ctx.fillStyle = PAPER;
+    rr(ctx, x - 30, y - 38, 60, 76, 6); ctx.fill();
+    ctx.strokeStyle = BRASS_D; ctx.lineWidth = 4; ctx.stroke();
+    text(ctx, mark, x, y + 2, 56, RED, 'center', '900');
+  });
+  void room;
+}
+
+function drawSluiceGate(ctx, state) {
+  const cx = SCENE.w / 2, top = SCENE.y + 66, gw = 330, gh = 400;
+  // Stone arch
+  ctx.fillStyle = '#b8a888';
+  rr(ctx, cx - gw / 2 - 26, top - 26, gw + 52, gh + 30, 90); ctx.fill();
+  ctx.fillStyle = '#8f8168';
+  rr(ctx, cx - gw / 2 - 10, top - 10, gw + 20, gh + 14, 76); ctx.fill();
+  // Teal river behind the bars
+  const grad = ctx.createLinearGradient(0, top, 0, top + gh);
+  grad.addColorStop(0, '#3fb3aa'); grad.addColorStop(1, '#0f5f5c');
+  ctx.fillStyle = grad;
+  rr(ctx, cx - gw / 2, top, gw, gh, 64); ctx.fill();
+  // Light ripples behind bars
+  ctx.strokeStyle = 'rgba(253,246,227,0.5)'; ctx.lineWidth = 3;
+  for (let i = 0; i < 7; i++) {
+    const y = top + 60 + i * 48 + (state.staged ? 0 : Math.sin(state.tick / 18 + i) * 4);
+    ctx.beginPath();
+    for (let x = cx - gw / 2 + 24; x <= cx + gw / 2 - 24; x += 18) {
+      const yy = y + Math.sin(x / 34 + i * 2) * 5;
+      x === cx - gw / 2 + 24 ? ctx.moveTo(x, yy) : ctx.lineTo(x, yy);
+    }
+    ctx.stroke();
+  }
+  // Iron bars
+  ctx.fillStyle = '#3d3a36';
+  for (let i = 0; i < 9; i++) {
+    const x = cx - gw / 2 + 26 + i * ((gw - 52) / 8);
+    ctx.fillRect(x - 6, top + 8, 12, gh - 8);
+  }
+  ctx.fillRect(cx - gw / 2, top + 120, gw, 16);
+  ctx.fillRect(cx - gw / 2, top + 270, gw, 16);
+  // Chain + padlock across the gate
+  ctx.strokeStyle = '#2e2b28'; ctx.lineWidth = 9;
+  ctx.beginPath();
+  ctx.moveTo(cx - gw / 2 - 6, top + 176);
+  ctx.quadraticCurveTo(cx, top + 232, cx + gw / 2 + 6, top + 176);
+  ctx.stroke();
+  drawPadlock(ctx, cx, top + 216, 54);
+  // Brass keypad on the gate frame
+  const kx = cx + gw / 2 + 44, ky = top + 210;
+  ctx.fillStyle = BRASS; rr(ctx, kx - 42, ky - 62, 84, 124, 10); ctx.fill();
+  ctx.strokeStyle = BRASS_D; ctx.lineWidth = 4; ctx.stroke();
+  ctx.fillStyle = '#173f3d'; rr(ctx, kx - 30, ky - 50, 60, 30, 4); ctx.fill();
+  text(ctx, state.keypadOpen ? (state.keypadEntry || '····') : '····', kx, ky - 34, 22, '#7fe8dc', 'center', '900', 'monospace');
+  for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) {
+    ctx.fillStyle = PAPER;
+    ctx.beginPath(); ctx.arc(kx - 24 + c * 24, ky + 2 + r * 24, 9, 0, Math.PI * 2); ctx.fill();
+    text(ctx, String(r * 3 + c + 1), kx - 24 + c * 24, ky + 3 + r * 24, 13, INK, 'center', '900', 'Helvetica, Arial, sans-serif');
+  }
+  text(ctx, 'KEYPAD', kx, ky + 82, 17, INK, 'center', '900', 'Helvetica, Arial, sans-serif');
+}
+
+export function drawPadlock(ctx, x, y, s) {
+  ctx.strokeStyle = '#4a4642'; ctx.lineWidth = s * 0.16;
+  ctx.beginPath(); ctx.arc(x, y - s * 0.28, s * 0.3, Math.PI, 0); ctx.stroke();
+  ctx.fillStyle = BRASS; rr(ctx, x - s / 2, y - s * 0.28, s, s * 0.78, 8); ctx.fill();
+  ctx.strokeStyle = BRASS_D; ctx.lineWidth = 3; ctx.stroke();
+  ctx.fillStyle = INK;
+  ctx.beginPath(); ctx.arc(x, y + s * 0.08, s * 0.11, 0, Math.PI * 2); ctx.fill();
+  ctx.fillRect(x - s * 0.05, y + s * 0.08, s * 0.1, s * 0.24);
+}
+
+function drawWallClock(ctx, state) {
+  const x = 368, y = SCENE.y + 108;
+  ctx.fillStyle = PAPER; ctx.beginPath(); ctx.arc(x, y, 46, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = WOOD_D; ctx.lineWidth = 7; ctx.stroke();
+  // Hands stopped at 4:19, second hand on 2 — the clock agrees with the shelf marks.
+  const hand = (angle, len, width, color) => {
+    ctx.strokeStyle = color; ctx.lineWidth = width;
+    ctx.beginPath(); ctx.moveTo(x, y);
+    ctx.lineTo(x + Math.sin(angle) * len, y - Math.cos(angle) * len); ctx.stroke();
+  };
+  hand((4.32 / 12) * Math.PI * 2, 24, 7, INK);
+  hand((19 / 60) * Math.PI * 2, 36, 5, INK);
+  hand((2 / 12) * Math.PI * 2, 38, 3, RED);
+  void state;
+}
+
+function drawDeskAndProps(ctx, state) {
+  const baseY = SCENE.y + SCENE.h;
+  // Archivist desk, foreground centre-left
+  ctx.fillStyle = WOOD_D; rr(ctx, 300, baseY - 168, 330, 26, 6); ctx.fill();
+  ctx.fillStyle = WOOD; rr(ctx, 318, baseY - 142, 294, 92, 6); ctx.fill();
+  ctx.fillStyle = WOOD_D;
+  rr(ctx, 336, baseY - 128, 112, 30, 4); ctx.fill();
+  rr(ctx, 482, baseY - 128, 112, 30, 4); ctx.fill();
+  ctx.fillStyle = BRASS;
+  ctx.beginPath(); ctx.arc(392, baseY - 113, 7, 0, Math.PI * 2); ctx.arc(538, baseY - 113, 7, 0, Math.PI * 2); ctx.fill();
+  // Papers + lamp on the desk
+  ctx.fillStyle = PAPER; rr(ctx, 356, baseY - 196, 130, 30, 3); ctx.fill();
+  ctx.strokeStyle = '#b8a888'; ctx.lineWidth = 2; ctx.stroke();
+  text(ctx, 'SHELF MARKS 4-1-9-2', 421, baseY - 181, 15, RED, 'center', '900', 'Helvetica, Arial, sans-serif');
+  ctx.strokeStyle = BRASS_D; ctx.lineWidth = 6;
+  ctx.beginPath(); ctx.moveTo(586, baseY - 168); ctx.lineTo(566, baseY - 236); ctx.stroke();
+  ctx.fillStyle = '#2e7d6b';
+  ctx.beginPath(); ctx.moveTo(528, baseY - 236); ctx.lineTo(604, baseY - 236); ctx.lineTo(586, baseY - 268); ctx.lineTo(546, baseY - 268); ctx.closePath(); ctx.fill();
+  const glow = ctx.createRadialGradient(566, baseY - 230, 8, 566, baseY - 230, 130);
+  glow.addColorStop(0, 'rgba(255,214,120,0.55)'); glow.addColorStop(1, 'rgba(255,214,120,0)');
+  ctx.fillStyle = glow; ctx.fillRect(420, baseY - 370, 300, 280);
+  // The brass key, floating / glowing on the desk
+  if (!state.inventory.includes('brass-key') || state.staged) {
+    drawKeyIcon(ctx, 470, baseY - 212, 34, BRASS);
+    tag(ctx, 'BRASS KEY', 470, baseY - 248);
+  }
+  // Microfilm safe, foreground left, with padlock
+  ctx.fillStyle = '#4a5a5e'; rr(ctx, 66, baseY - 196, 168, 150, 12); ctx.fill();
+  ctx.strokeStyle = '#2e3a3e'; ctx.lineWidth = 5; ctx.stroke();
+  ctx.fillStyle = '#5d7076'; rr(ctx, 84, baseY - 178, 132, 114, 8); ctx.fill();
+  ctx.strokeStyle = BRASS; ctx.lineWidth = 7;
+  ctx.beginPath(); ctx.arc(150, baseY - 122, 30, 0, Math.PI * 2); ctx.stroke();
+  for (let i = 0; i < 3; i++) {
+    const a = i * Math.PI * 2 / 3 + 0.5;
+    ctx.beginPath(); ctx.moveTo(150, baseY - 122);
+    ctx.lineTo(150 + Math.cos(a) * 30, baseY - 122 + Math.sin(a) * 30); ctx.stroke();
+  }
+  drawPadlock(ctx, 216, baseY - 176, 40);
+  tag(ctx, 'MICROFILM SAFE', 150, baseY - 222);
+  // Map cabinet, foreground right, with padlock
+  ctx.fillStyle = WOOD; rr(ctx, 756, baseY - 210, 196, 164, 10); ctx.fill();
+  ctx.strokeStyle = WOOD_D; ctx.lineWidth = 5; ctx.stroke();
+  for (let i = 0; i < 3; i++) {
+    ctx.fillStyle = '#8a5a33'; rr(ctx, 772, baseY - 194 + i * 52, 164, 40, 5); ctx.fill();
+    ctx.fillStyle = PAPER; rr(ctx, 812, baseY - 186 + i * 52, 84, 22, 3); ctx.fill();
+    text(ctx, ['MAPS', 'FOLIOS', 'CHARTS'][i], 854, baseY - 174 + i * 52, 16, INK, 'center', '900', 'Helvetica, Arial, sans-serif');
+  }
+  drawPadlock(ctx, 936, baseY - 196, 40);
+  tag(ctx, 'MAP CABINET', 854, baseY - 222);
+  // Red valve wheel on a pipe, clear of the keypad, above the map cabinet
+  const vx = 884, vy = SCENE.y + 222;
+  ctx.strokeStyle = '#6d7a7d'; ctx.lineWidth = 20;
+  ctx.beginPath(); ctx.moveTo(vx, vy); ctx.lineTo(vx, baseY - 210); ctx.stroke();
+  drawValveWheel(ctx, vx, vy, 56);
+  tag(ctx, 'VALVE WHEEL', vx, vy - 82);
+}
+
+export function tag(ctx, str, x, y) {
+  ctx.font = '900 16px Helvetica, Arial, sans-serif';
+  const w = ctx.measureText(str).width + 20;
+  ctx.fillStyle = 'rgba(253,246,227,0.95)';
+  rr(ctx, x - w / 2, y - 15, w, 30, 15); ctx.fill();
+  ctx.strokeStyle = BRASS_D; ctx.lineWidth = 2; ctx.stroke();
+  text(ctx, str, x, y + 1, 16, INK, 'center', '900', 'Helvetica, Arial, sans-serif');
+}
+
+export function drawKeyIcon(ctx, x, y, s, color = BRASS) {
+  ctx.strokeStyle = color; ctx.lineWidth = s * 0.18;
+  ctx.beginPath(); ctx.arc(x - s * 0.55, y, s * 0.42, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x - s * 0.15, y); ctx.lineTo(x + s * 0.95, y); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x + s * 0.6, y); ctx.lineTo(x + s * 0.6, y + s * 0.42);
+  ctx.moveTo(x + s * 0.92, y); ctx.lineTo(x + s * 0.92, y + s * 0.5); ctx.stroke();
+}
+
+export function drawValveWheel(ctx, x, y, r) {
+  ctx.strokeStyle = RED; ctx.lineWidth = r * 0.2;
+  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.stroke();
+  ctx.lineWidth = r * 0.14;
+  for (let i = 0; i < 4; i++) {
+    const a = i * Math.PI / 4 + 0.4;
+    ctx.beginPath();
+    ctx.moveTo(x - Math.cos(a) * r, y - Math.sin(a) * r);
+    ctx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r);
+    ctx.stroke();
+  }
+  ctx.fillStyle = BRASS; ctx.beginPath(); ctx.arc(x, y, r * 0.24, 0, Math.PI * 2); ctx.fill();
+}
+
+function drawMara(ctx, state) {
+  // Mara Voss in a yellow raincoat, standing in the floodwater.
+  const x = 648, feetY = SCENE.y + SCENE.h - 34;
+  const bob = state.staged ? 0 : Math.sin(state.tick / 22) * 3;
+  const y = feetY + bob;
+  ctx.fillStyle = '#e8a91c'; // raincoat
+  ctx.beginPath();
+  ctx.moveTo(x - 30, y); ctx.lineTo(x - 20, y - 118); ctx.lineTo(x + 20, y - 118); ctx.lineTo(x + 30, y);
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#c98a12'; ctx.fillRect(x - 24, y - 62, 48, 9); // belt
+  ctx.strokeStyle = '#e8a91c'; ctx.lineWidth = 15; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(x - 18, y - 106); ctx.lineTo(x - 44, y - 52); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x + 18, y - 106); ctx.lineTo(x + 46, y - 78); ctx.stroke();
+  ctx.fillStyle = '#f2c49b'; ctx.beginPath(); ctx.arc(x, y - 142, 24, 0, Math.PI * 2); ctx.fill(); // face
+  ctx.fillStyle = '#4a2e1c'; // hair
+  ctx.beginPath(); ctx.arc(x, y - 150, 25, Math.PI * 0.95, Math.PI * 2.05); ctx.fill();
+  ctx.fillRect(x - 25, y - 152, 10, 42); ctx.fillRect(x + 15, y - 152, 10, 42);
+  ctx.fillStyle = INK;
+  ctx.beginPath(); ctx.arc(x - 8, y - 142, 2.6, 0, Math.PI * 2); ctx.arc(x + 8, y - 142, 2.6, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = INK; ctx.lineWidth = 2.4;
+  ctx.beginPath(); ctx.arc(x, y - 132, 8, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+  // Torch beam toward the gate
+  const beam = ctx.createLinearGradient(x + 46, y - 78, x + 190, y - 150);
+  beam.addColorStop(0, 'rgba(255,226,150,0.5)'); beam.addColorStop(1, 'rgba(255,226,150,0)');
+  ctx.fillStyle = beam;
+  ctx.beginPath(); ctx.moveTo(x + 46, y - 78); ctx.lineTo(x + 200, y - 196); ctx.lineTo(x + 200, y - 96); ctx.closePath(); ctx.fill();
+  tag(ctx, 'MARA VOSS', x - 34, y - 206);
+}
+
+function drawWater(ctx, state) {
+  const bottom = SCENE.y + SCENE.h;
+  const levelY = bottom - state.water * SCENE.h * 0.72;
+  const grad = ctx.createLinearGradient(0, levelY, 0, bottom);
+  grad.addColorStop(0, 'rgba(47,168,160,0.42)');
+  grad.addColorStop(1, 'rgba(15,95,92,0.74)');
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  ctx.moveTo(0, bottom);
+  for (let x = 0; x <= SCENE.w; x += 16) {
+    const y = levelY + Math.sin(x / 46 + (state.staged ? 0 : state.tick / 16)) * 5;
+    ctx.lineTo(x, y);
+  }
+  ctx.lineTo(SCENE.w, bottom);
+  ctx.closePath(); ctx.fill();
+  // Bright waterline + reflections
+  ctx.strokeStyle = 'rgba(190,255,246,0.95)'; ctx.lineWidth = 4;
+  ctx.beginPath();
+  for (let x = 0; x <= SCENE.w; x += 16) {
+    const y = levelY + Math.sin(x / 46 + (state.staged ? 0 : state.tick / 16)) * 5;
+    x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,220,150,0.5)'; ctx.lineWidth = 5;
+  for (let i = 0; i < 26; i++) {
+    const x = 40 + i * 38 + (i % 3) * 9;
+    const y = levelY + 22 + (i % 5) * 34;
+    if (y > bottom - 14) continue;
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 20, y); ctx.stroke();
+  }
+  // Floating paper
+  ctx.fillStyle = 'rgba(253,246,227,0.9)';
+  [[210, 60], [430, 96], [760, 70], [900, 120]].forEach(([x, dy], i) => {
+    ctx.save(); ctx.translate(x, levelY + dy); ctx.rotate((i - 1.5) * 0.16);
+    ctx.fillRect(-26, -8, 52, 16); ctx.restore();
+  });
+  return levelY;
+}
+
+export function drawRoomScene(ctx, state) {
+  const room = ROOMS[state.roomIndex];
+  // Back wall, warm plaster with wainscot
+  ctx.fillStyle = '#e9d9b8'; ctx.fillRect(0, SCENE.y, SCENE.w, SCENE.h);
+  ctx.fillStyle = '#dcc69c'; ctx.fillRect(0, SCENE.y, SCENE.w, 54);
+  text(ctx, room.name, SCENE.w / 2, SCENE.y + 27, 26, WOOD_D, 'center', '900');
+  drawShelfWall(ctx, 'left', room);
+  drawShelfWall(ctx, 'right', room);
+  drawSluiceGate(ctx, state);
+  drawWallClock(ctx, state);
+  drawDeskAndProps(ctx, state);
+  const levelY = drawWater(ctx, state);
+  // Mara and the prop labels stay readable above the floodwater.
+  drawMara(ctx, state);
+  const baseY = SCENE.y + SCENE.h;
+  tag(ctx, 'MICROFILM SAFE', 150, baseY - 222);
+  tag(ctx, 'BRASS KEY', 470, baseY - 248);
+  tag(ctx, 'MAP CABINET', 854, baseY - 222);
+  tag(ctx, 'KEYPAD', SCENE.w / 2 + 209, SCENE.y + 358);
+  // Waterline label
+  ctx.fillStyle = TEAL; rr(ctx, 14, levelY - 40, 196, 32, 16); ctx.fill();
+  text(ctx, '▲ WATER RISING', 112, levelY - 23, 17, '#eafffb', 'center', '900', 'Helvetica, Arial, sans-serif');
+  void CREAM;
+}
