@@ -358,10 +358,36 @@ export function drawClueDesk(ctx, state) {
   }
   ctx.strokeStyle = 'rgba(255,220,160,0.4)'; ctx.lineWidth = 2.4;
   ctx.beginPath(); ctx.moveTo(28, 586); ctx.lineTo(660, 586); ctx.stroke();
+  // Pencil + inkwell resting on the desk edge beside the paper
+  ctx.save(); ctx.translate(512, 593); ctx.rotate(-0.06);
+  ctx.fillStyle = '#c23b2e'; rr(ctx, -52, -4, 88, 8, 3); ctx.fill();
+  ctx.fillStyle = '#f3dfae';
+  ctx.beginPath(); ctx.moveTo(36, -4); ctx.lineTo(54, 0); ctx.lineTo(36, 4); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = INK;
+  ctx.beginPath(); ctx.moveTo(47, -1.8); ctx.lineTo(54, 0); ctx.lineTo(47, 1.8); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#e8a0a0'; rr(ctx, -60, -4, 9, 8, 2); ctx.fill();
+  ctx.fillStyle = BRASS; ctx.fillRect(-52, -4, 4, 8);
+  ctx.restore();
+  ctx.fillStyle = '#173f3d'; rr(ctx, 612, 574, 30, 20, 5); ctx.fill();
+  ctx.fillStyle = '#0d2a28'; ctx.beginPath(); ctx.ellipse(627, 576, 10, 4, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = BRASS; ctx.lineWidth = 2.4;
+  ctx.beginPath(); ctx.ellipse(627, 576, 12, 5, 0, 0, Math.PI * 2); ctx.stroke();
   ctx.save();
   ctx.translate(344, 486); ctx.rotate(-0.012);
-  ctx.fillStyle = PAPER; rr(ctx, -308, -86, 616, 172, 8); ctx.fill();
+  // Stacked sheets under the chain paper, soft shadow, curled corner
+  ctx.fillStyle = 'rgba(51,36,26,0.30)'; rr(ctx, -300, -76, 616, 172, 8); ctx.fill();
+  ctx.fillStyle = '#e9d9b8'; rr(ctx, -312, -82, 616, 172, 8); ctx.fill();
+  ctx.strokeStyle = 'rgba(154,114,39,0.6)'; ctx.lineWidth = 2; ctx.stroke();
+  const paperGrad = ctx.createLinearGradient(-308, -86, 308, 86);
+  paperGrad.addColorStop(0, '#fffdf4'); paperGrad.addColorStop(1, '#f3e5c8');
+  ctx.fillStyle = paperGrad; rr(ctx, -308, -86, 616, 172, 8); ctx.fill();
   ctx.strokeStyle = BRASS_D; ctx.lineWidth = 3; ctx.stroke();
+  ctx.fillStyle = '#e9d9b8';
+  ctx.beginPath();
+  ctx.moveTo(308, 52); ctx.lineTo(308, 86); ctx.lineTo(274, 86);
+  ctx.quadraticCurveTo(296, 72, 308, 52);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(154,114,39,0.7)'; ctx.lineWidth = 2; ctx.stroke();
   text(ctx, 'THE CHAIN OF CLUES', -284, -60, 21, WOOD_D, 'left', '900', SANS);
   text(ctx, 'five finds, one final code', 284, -60, 16, WOOD_D, 'right', '700', SANS);
   // v39: the chain as five found-object tiles with arrows, not five
