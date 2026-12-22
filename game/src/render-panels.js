@@ -289,6 +289,17 @@ export function drawClueDesk(ctx, state) {
   hand(19 * Math.PI / 30, 56, 6, INK);              // minute hand on 19
   hand(2 * Math.PI / 30, 62, 3, RED);               // second hand on 2
   ctx.fillStyle = BRASS; ctx.beginPath(); ctx.arc(cx, cy, 8, 0, Math.PI * 2); ctx.fill();
+  // Clock glass: diagonal glint + soft wall shadow
+  ctx.save();
+  ctx.beginPath(); ctx.arc(cx, cy, 70, 0, Math.PI * 2); ctx.clip();
+  const glass = ctx.createLinearGradient(cx - 70, cy - 70, cx + 30, cy + 70);
+  glass.addColorStop(0, 'rgba(255,255,255,0.34)');
+  glass.addColorStop(0.45, 'rgba(255,255,255,0.05)');
+  glass.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = glass; ctx.fillRect(cx - 70, cy - 70, 140, 140);
+  ctx.restore();
+  ctx.strokeStyle = 'rgba(90,64,36,0.35)'; ctx.lineWidth = 10;
+  ctx.beginPath(); ctx.arc(cx + 5, cy + 7, 76, Math.PI * 0.15, Math.PI * 0.85); ctx.stroke();
   text(ctx, 'THE CLOCK AGREES: 4:19', cx, cy + 98, 18, WOOD_D, 'center', '900', SANS);
   text(ctx, 'one code, seen twice', cx, cy + 122, 16, INK, 'center', '400', SANS);
   // Desk foreground with the chain-of-clues paper
@@ -303,6 +314,15 @@ export function drawClueDesk(ctx, state) {
     ctx.beginPath(); ctx.moveTo(dx + 112, 621); ctx.lineTo(dx + 172, 621); ctx.stroke();
   }
   ctx.fillStyle = WOOD; rr(ctx, 24, 584, 640, 22, 8); ctx.fill();
+  ctx.strokeStyle = 'rgba(46,26,12,0.55)'; ctx.lineWidth = 1.8;
+  for (let g = 0; g < 3; g++) {
+    ctx.beginPath();
+    ctx.moveTo(32, 590 + g * 6);
+    ctx.quadraticCurveTo(344, 588 + g * 6 + det(g) * 3, 656, 590 + g * 6);
+    ctx.stroke();
+  }
+  ctx.strokeStyle = 'rgba(255,220,160,0.4)'; ctx.lineWidth = 2.4;
+  ctx.beginPath(); ctx.moveTo(28, 586); ctx.lineTo(660, 586); ctx.stroke();
   ctx.save();
   ctx.translate(344, 486); ctx.rotate(-0.012);
   ctx.fillStyle = PAPER; rr(ctx, -308, -86, 616, 172, 8); ctx.fill();
@@ -387,6 +407,26 @@ export function drawClueDesk(ctx, state) {
     const chosen = state.valveChoice === choice.id;
     ctx.strokeStyle = '#6d7a7d'; ctx.lineWidth = 14;
     ctx.beginPath(); ctx.moveTo(712, y + 52); ctx.lineTo(1232, y + 52); ctx.stroke();
+    // Pipe realism: lit crown, shaded belly, flange rings, rust weep
+    ctx.strokeStyle = 'rgba(240,248,250,0.55)'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(716, y + 47); ctx.lineTo(1228, y + 47); ctx.stroke();
+    ctx.strokeStyle = 'rgba(30,42,46,0.5)';
+    ctx.beginPath(); ctx.moveTo(716, y + 58); ctx.lineTo(1228, y + 58); ctx.stroke();
+    [724, 820].forEach((fx) => {
+      ctx.fillStyle = '#54666c'; rr(ctx, fx - 7, y + 34, 14, 36, 4); ctx.fill();
+      ctx.strokeStyle = '#33434a'; ctx.lineWidth = 2.4; ctx.stroke();
+      ctx.fillStyle = BRASS;
+      [y + 42, y + 62].forEach((by) => {
+        ctx.beginPath(); ctx.arc(fx, by, 3.2, 0, Math.PI * 2); ctx.fill();
+      });
+    });
+    for (let rI = 0; rI < 5; rI++) {
+      const rx = 730 + det(i * 31 + rI * 7) * 90;
+      const len = 22 + det(rI + i) * 40;
+      const rust = ctx.createLinearGradient(0, y + 58, 0, y + 58 + len);
+      rust.addColorStop(0, 'rgba(146,74,32,0.42)'); rust.addColorStop(1, 'rgba(146,74,32,0)');
+      ctx.fillStyle = rust; ctx.fillRect(rx, y + 58, 6, len);
+    }
     drawValveWheel(ctx, 772, y + 52, 42);
     // price tag hanging from the pipe on a string, punched hole + ring
     ctx.strokeStyle = '#5d3620'; ctx.lineWidth = 3;
