@@ -10,6 +10,8 @@ export const PANEL_X = 1016;
 const CREAM = '#f7ecd4', PAPER = '#fdf6e3', WOOD = '#7a4a2a', WOOD_D = '#5d3620';
 const BRASS = '#c9973f', BRASS_D = '#9a7227', TEAL = '#177e78', TEAL_L = '#2fa8a0';
 const INK = '#33241a', RED = '#c23b2e';
+// Deterministic pseudo-random for scene detail (same render every time).
+const det = (i) => { const v = Math.sin(i * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
 
 export function rr(ctx, x, y, w, h, r) {
   ctx.beginPath();
@@ -511,20 +513,57 @@ function drawCoverShelf(ctx, side) {
       const x = (u) => outerX + (innerX - outerX) * u;
       const yTop = (u) => yOuter0 + (yInner0 - yOuter0) * u;
       const yBot = (u) => yOuter1 + (yInner1 - yOuter1) * u;
+      const seed = row * 31 + i * 7 + (side === 'left' ? 3 : 101);
+      const lean = det(seed) > 0.82 ? (side === 'left' ? 7 : -7) : 0;  // occasional leaning volume
+      const drop = det(seed + 1) * 7;                                   // uneven heights
       ctx.fillStyle = spineColors[(row * 3 + i * 2 + (side === 'left' ? 0 : 1)) % spineColors.length];
       ctx.beginPath();
-      ctx.moveTo(x(u0), yTop(u0) + 5); ctx.lineTo(x(u1), yTop(u1) + 5);
+      ctx.moveTo(x(u0) + lean, yTop(u0) + 5 + drop); ctx.lineTo(x(u1) + lean, yTop(u1) + 5 + drop);
       ctx.lineTo(x(u1), yBot(u1) - 10); ctx.lineTo(x(u0), yBot(u0) - 10);
       ctx.closePath(); ctx.fill();
-      ctx.fillStyle = 'rgba(253,246,227,0.85)';
-      const lx = x((u0 + u1) / 2), ly = (yTop(u0) + yBot(u0)) / 2;
-      ctx.fillRect(lx - 3, ly - 14, 6, 28);
+      // Spine shading: dark hinge edge, lit centre ridge
+      ctx.fillStyle = 'rgba(30,16,8,0.35)';
+      ctx.beginPath();
+      ctx.moveTo(x(u0) + lean, yTop(u0) + 5 + drop); ctx.lineTo(x(u0) + 4 + lean * 0.8, yTop(u0) + 5 + drop);
+      ctx.lineTo(x(u0) + 4, yBot(u0) - 10); ctx.lineTo(x(u0), yBot(u0) - 10);
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = 'rgba(255,244,214,0.20)';
+      const mx = x((u0 + u1) / 2);
+      ctx.fillRect(mx - 2 + lean * 0.5, (yTop(u0) + yTop(u1)) / 2 + 8 + drop, 4,
+        (yBot(u0) - yTop(u0)) - 26 - drop);
+      // Raised bands across the spine
+      ctx.fillStyle = 'rgba(30,16,8,0.30)';
+      [0.2, 0.78].forEach((f) => {
+        const by = yTop(u0) + (yBot(u0) - yTop(u0)) * f;
+        ctx.beginPath();
+        ctx.moveTo(x(u0) + lean * (1 - f), by); ctx.lineTo(x(u1) + lean * (1 - f), by + (yTop(u1) - yTop(u0)));
+        ctx.lineTo(x(u1) + lean * (1 - f), by + (yTop(u1) - yTop(u0)) + 3); ctx.lineTo(x(u0) + lean * (1 - f), by + 3);
+        ctx.closePath(); ctx.fill();
+      });
+      // Gilt label plate with title lines
+      ctx.fillStyle = 'rgba(253,246,227,0.88)';
+      const lx = x((u0 + u1) / 2) + lean * 0.5, ly = (yTop(u0) + yBot(u0)) / 2;
+      ctx.fillRect(lx - 8, ly - 15, 16, 30);
+      ctx.fillStyle = 'rgba(90,58,28,0.8)';
+      ctx.fillRect(lx - 5, ly - 9, 10, 2.4); ctx.fillRect(lx - 5, ly - 2, 10, 2.4);
+      ctx.fillRect(lx - 3, ly + 5, 6, 2.4);
     }
     ctx.fillStyle = WOOD;
     ctx.beginPath();
     ctx.moveTo(outerX, yOuter1 - 10); ctx.lineTo(innerX, yInner1 - 10);
     ctx.lineTo(innerX, yInner1); ctx.lineTo(outerX, yOuter1);
     ctx.closePath(); ctx.fill();
+    // Wood grain streaks + lit top edge of the board
+    ctx.strokeStyle = 'rgba(46,26,12,0.55)'; ctx.lineWidth = 1.6;
+    for (let g = 0; g < 4; g++) {
+      const gy = -8 + g * 2.4, wob = det(row * 13 + g + (side === 'left' ? 0 : 50)) * 2;
+      ctx.beginPath();
+      ctx.moveTo(outerX, yOuter1 + gy);
+      ctx.quadraticCurveTo((outerX + innerX) / 2, (yOuter1 + yInner1) / 2 + gy + wob, innerX, yInner1 + gy);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = 'rgba(255,220,160,0.35)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(outerX, yOuter1 - 10); ctx.lineTo(innerX, yInner1 - 10); ctx.stroke();
   }
 }
 
@@ -551,10 +590,28 @@ function drawCoverPadlock(ctx, x, y, s, open) {
   ctx.lineCap = 'round';
   ctx.strokeStyle = '#2e2b28'; ctx.lineWidth = s * 0.21; shackle();
   ctx.strokeStyle = '#d7dde0'; ctx.lineWidth = s * 0.13; shackle();
-  ctx.fillStyle = BRASS; rr(ctx, x - s / 2, y - s * 0.38, s, s * 0.82, 14); ctx.fill();
+  const brassGrad = ctx.createLinearGradient(x - s / 2, y - s * 0.38, x + s / 2, y + s * 0.44);
+  brassGrad.addColorStop(0, '#e3b45c'); brassGrad.addColorStop(0.45, BRASS);
+  brassGrad.addColorStop(1, '#8a6420');
+  ctx.fillStyle = brassGrad; rr(ctx, x - s / 2, y - s * 0.38, s, s * 0.82, 14); ctx.fill();
   ctx.strokeStyle = BRASS_D; ctx.lineWidth = 5; ctx.stroke();
   ctx.fillStyle = 'rgba(253,246,227,0.35)';
   rr(ctx, x - s / 2 + 10, y - s * 0.38 + 10, s - 20, 16, 8); ctx.fill();
+  // Brushed-metal streaks, corner rivets, wear scratches
+  ctx.strokeStyle = 'rgba(90,58,14,0.28)'; ctx.lineWidth = 1.6;
+  for (let i = 0; i < 7; i++) {
+    const sy = y - s * 0.3 + i * s * 0.1 + det(x + i) * 4;
+    ctx.beginPath(); ctx.moveTo(x - s * 0.42, sy); ctx.lineTo(x + s * 0.42, sy + det(i + x) * 3); ctx.stroke();
+  }
+  [[-0.4, -0.28], [0.4, -0.28], [-0.4, 0.34], [0.4, 0.34]].forEach(([dx, dy]) => {
+    ctx.fillStyle = '#7a5518';
+    ctx.beginPath(); ctx.arc(x + dx * s, y + dy * s, s * 0.045, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,240,200,0.8)';
+    ctx.beginPath(); ctx.arc(x + dx * s - 1.5, y + dy * s - 1.5, s * 0.018, 0, Math.PI * 2); ctx.fill();
+  });
+  ctx.strokeStyle = 'rgba(255,244,205,0.5)'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(x - s * 0.34, y + s * 0.2); ctx.lineTo(x - s * 0.16, y + s * 0.3); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x + s * 0.2, y - s * 0.2); ctx.lineTo(x + s * 0.36, y - s * 0.1); ctx.stroke();
   ctx.fillStyle = INK;
   ctx.beginPath(); ctx.arc(x, y - s * 0.02, s * 0.13, 0, Math.PI * 2); ctx.fill();
   ctx.fillRect(x - s * 0.055, y - s * 0.02, s * 0.11, s * 0.3);
@@ -741,6 +798,37 @@ function drawCoverMara(ctx) {
   ctx.fillStyle = 'rgba(220,120,90,0.5)';
   ctx.beginPath(); ctx.arc(hx - 38, hy + 24, 12, 0, Math.PI * 2); ctx.fill();
   ctx.beginPath(); ctx.arc(hx + 38, hy + 24, 12, 0, Math.PI * 2); ctx.fill();
+  // Realism pass: soft face shading, wet hair strands, coat folds and
+  // sheen, rain droplets beading on hair and shoulders.
+  const faceShade = ctx.createLinearGradient(hx - 60, hy, hx + 60, hy);
+  faceShade.addColorStop(0, 'rgba(160,90,50,0)');
+  faceShade.addColorStop(1, 'rgba(160,90,50,0.20)');
+  ctx.fillStyle = faceShade;
+  ctx.beginPath(); ctx.ellipse(hx, hy, 60, 64, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = 'rgba(122,78,44,0.75)'; ctx.lineWidth = 2.4; ctx.lineCap = 'round';
+  for (let i = 0; i < 9; i++) {
+    const sx0 = hx - 52 + i * 13, sy0 = hy - 66 + det(i * 3) * 10;
+    ctx.beginPath(); ctx.moveTo(sx0, sy0);
+    ctx.quadraticCurveTo(sx0 + 6, sy0 + 26, sx0 + 2 + det(i) * 8, sy0 + 48);
+    ctx.stroke();
+  }
+  ctx.strokeStyle = 'rgba(120,72,6,0.65)'; ctx.lineWidth = 3.4;
+  [[-96, 452, -112, 540], [-40, 470, -52, 545], [96, 458, 108, 545], [44, 478, 52, 548]]
+    .forEach(([dx1, y1, dx2, y2]) => {
+      ctx.beginPath(); ctx.moveTo(sx + dx1, y1);
+      ctx.quadraticCurveTo(sx + dx1 - 8, (y1 + y2) / 2, wx + dx2, y2); ctx.stroke();
+    });
+  ctx.strokeStyle = 'rgba(255,226,150,0.55)'; ctx.lineWidth = 5;
+  [[-70, 446, -84, 528], [70, 446, 84, 528]].forEach(([dx1, y1, dx2, y2]) => {
+    ctx.beginPath(); ctx.moveTo(sx + dx1, y1);
+    ctx.quadraticCurveTo(sx + dx1 - 6, (y1 + y2) / 2, wx + dx2, y2); ctx.stroke();
+  });
+  ctx.fillStyle = 'rgba(235,255,252,0.9)';
+  for (let i = 0; i < 26; i++) {
+    const dx = -110 + det(i * 7 + 2) * 220, dy = 300 + det(i * 11 + 5) * 230;
+    if (dy > 512 && dy < 548) continue;              // keep the belt clean
+    ctx.beginPath(); ctx.arc(wx + dx, dy, 1.8 + det(i) * 2.2, 0, Math.PI * 2); ctx.fill();
+  }
 }
 
 export function drawCoverScene(ctx, state) {
@@ -817,6 +905,51 @@ export function drawCoverScene(ctx, state) {
   }
   ctx.fillRect(cx - gw / 2, top + 128, gw, 18);
   ctx.fillRect(cx - gw / 2, top + 300, gw, 18);
+  // Realism pass: stone block seams + cracks on the arch, bar speculars,
+  // crossbar rivets, side hinges, rust weeping from the ironwork.
+  ctx.strokeStyle = 'rgba(84,72,52,0.55)'; ctx.lineWidth = 2.4;
+  for (let i = 0; i < 9; i++) {
+    const ax = cx - gw / 2 - 24 + i * ((gw + 48) / 8);
+    ctx.beginPath(); ctx.moveTo(ax, top - 26); ctx.lineTo(ax + (det(i) - 0.5) * 14, top + 6); ctx.stroke();
+  }
+  [[cx - 268, top + 40], [cx + 262, top + 90], [cx - 250, top + 330], [cx + 268, top + 380]]
+    .forEach(([px, py], ci) => {
+      ctx.strokeStyle = 'rgba(70,58,40,0.7)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(px, py);
+      for (let k = 1; k <= 4; k++) ctx.lineTo(px + (det(ci * 9 + k) - 0.5) * 26, py + k * 22);
+      ctx.stroke();
+    });
+  ctx.fillStyle = 'rgba(220,232,235,0.35)';
+  for (let i = 0; i < 11; i++) {
+    const x = cx - gw / 2 + 30 + i * ((gw - 60) / 10);
+    ctx.fillRect(x - 5, top + 14, 3, gh - 20);
+  }
+  [top + 137, top + 309].forEach((ry) => {
+    for (let i = 0; i < 13; i++) {
+      const rx = cx - gw / 2 + 22 + i * ((gw - 44) / 12);
+      ctx.fillStyle = '#232120';
+      ctx.beginPath(); ctx.arc(rx, ry, 4.6, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(230,238,240,0.75)';
+      ctx.beginPath(); ctx.arc(rx - 1.4, ry - 1.4, 1.7, 0, Math.PI * 2); ctx.fill();
+    }
+  });
+  [top + 90, top + 380].forEach((hy2) => {
+    [cx - gw / 2 - 26, cx + gw / 2 + 26].forEach((hx2) => {
+      ctx.fillStyle = '#33302c'; rr(ctx, hx2 - 15, hy2 - 26, 30, 52, 6); ctx.fill();
+      ctx.fillStyle = '#57534c'; ctx.fillRect(hx2 - 3, hy2 - 26, 6, 52);
+      ctx.fillStyle = BRASS;
+      [-16, 16].forEach((dy) => {
+        ctx.beginPath(); ctx.arc(hx2, hy2 + dy, 4, 0, Math.PI * 2); ctx.fill();
+      });
+    });
+  });
+  for (let i = 0; i < 11; i++) {
+    const x = cx - gw / 2 + 30 + i * ((gw - 60) / 10);
+    const len = 40 + det(i * 5) * 90;
+    const rust = ctx.createLinearGradient(0, top + 146, 0, top + 146 + len);
+    rust.addColorStop(0, 'rgba(146,74,32,0.4)'); rust.addColorStop(1, 'rgba(146,74,32,0)');
+    ctx.fillStyle = rust; ctx.fillRect(x - 4, top + 146, 8, len);
+  }
   // Chain sagging across the gate, three giant padlocks on it
   ctx.strokeStyle = '#2e2b28'; ctx.lineWidth = 11;
   ctx.beginPath();
@@ -1032,6 +1165,41 @@ export function drawCoverScene(ctx, state) {
   ctx.fillStyle = '#173f3d'; rr(ctx, kx - 88, ky + 98, 176, 32, 8); ctx.fill();
   ctx.strokeStyle = BRASS; ctx.lineWidth = 3; ctx.stroke();
   text(ctx, 'FINAL GATE LOCK', kx, ky + 115, 17, '#fdf6e3', 'center', '900', SANS);
+
+  // Realism pass: warm lamp reflections shimmering on the flood,
+  // expanding ripples, fine spray where the current breaks.
+  for (let i = 0; i < 26; i++) {
+    const x = 60 + det(i * 17) * 1160, y = levelAt(x) + 16 + det(i * 23) * 96;
+    if (y > 624) continue;
+    ctx.strokeStyle = `rgba(255,196,110,${0.28 + det(i) * 0.3})`;
+    ctx.lineWidth = 3 + det(i * 3) * 3; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 22 + det(i * 7) * 40, y + 2); ctx.stroke();
+  }
+  ctx.strokeStyle = 'rgba(225,255,250,0.5)'; ctx.lineWidth = 2.6;
+  [[520, 44, 46], [880, 58, 60], [240, 66, 54], [1060, 40, 40], [700, 96, 72]]
+    .forEach(([x, dy, r]) => {
+      [1, 0.62].forEach((f) => {
+        ctx.beginPath();
+        ctx.ellipse(x, levelAt(x) + dy, r * f, r * f * 0.22, 0, 0.08 * Math.PI, 0.92 * Math.PI);
+        ctx.stroke();
+      });
+    });
+  ctx.fillStyle = 'rgba(235,255,252,0.85)';
+  for (let i = 0; i < 60; i++) {
+    const x = 90 + det(i * 29 + 4) * 1100;
+    const y = levelAt(x) - 6 - det(i * 31) * 46;
+    ctx.beginPath(); ctx.arc(x, y, 1.4 + det(i) * 2.4, 0, Math.PI * 2); ctx.fill();
+  }
+  // Soft vignette + warm lamp glow at the top corners (scene only,
+  // drawn under the price strip and clear of every label).
+  const vig = ctx.createRadialGradient(640, 400, 420, 640, 400, 860);
+  vig.addColorStop(0, 'rgba(40,24,10,0)'); vig.addColorStop(1, 'rgba(40,24,10,0.26)');
+  ctx.fillStyle = vig; ctx.fillRect(0, 88, W, 546);
+  [[70, 120], [1210, 120]].forEach(([lx, ly]) => {
+    const lamp = ctx.createRadialGradient(lx, ly, 8, lx, ly, 240);
+    lamp.addColorStop(0, 'rgba(255,205,120,0.30)'); lamp.addColorStop(1, 'rgba(255,205,120,0)');
+    ctx.fillStyle = lamp; ctx.fillRect(lx - 240, 88, 480, 340);
+  });
 
   // The mechanic as one clean price strip
   ctx.fillStyle = '#173f3d'; ctx.fillRect(0, 634, W, 54);
