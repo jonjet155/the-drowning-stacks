@@ -814,12 +814,13 @@ export function drawCoverScene(ctx, state) {
   ctx.strokeStyle = BRASS_D; ctx.lineWidth = 5; ctx.stroke();
   ctx.fillStyle = '#173f3d'; rr(ctx, kx - 58, ky - 80, 116, 44, 6); ctx.fill();
   text(ctx, '73·', kx, ky - 57, 34, '#7fe8dc', 'center', '900', 'monospace');
-  for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) {
-    const bx = kx - 44 + c * 44, by = ky - 6 + r * 42;
-    ctx.fillStyle = PAPER;
-    ctx.beginPath(); ctx.arc(bx, by, 17, 0, Math.PI * 2); ctx.fill();
-    text(ctx, String(r * 3 + c + 1), bx, by + 1, 22, INK, 'center', '900', SANS);
-  }
+  const keyRows = [['1', '2', '3'], ['4', '5', '6'], ['7', '8', '9'], ['C', '0', '↵']];
+  keyRows.forEach((row, r) => row.forEach((label, c) => {
+    const bx = kx - 44 + c * 44, by = ky - 20 + r * 34;
+    ctx.fillStyle = label === '↵' ? TEAL : PAPER;
+    ctx.beginPath(); ctx.arc(bx, by, 15, 0, Math.PI * 2); ctx.fill();
+    text(ctx, label, bx, by + 1, 20, label === '↵' ? '#ffffff' : INK, 'center', '900', SANS);
+  }));
   // Nameplate under the keypad: this is the last gate lock (739), not the
   // 4-1-9-2 shelf code on the plaques.
   ctx.fillStyle = '#173f3d'; rr(ctx, kx - 88, ky + 98, 176, 32, 8); ctx.fill();

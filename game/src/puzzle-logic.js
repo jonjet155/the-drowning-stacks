@@ -220,7 +220,15 @@ export function activateHotspot(state, id) {
 
 export function gradeFor(state) {
   if (state.ended !== 'escaped' && !state.staged) return '—';
-  if (state.timeLeft >= 420) return 'GRADE A — ARCHIVIST';
-  if (state.timeLeft >= 180) return 'GRADE B — KEEPER OF STACKS';
+  // Honest grade: time is only part of it. Locks left drowned and clues
+  // never found cost grade, so 20/30 locks with 07:42 to spare is a B+,
+  // not an A — the archive remembers what the river took.
+  const score = state.timeLeft / 60
+    + state.solvedLocks.size * 0.55
+    + state.foundClues.size * 0.35
+    - state.wrongCodes * 0.8;
+  if (score >= 27) return 'GRADE A — ARCHIVIST';
+  if (score >= 23) return 'GRADE B+ — KEEPER';
+  if (score >= 16) return 'GRADE B — KEEPER';
   return 'GRADE C — SURVIVOR';
 }

@@ -163,16 +163,83 @@ export function drawInventory(ctx, state) {
 }
 
 export function drawClueDesk(ctx, state) {
+  // POV of the pump gallery: the clue is part of the room, not a panel.
+  // Shelf ends carry the painted marks, the wall clock confirms them,
+  // the chain of clues is a paper on Mara's desk, and the three drain
+  // valves are wheels on the pipe wall with priced tags.
   ctx.fillStyle = '#e9d9b8'; ctx.fillRect(0, SCENE.y, W, SCENE.h);
-  // The clue paper, huge and readable
-  ctx.fillStyle = PAPER; rr(ctx, 36, 112, 664, 552, 14); ctx.fill();
+  ctx.fillStyle = '#dcc493'; ctx.fillRect(0, SCENE.y, W, 26);
+  // Flood water across the floor
+  ctx.fillStyle = 'rgba(23,126,120,0.85)'; ctx.fillRect(0, 612, W, 76);
+  ctx.strokeStyle = 'rgba(255,247,232,0.55)'; ctx.lineWidth = 3;
+  for (let i = 0; i < 9; i++) {
+    ctx.beginPath();
+    ctx.ellipse(90 + i * 145, 640 + (i % 3) * 14, 46, 7, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  // Left: shelf wall, book spines, painted shelf marks on the beam
+  ctx.fillStyle = WOOD; rr(ctx, 24, 104, 420, 452, 10); ctx.fill();
+  ctx.fillStyle = '#8a5a34'; rr(ctx, 40, 120, 388, 420, 6); ctx.fill();
+  const spineColors = ['#a63d2e', '#2e6f6a', '#c9973f', '#5d4a7a', '#7a4a2a', '#3f6b4f'];
+  for (let shelf = 0; shelf < 3; shelf++) {
+    const sy = 138 + shelf * 118;
+    if (shelf === 1) continue; // the painted beam shelf
+    let bx = 56;
+    for (let b = 0; b < 11; b++) {
+      const bw = 24 + ((b * 7 + shelf * 3) % 12);
+      ctx.fillStyle = spineColors[(b + shelf * 2) % spineColors.length];
+      rr(ctx, bx, sy, bw, 92, 3); ctx.fill();
+      ctx.fillStyle = 'rgba(253,246,227,0.75)';
+      ctx.fillRect(bx + 4, sy + 14, bw - 8, 5);
+      bx += bw + 7;
+    }
+    ctx.fillStyle = WOOD_D; ctx.fillRect(44, sy + 94, 380, 12);
+  }
+  // Painted beam: the clue in plain sight
+  ctx.fillStyle = PAPER; rr(ctx, 44, 248, 380, 104, 8); ctx.fill();
   ctx.strokeStyle = BRASS_D; ctx.lineWidth = 4; ctx.stroke();
-  text(ctx, 'CLUE DESK — HIDDEN IN PLAIN SIGHT', 68, 148, 24, WOOD_D, 'left', '900', SANS);
-  text(ctx, 'SHELF MARKS: 4 - 1 - 9 - 2', 68, 202, 43, RED, 'left', '900');
-  wrapText(ctx, 'Painted on the shelf ends. The wall clock agrees: hands at 4:19, second hand on 2. One code, seen twice, is a code you can trust.',
-    68, 246, 600, 27, 21, INK, '400', SANS);
-  ctx.fillStyle = BRASS; ctx.fillRect(68, 330, 600, 4);
-  text(ctx, 'THE CHAIN OF CLUES', 68, 360, 22, WOOD_D, 'left', '900', SANS);
+  text(ctx, 'SHELF MARKS, PAINTED ON THE SHELF ENDS', 234, 272, 16, WOOD_D, 'center', '900', SANS);
+  text(ctx, '4 - 1 - 9 - 2', 234, 316, 58, RED, 'center', '900');
+  text(ctx, 'CLUE DESK — HIDDEN IN PLAIN SIGHT', 234, 126, 17, PAPER, 'center', '900', SANS);
+  // Wall clock confirming the code: hands at 4:19, second hand on 2
+  const cx = 566, cy = 216;
+  ctx.fillStyle = PAPER; ctx.beginPath(); ctx.arc(cx, cy, 74, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = WOOD_D; ctx.lineWidth = 8; ctx.stroke();
+  for (let i = 0; i < 12; i++) {
+    const a = i * Math.PI / 6;
+    ctx.fillStyle = WOOD_D;
+    ctx.beginPath();
+    ctx.arc(cx + Math.sin(a) * 60, cy - Math.cos(a) * 60, i % 3 === 0 ? 5 : 3, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  const hand = (angle, len, width, color) => {
+    ctx.strokeStyle = color; ctx.lineWidth = width; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(cx, cy);
+    ctx.lineTo(cx + Math.sin(angle) * len, cy - Math.cos(angle) * len); ctx.stroke();
+  };
+  hand((4 + 19 / 60) * Math.PI / 6, 38, 9, INK);   // hour hand near 4
+  hand(19 * Math.PI / 30, 56, 6, INK);              // minute hand on 19
+  hand(2 * Math.PI / 30, 62, 3, RED);               // second hand on 2
+  ctx.fillStyle = BRASS; ctx.beginPath(); ctx.arc(cx, cy, 8, 0, Math.PI * 2); ctx.fill();
+  text(ctx, 'THE CLOCK AGREES: 4:19', cx, cy + 98, 18, WOOD_D, 'center', '900', SANS);
+  text(ctx, 'one code, seen twice', cx, cy + 122, 16, INK, 'center', '400', SANS);
+  // Desk foreground with the chain-of-clues paper
+  ctx.fillStyle = WOOD_D; rr(ctx, 24, 596, 640, 48, 8); ctx.fill();
+  // Desk front: two drawers with brass pulls, so the foreground reads
+  // as furniture in the room, not an empty band.
+  for (let d = 0; d < 2; d++) {
+    const dx = 52 + d * 312;
+    ctx.strokeStyle = '#a97a4a'; ctx.lineWidth = 3;
+    rr(ctx, dx, 606, 284, 30, 6); ctx.stroke();
+    ctx.strokeStyle = BRASS; ctx.lineWidth = 5; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(dx + 112, 621); ctx.lineTo(dx + 172, 621); ctx.stroke();
+  }
+  ctx.fillStyle = WOOD; rr(ctx, 24, 584, 640, 22, 8); ctx.fill();
+  ctx.save();
+  ctx.translate(344, 486); ctx.rotate(-0.012);
+  ctx.fillStyle = PAPER; rr(ctx, -308, -86, 616, 172, 8); ctx.fill();
+  ctx.strokeStyle = BRASS_D; ctx.lineWidth = 3; ctx.stroke();
+  text(ctx, 'THE CHAIN OF CLUES', -284, -60, 21, WOOD_D, 'left', '900', SANS);
   const chain = [
     '1  Shelf marks 4-1-9-2  →  opens the Map Vault',
     '2  Flood chart  →  prices every choice in water',
@@ -180,39 +247,43 @@ export function drawClueDesk(ctx, state) {
     '4  Pump gauge reads 3  →  second number',
     '5  Nine sluice rivets  →  third number.  Final gate lock: 7-3-9',
   ];
-  chain.forEach((line, i) => text(ctx, line, 68, 396 + i * 34, 21, INK, 'left', '700', SANS));
-  ctx.fillStyle = '#173f3d'; rr(ctx, 68, 554, 600, 96, 10); ctx.fill();
-  text(ctx, 'EVERY CLUE COSTS WATER', 368, 578, 23, '#fdf6e3', 'center', '900', SANS);
-  text(ctx, `HINT 1 -2:00 +${WATER_PRICES_CM.hint1} cm   •   HINT 2 -5:00 +${WATER_PRICES_CM.hint2} cm`,
-    368, 606, 20, '#ff9d8a', 'center', '900', SANS);
-  text(ctx, `WRONG CODE -3:00 +${WATER_PRICES_CM.wrongCode} cm   •   FAST DRAIN: vault floods`,
-    368, 632, 20, '#ff9d8a', 'center', '900', SANS);
-  // Valve pick-1-of-3, priced in minutes and water
-  text(ctx, 'DRAIN VALVE — PICK 1 OF 3', 736, 124, 26, WOOD_D, 'left', '900', SANS);
-  for (const card of VALVE_CARDS) {
-    const chosen = state.valveChoice === card.choice.id;
+  chain.forEach((line, i) => text(ctx, line, -284, -30 + i * 26, 19, INK, 'left', '700', SANS));
+  ctx.restore();
+  // Right: pipe wall with three valve wheels and priced tags
+  ctx.fillStyle = '#cbb27e'; rr(ctx, 688, 104, 568, 452, 10); ctx.fill();
+  ctx.strokeStyle = WOOD; ctx.lineWidth = 4; ctx.stroke();
+  text(ctx, 'DRAIN VALVE — PICK 1 OF 3', 972, 132, 25, WOOD_D, 'center', '900', SANS);
+  VALVE_CHOICES.forEach((choice, i) => {
+    const y = 160 + i * 128;
+    const chosen = state.valveChoice === choice.id;
+    ctx.strokeStyle = '#6d7a7d'; ctx.lineWidth = 14;
+    ctx.beginPath(); ctx.moveTo(712, y + 52); ctx.lineTo(1232, y + 52); ctx.stroke();
+    drawValveWheel(ctx, 772, y + 52, 42);
     ctx.fillStyle = chosen ? '#d9efe9' : PAPER;
-    rr(ctx, card.x, card.y, card.w, card.h, 14); ctx.fill();
+    rr(ctx, 832, y, 400, 104, 12); ctx.fill();
     ctx.strokeStyle = chosen ? TEAL : WOOD; ctx.lineWidth = chosen ? 6 : 3; ctx.stroke();
-    drawValveWheel(ctx, card.x + 52, card.y + 52, 34);
-    text(ctx, card.choice.name, card.x + 104, card.y + 34, 30, INK, 'left', '900', SANS);
-    text(ctx, card.choice.price, card.x + card.w - 24, card.y + 34, 34, RED, 'right', '900', SANS);
-    text(ctx, card.choice.waterNote, card.x + card.w - 24, card.y + 68, 19, TEAL, 'right', '900', SANS);
-    text(ctx, card.choice.consequence, card.x + 104, card.y + 94, 20, INK, 'left', '400', SANS);
+    text(ctx, choice.name, 852, y + 28, 27, INK, 'left', '900', SANS);
+    text(ctx, choice.price, 1212, y + 28, 32, RED, 'right', '900', SANS);
+    text(ctx, choice.waterNote, 1212, y + 60, 18, TEAL, 'right', '900', SANS);
+    text(ctx, choice.consequence, 852, y + 84, 18, INK, 'left', '400', SANS);
     if (chosen) {
-      ctx.fillStyle = TEAL; rr(ctx, card.x + card.w - 138, card.y - 13, 122, 26, 13); ctx.fill();
-      text(ctx, '✓ CHOSEN', card.x + card.w - 77, card.y, 16, '#ffffff', 'center', '900', SANS);
+      ctx.fillStyle = TEAL; rr(ctx, 1096, y - 13, 122, 26, 13); ctx.fill();
+      text(ctx, '✓ CHOSEN', 1157, y, 16, '#ffffff', 'center', '900', SANS);
     }
-  }
-  // Pump parts with consequences
-  text(ctx, 'PUMP — INGRID HALVORSEN\'S PLATE', 736, 580, 20, WOOD_D, 'left', '900', SANS);
-  PUMP_PARTS.forEach((p, i) => {
-    const y = 610 + i * 0; // single summary line keeps the desk uncluttered
-    void y;
-    text(ctx, `${p.part}: ${p.status}`, 736 + [0, 168, 356][i], 616, 14, i === 2 ? TEAL : RED, 'left', '900', SANS);
   });
-  wrapText(ctx, 'Seal weeps, impeller screams, gauge never lies. Fix what you can; pay for what you cannot.',
-    736, 646, 500, 22, 17, INK, '400', SANS);
+  // Pump plate under the valves
+  ctx.fillStyle = '#f3dfae'; rr(ctx, 688, 560, 568, 84, 10); ctx.fill();
+  ctx.strokeStyle = BRASS_D; ctx.lineWidth = 3; ctx.stroke();
+  text(ctx, 'PUMP — INGRID HALVORSEN\'S PLATE', 712, 582, 18, WOOD_D, 'left', '900', SANS);
+  PUMP_PARTS.forEach((p, i) => {
+    text(ctx, `${p.part}: ${p.status}`, 712 + [0, 172, 352][i], 612, 14,
+      i === 2 ? TEAL : RED, 'left', '900', SANS);
+  });
+  // Mantra strip over the water
+  ctx.fillStyle = '#173f3d'; rr(ctx, 130, 648, 1020, 34, 17); ctx.fill();
+  ctx.strokeStyle = BRASS; ctx.lineWidth = 3; ctx.stroke();
+  text(ctx, `EVERY CLUE COSTS WATER · HINT 1 -2:00 +${WATER_PRICES_CM.hint1} cm · HINT 2 -5:00 +${WATER_PRICES_CM.hint2} cm · WRONG CODE -3:00 +${WATER_PRICES_CM.wrongCode} cm`,
+    640, 666, 17, '#fdf6e3', 'center', '900', SANS);
 }
 
 export function drawProgressMap(ctx, state) {
@@ -373,9 +444,10 @@ export function drawDebrief(ctx, state) {
     text(ctx, label, 876, 350 + i * 40, 20, '#bfe8e2', 'left', '900', SANS);
     text(ctx, value, 1196, 350 + i * 40, 24, '#fff7e8', 'right', '900', SANS);
   });
+  text(ctx, 'wrench freed the impeller · seal ring held the pump', 1036, 531, 13, '#bfe8e2', 'center', '700', SANS);
   ctx.fillStyle = BRASS; rr(ctx, 876, 544, 320, 84, 12); ctx.fill();
   const grade = gradeFor(state);
-  text(ctx, grade, 1036, 587, grade.length > 18 ? 26 : 32, WOOD_D, 'center', '900', SANS);
+  text(ctx, grade, 1036, 587, grade.length > 16 ? 24 : 32, WOOD_D, 'center', '900', SANS);
 }
 
 export function drawKeypadModal(ctx, state) {

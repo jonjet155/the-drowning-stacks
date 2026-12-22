@@ -21,8 +21,8 @@ export function applyStagedShot(state, shot) {
   state.timeLeft = 7 * 60 + 42;   // 07:42
   state.waterLevelCm = 92;        // waist-high on Mara
   state.roomWaterCm = {
-    'reading-hall': 92, 'map-vault': 84, 'microfilm-crypt': 12,
-    'pump-gallery': 68, 'sluice-gate': 74, 'directors-strongroom': 0,
+    'reading-hall': 74, 'map-vault': 84, 'microfilm-crypt': 12,
+    'pump-gallery': 68, 'sluice-gate': 92, 'directors-strongroom': 0,
   };
   state.waterPaidBreakdown = {
     hints: WATER_PRICES_CM.hint1 + WATER_PRICES_CM.hint2,   // 6 + 15 = 21
@@ -53,7 +53,10 @@ export function applyStagedShot(state, shot) {
   });
   if (shot === 1) {
     state.view = 'room'; state.roomIndex = 0; state.cover = true;
-    state.message = 'ELIAS (radio): "Mara — sluice gate in seven minutes."';
+    // Cover moment: at the gate at 09:42 entering 73·; opening the last
+    // gate lock costs the final 2:00, stopping the clock at 07:42.
+    state.timeLeft = 9 * 60 + 42;
+    state.message = 'ELIAS (radio): "Mara — sluice gate in nine minutes."';
   }
   if (shot === 2) {
     state.view = 'clue'; state.roomIndex = 3;
