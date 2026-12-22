@@ -229,6 +229,11 @@ export function drawClueDesk(ctx, state) {
     ctx.beginPath(); ctx.moveTo(cx, cy);
     ctx.lineTo(cx + Math.sin(angle) * len, cy - Math.cos(angle) * len); ctx.stroke();
   };
+  // v62: quarter numerals so the 4:19 reading is checkable at a glance
+  text(ctx, '12', cx, cy - 48, 17, WOOD_D, 'center', '900', SANS);
+  text(ctx, '3', cx + 50, cy + 1, 17, WOOD_D, 'center', '900', SANS);
+  text(ctx, '6', cx, cy + 50, 17, WOOD_D, 'center', '900', SANS);
+  text(ctx, '9', cx - 50, cy + 1, 17, WOOD_D, 'center', '900', SANS);
   hand((4 + 19 / 60) * Math.PI / 6, 38, 9, INK);   // hour hand near 4
   hand(19 * Math.PI / 30, 56, 6, INK);              // minute hand on 19
   hand(2 * Math.PI / 30, 62, 3, RED);               // second hand on 2
