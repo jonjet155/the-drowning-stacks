@@ -240,14 +240,31 @@ export function drawClueDesk(ctx, state) {
   ctx.fillStyle = PAPER; rr(ctx, -308, -86, 616, 172, 8); ctx.fill();
   ctx.strokeStyle = BRASS_D; ctx.lineWidth = 3; ctx.stroke();
   text(ctx, 'THE CHAIN OF CLUES', -284, -60, 21, WOOD_D, 'left', '900', SANS);
-  const chain = [
-    '1  Shelf marks 4-1-9-2  →  opens the Map Vault',
-    '2  Flood chart  →  prices every choice in water',
-    '3  Microfilm FRAME 7  →  first number of the final code',
-    '4  Pump gauge reads 3  →  second number',
-    '5  Nine sluice rivets  →  third number.  Final gate lock: 7-3-9',
+  text(ctx, 'five finds, one final code', 284, -60, 16, WOOD_D, 'right', '700', SANS);
+  // v39: the chain as five found-object tiles with arrows, not five
+  // lines of text — each clue is a thing Mara picked up, and the last
+  // three tiles assemble the final code in big digits below.
+  const tiles = [
+    { top: 'SHELF', big: '4-1-9-2', sub: 'opens Map Vault' },
+    { top: 'CHART', big: '+cm', sub: 'prices choices' },
+    { top: 'FRAME', big: '7', sub: 'first number' },
+    { top: 'GAUGE', big: '3', sub: 'second number' },
+    { top: 'RIVETS', big: '9', sub: 'third number' },
   ];
-  chain.forEach((line, i) => text(ctx, line, -284, -30 + i * 26, 19, INK, 'left', '700', SANS));
+  tiles.forEach((tile, i) => {
+    const tx = -284 + i * 118, ty = -38;
+    ctx.fillStyle = i >= 2 ? '#f3dfae' : '#e9d9b8';
+    rr(ctx, tx, ty, 104, 84, 10); ctx.fill();
+    ctx.strokeStyle = BRASS_D; ctx.lineWidth = 3; ctx.stroke();
+    ctx.fillStyle = TEAL; ctx.beginPath(); ctx.arc(tx + 16, ty + 16, 11, 0, Math.PI * 2); ctx.fill();
+    text(ctx, String(i + 1), tx + 16, ty + 17, 14, '#fff', 'center', '900', SANS);
+    text(ctx, tile.top, tx + 60, ty + 17, 14, WOOD_D, 'center', '900', SANS);
+    text(ctx, tile.big, tx + 52, ty + 46, tile.big.length > 3 ? 24 : 36, RED, 'center', '900', SANS);
+    text(ctx, tile.sub, tx + 52, ty + 70, 12.5, INK, 'center', '700', SANS);
+    if (i < 4) text(ctx, '›', tx + 111, ty + 42, 30, BRASS_D, 'center', '900', SANS);
+  });
+  ctx.fillStyle = '#173f3d'; rr(ctx, -284, 56, 568, 30, 15); ctx.fill();
+  text(ctx, 'FINAL GATE LOCK:  7 - 3 - 9', 0, 72, 20, '#fdf6e3', 'center', '900', SANS);
   ctx.restore();
   // Right: pipe wall with three valve wheels and priced tags
   ctx.fillStyle = '#cbb27e'; rr(ctx, 688, 104, 568, 452, 10); ctx.fill();
@@ -300,88 +317,225 @@ export function drawProgressMap(ctx, state) {
       + `  •  paid water +${state.waterPaidCm} cm  •  ${PUZZLE_STATE_COUNT} puzzle states`,
     40, 162, 20, INK, 'left', '700', SANS);
   const statusColor = { DRY: TEAL, FLOODING: RED, FLOODED: RED, LOCKED: '#8a6d3b', BYPASSED: '#8a6d3b', OPEN: TEAL, 'MARA HERE': TEAL };
+  // v34: the progress view is a cutaway map, not a card grid — each room
+  // is drawn as a little room (shelves, chart board, reels, pump, gate,
+  // safe) with the flood standing in it at its true cm height, so the
+  // water bill is seen, not read. Numbers stay: status, lock/clue dots,
+  // water cm chip, gate-lock badge.
+  const spineColors = ['#a63d2e', '#2e6f6a', '#c9973f', '#5d4a7a', '#7a4a2a', '#3f6b4f'];
+  const drawRoomScene = (room, x, y, w, h) => {
+    // back wall + floor
+    ctx.fillStyle = '#f3e5c8'; ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = '#d9c08f'; ctx.fillRect(x, y + h - 26, w, 26);
+    ctx.fillStyle = 'rgba(122,74,42,0.35)';
+    for (let i = 0; i < 6; i++) ctx.fillRect(x + 20 + i * 62, y + h - 26, 3, 26);
+    const shelfWall = (sx, rows) => {
+      ctx.fillStyle = WOOD; rr(ctx, sx, y + 14, 150, rows * 44, 6); ctx.fill();
+      for (let r2 = 0; r2 < rows; r2++) {
+        let bx = sx + 8;
+        for (let b = 0; b < 6; b++) {
+          const bw = 16 + ((b * 5 + r2 * 3) % 8);
+          ctx.fillStyle = spineColors[(b + r2 * 2) % spineColors.length];
+          rr(ctx, bx, y + 20 + r2 * 44, bw, 32, 2); ctx.fill();
+          bx += bw + 5;
+        }
+        ctx.fillStyle = WOOD_D; ctx.fillRect(sx + 4, y + 52 + r2 * 44, 142, 6);
+      }
+    };
+    if (room.id === 'reading-hall') {
+      shelfWall(x + 16, 3);
+      // reading desks with lamps
+      for (let d = 0; d < 2; d++) {
+        const dx = x + 196 + d * 88;
+        ctx.fillStyle = WOOD_D; rr(ctx, dx, y + h - 62, 76, 12, 4); ctx.fill();
+        ctx.fillRect(dx + 8, y + h - 50, 8, 24); ctx.fillRect(dx + 60, y + h - 50, 8, 24);
+        ctx.strokeStyle = BRASS_D; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(dx + 38, y + h - 62); ctx.lineTo(dx + 38, y + h - 92); ctx.stroke();
+        ctx.fillStyle = '#f3c96b';
+        ctx.beginPath(); ctx.arc(dx + 38, y + h - 98, 11, Math.PI, 0); ctx.fill();
+      }
+    } else if (room.id === 'map-vault') {
+      // chart board with the flood chart pinned
+      ctx.fillStyle = WOOD; rr(ctx, x + 20, y + 16, 190, 118, 6); ctx.fill();
+      ctx.fillStyle = PAPER; rr(ctx, x + 32, y + 28, 166, 94, 4); ctx.fill();
+      ctx.strokeStyle = TEAL; ctx.lineWidth = 5; ctx.beginPath();
+      for (let i = 0; i <= 4; i++) {
+        const px = x + 48 + i * 36, py = y + 104 - i * 16;
+        i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+      ctx.fillStyle = RED; ctx.beginPath(); ctx.arc(x + 192, y + 40, 7, 0, Math.PI * 2); ctx.fill();
+      text(ctx, 'FLOOD CHART', x + 115, y + 44, 15, WOOD_D, 'center', '900', SANS);
+      // folio stacks, drowning
+      for (let f = 0; f < 3; f++) {
+        const fx = x + 238 + f * 46;
+        ctx.fillStyle = spineColors[f % spineColors.length];
+        rr(ctx, fx, y + h - 78 + f * 8, 38, 52 - f * 8, 3); ctx.fill();
+        ctx.fillStyle = 'rgba(253,246,227,0.8)'; ctx.fillRect(fx + 5, y + h - 68 + f * 8, 28, 5);
+      }
+      text(ctx, 'FOLIOS 1-40', x + 306, y + 30, 15, RED, 'center', '900', SANS);
+    } else if (room.id === 'microfilm-crypt') {
+      // reel shelves
+      ctx.fillStyle = '#4a5a5e'; rr(ctx, x + 18, y + 16, 168, 96, 6); ctx.fill();
+      for (let r2 = 0; r2 < 2; r2++) for (let c = 0; c < 4; c++) {
+        const rx = x + 42 + c * 40, ry = y + 40 + r2 * 46;
+        ctx.strokeStyle = '#d8e8e2'; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.arc(rx, ry, 15, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = '#d8e8e2'; ctx.beginPath(); ctx.arc(rx, ry, 4, 0, Math.PI * 2); ctx.fill();
+      }
+      // reader with lit frame 7
+      ctx.fillStyle = WOOD_D; rr(ctx, x + 222, y + h - 66, 118, 14, 4); ctx.fill();
+      ctx.fillRect(x + 234, y + h - 52, 10, 26); ctx.fillRect(x + 318, y + h - 52, 10, 26);
+      ctx.fillStyle = '#173f3d'; rr(ctx, x + 216, y + 40, 80, 66, 8); ctx.fill();
+      ctx.fillStyle = '#bfe8e2'; rr(ctx, x + 225, y + 49, 62, 48, 4); ctx.fill();
+      text(ctx, 'FRAME 7', x + 256, y + 73, 15, '#173f3d', 'center', '900', SANS);
+    } else if (room.id === 'pump-gallery') {
+      // pump body + pipes + red wheel + gauge
+      ctx.strokeStyle = '#6d7a7d'; ctx.lineWidth = 16;
+      ctx.beginPath(); ctx.moveTo(x + 14, y + 44); ctx.lineTo(x + 250, y + 44); ctx.stroke();
+      ctx.fillStyle = '#8a4a3a'; rr(ctx, x + 60, y + 62, 150, 76, 14); ctx.fill();
+      ctx.strokeStyle = WOOD_D; ctx.lineWidth = 4; ctx.stroke();
+      ctx.fillStyle = PAPER; ctx.beginPath(); ctx.arc(x + 105, y + 100, 27, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = WOOD_D; ctx.lineWidth = 4; ctx.stroke();
+      ctx.strokeStyle = RED; ctx.lineWidth = 5; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(x + 105, y + 100); ctx.lineTo(x + 118, y + 82); ctx.stroke();
+      text(ctx, '3', x + 105, y + 118, 16, INK, 'center', '900', SANS);
+      drawValveWheel(ctx, x + 296, y + 92, 40);
+      text(ctx, 'INGRID\'S PUMP', x + 135, y + 30, 15, WOOD_D, 'center', '900', SANS);
+    } else if (room.id === 'sluice-gate') {
+      // barred gate, river behind, nine rivets on the wheel
+      ctx.fillStyle = '#2e6f6a'; rr(ctx, x + 96, y + 10, 210, h - 36, 40); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,247,232,0.5)'; ctx.lineWidth = 3;
+      for (let i = 0; i < 4; i++) {
+        ctx.beginPath(); ctx.ellipse(x + 150 + (i % 2) * 100, y + 46 + i * 30, 38, 6, 0, 0, Math.PI * 2); ctx.stroke();
+      }
+      ctx.fillStyle = '#241d18';
+      for (let b = 0; b < 7; b++) ctx.fillRect(x + 114 + b * 30, y + 12, 12, h - 40);
+      ctx.fillRect(x + 96, y + 58, 210, 10);
+      drawValveWheel(ctx, x + 201, y + 92, 40);
+      ctx.fillStyle = BRASS;
+      for (let r2 = 0; r2 < 9; r2++) {
+        const a = r2 * Math.PI * 2 / 9;
+        ctx.beginPath(); ctx.arc(x + 201 + Math.cos(a) * 40, y + 92 + Math.sin(a) * 40, 4.5, 0, Math.PI * 2); ctx.fill();
+      }
+      shelfWall(x + 8, 2);
+    } else {
+      // director's strongroom: safe door, charter inside, dry
+      ctx.fillStyle = '#5d4a7a'; rr(ctx, x + 118, y + 12, 150, h - 38, 12); ctx.fill();
+      ctx.strokeStyle = BRASS; ctx.lineWidth = 5; ctx.stroke();
+      ctx.strokeStyle = '#d8c9a8'; ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.arc(x + 193, y + 78, 34, 0, Math.PI * 2); ctx.stroke();
+      for (let sp = 0; sp < 3; sp++) {
+        const a = sp * Math.PI * 2 / 3 + 0.5;
+        ctx.beginPath(); ctx.moveTo(x + 193, y + 78);
+        ctx.lineTo(x + 193 + Math.cos(a) * 34, y + 78 + Math.sin(a) * 34); ctx.stroke();
+      }
+      drawPadlock(ctx, x + 193, y + h - 52, 30);
+      shelfWall(x + 8, 2);
+    }
+  };
   ROOMS.forEach((room, i) => {
     const x = 40 + (i % 3) * 408, y = 188 + Math.floor(i / 3) * 238, w = 384, h = 216;
     let status = i < roomsOpen(state) ? (room.status === 'LOCKED' ? 'OPEN' : room.status) : 'LOCKED';
-    // The fast drain's bill lands here: a flooded vault, folios lost.
     if (room.id === 'map-vault' && state.flags.has('folios-lost')) status = 'FLOODED';
-    // Staged climax: she leaves through the sluice gate, so the dry
-    // strongroom is not "still to do" — it is bypassed, charter and all.
     if (state.staged && room.id === 'directors-strongroom'
       && !state.flags.has('strongroom-open')) status = 'BYPASSED';
-    // Staged climax: she is AT the sluice gate, not through it — the
-    // final gate lock 739 below is still pending, so OPEN would lie.
     if (state.staged && room.id === 'sluice-gate') status = 'MARA HERE';
+    const cm = Math.round(state.roomWaterCm[room.id] ?? 0);
+    // room shell: thick hue walls, header name band
     ctx.fillStyle = PAPER; rr(ctx, x, y, w, h, 14); ctx.fill();
-    ctx.strokeStyle = room.hue; ctx.lineWidth = 5; ctx.stroke();
-    ctx.fillStyle = room.hue; rr(ctx, x, y, w, 52, 14); ctx.fill();
-    ctx.fillRect(x, y + 30, w, 22);
-    text(ctx, `${i + 1}. ${room.name}`, x + 18, y + 27, 21, PAPER, 'left', '900', SANS);
+    ctx.save();
+    rr(ctx, x, y, w, h, 14); ctx.clip();
+    ctx.fillStyle = room.hue; ctx.fillRect(x, y, w, 44);
+    text(ctx, `${i + 1}. ${room.name}`, x + 18, y + 23, 21, PAPER, 'left', '900', SANS);
     if (status === 'MARA HERE') {
-      text(ctx, 'MARA HERE', x + w - 18, y + 27, 17, '#ffe9a8', 'right', '900', SANS);
-      // Mara herself, wading: hair, face, yellow coat above the waterline
-      const mx = x + w - 134, my = y + 27;
-      ctx.fillStyle = '#f2c14e'; rr(ctx, mx - 11, my + 2, 22, 16, 6); ctx.fill();
-      ctx.fillStyle = '#f6c9a0'; ctx.beginPath(); ctx.arc(mx, my - 6, 10, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#4a2f22'; ctx.beginPath(); ctx.arc(mx, my - 10, 10, Math.PI, Math.PI * 2); ctx.fill();
-      ctx.fillRect(mx - 11, my - 10, 5, 16); ctx.fillRect(mx + 6, my - 10, 5, 16);
-    } else {
-      ctx.fillStyle = statusColor[status]; rr(ctx, x + w - 128, y + 62, 110, 34, 17); ctx.fill();
-      text(ctx, status, x + w - 73, y + 80, 18, '#ffffff', 'center', '900', SANS);
+      text(ctx, 'MARA HERE', x + w - 18, y + 23, 17, '#ffe9a8', 'right', '900', SANS);
     }
-    // Staged Sluice Gate: the five dots are this room's ARCHIVE locks
-    // (3 solved, 2 bypassed — part of the 20 solved + 10 drowned/bypassed
-    // total); the final gate lock 739 is separate and drawn below as its
-    // own gold padlock badge, so no ✕ dot can be mistaken for it.
+    drawRoomScene(room, x, y + 44, w, h - 44);
+    // the flood standing in the room, true cm height (120 cm = full)
+    if (cm > 0) {
+      const wh = Math.min(120, cm) / 120 * (h - 70);
+      const wy = y + h - wh;
+      ctx.fillStyle = 'rgba(23,126,120,0.62)';
+      ctx.beginPath(); ctx.moveTo(x, y + h);
+      for (let px = 0; px <= w; px += 24) ctx.lineTo(x + px, wy + Math.sin(px / 34 + i) * 3);
+      ctx.lineTo(x + w, y + h); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,247,232,0.85)'; ctx.lineWidth = 3;
+      ctx.beginPath();
+      for (let px = 0; px <= w; px += 24) {
+        const py = wy + Math.sin(px / 34 + i) * 3;
+        px === 0 ? ctx.moveTo(x + px, py) : ctx.lineTo(x + px, py);
+      }
+      ctx.stroke();
+    }
+    // Mara wading at the gate
+    if (status === 'MARA HERE') {
+      const mx = x + 56, my = y + h - 96;
+      ctx.fillStyle = '#f2c14e'; rr(ctx, mx - 20, my + 18, 40, 62, 10); ctx.fill();
+      ctx.fillStyle = '#f6c9a0'; ctx.beginPath(); ctx.arc(mx, my, 19, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#4a2f22'; ctx.beginPath(); ctx.arc(mx, my - 7, 19, Math.PI, Math.PI * 2); ctx.fill();
+      ctx.fillRect(mx - 21, my - 7, 8, 36); ctx.fillRect(mx + 13, my - 7, 8, 36);
+      ctx.fillStyle = INK;
+      ctx.beginPath(); ctx.arc(mx - 6, my + 2, 2.4, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(mx + 6, my + 2, 2.4, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+    ctx.strokeStyle = room.hue; ctx.lineWidth = 6; rr(ctx, x, y, w, h, 14); ctx.stroke();
+    // status pill + water chip, on paper so they read over the scene
+    if (status !== 'MARA HERE') {
+      ctx.fillStyle = statusColor[status]; rr(ctx, x + w - 124, y + 54, 110, 32, 16); ctx.fill();
+      text(ctx, status, x + w - 69, y + 71, 17, '#ffffff', 'center', '900', SANS);
+    }
+    ctx.fillStyle = 'rgba(253,246,227,0.94)'; rr(ctx, x + w - 124, y + h - 40, 110, 30, 15); ctx.fill();
+    ctx.strokeStyle = cm >= 60 ? RED : TEAL; ctx.lineWidth = 3; ctx.stroke();
+    text(ctx, `WATER ${cm} cm`, x + w - 69, y + h - 24, 16, cm >= 60 ? RED : TEAL, 'center', '900', SANS);
+    // lock dots bottom-left, clue squares above them
     const gateCard = state.staged && room.id === 'sluice-gate';
-    // 5 lock dots, 4 clue dots
-    text(ctx, gateCard ? 'ARCHIVE' : 'LOCKS', x + 18, y + 80, gateCard ? 15 : 16, WOOD_D, 'left', '900', SANS);
     room.locks.forEach((lock, j) => {
       const solved = state.solvedLocks.has(lock.id);
-      // Staged climax: unsolved archive locks are abandoned to the flood
-      // (✕ drowned/bypassed), not padlocks still waiting to be opened.
       const abandoned = state.staged && !solved;
-      const dotX = x + 96 + j * 34 + (gateCard ? 6 : 0);
-      ctx.fillStyle = solved ? TEAL : abandoned ? '#d8e8e2' : '#e3d3ac';
-      ctx.beginPath(); ctx.arc(dotX, y + 80, 13, 0, Math.PI * 2); ctx.fill();
-      if (solved) text(ctx, '✓', dotX, y + 81, 16, '#fff', 'center', '900', SANS);
-      else if (abandoned) text(ctx, '✕', dotX, y + 81, 16, RED, 'center', '900', SANS);
-      else drawPadlock(ctx, dotX, y + 82, 17);
+      const dotX = x + 30 + j * 36, dotY = y + h - 25;
+      ctx.fillStyle = solved ? TEAL : abandoned ? '#fdf6e3' : '#e3d3ac';
+      ctx.beginPath(); ctx.arc(dotX, dotY, 14, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = WOOD_D; ctx.lineWidth = 2; ctx.stroke();
+      if (solved) text(ctx, '✓', dotX, dotY + 1, 16, '#fff', 'center', '900', SANS);
+      else if (abandoned) text(ctx, '✕', dotX, dotY + 1, 15, RED, 'center', '900', SANS);
+      else drawPadlock(ctx, dotX, dotY + 2, 17);
     });
-    text(ctx, 'CLUES', x + 18, y + 118, 16, WOOD_D, 'left', '900', SANS);
+    ctx.fillStyle = 'rgba(253,246,227,0.92)'; rr(ctx, x + 14, y + h - 62, 66, 20, 10); ctx.fill();
+    text(ctx, gateCard ? 'ARCHIVE' : 'LOCKS', x + 47, y + h - 51, 12, WOOD_D, 'center', '900', SANS);
     room.clues.forEach((clue, j) => {
       const found = state.foundClues.has(clue.id);
-      ctx.fillStyle = found ? BRASS : '#e3d3ac';
-      rr(ctx, x + 84 + j * 40, y + 104, 30, 28, 5); ctx.fill();
-      text(ctx, found ? '✓' : '?', x + 99 + j * 40, y + 119, 17, found ? '#fff' : WOOD_D, 'center', '900', SANS);
+      const qx = x + 118 + j * 34, qy = y + h - 64;
+      ctx.fillStyle = found ? BRASS : 'rgba(253,246,227,0.9)';
+      rr(ctx, qx, qy, 27, 25, 5); ctx.fill();
+      ctx.strokeStyle = WOOD_D; ctx.lineWidth = 2; ctx.stroke();
+      text(ctx, found ? '✓' : '?', qx + 13, qy + 13, 16, found ? '#fff' : WOOD_D, 'center', '900', SANS);
     });
-    const consequence = room.id === 'map-vault' && state.flags.has('folios-lost')
-      ? 'Fast drain flooded it — folios 1–40 lost to the water.'
-      : room.consequence;
-    wrapText(ctx, consequence, x + 18, y + 150, w - 36, 23, 19, INK, '400', SANS);
+    ctx.fillStyle = 'rgba(253,246,227,0.92)'; rr(ctx, x + 112, y + h - 86, 58, 20, 10); ctx.fill();
+    text(ctx, 'CLUES', x + 141, y + h - 75, 12, WOOD_D, 'center', '900', SANS);
     if (gateCard) {
-      // Archive tally for this card, beside the short second consequence
-      // line; the gate lock itself is the separate badge by the clues.
       const archiveSolved = room.locks.filter((lock) => state.solvedLocks.has(lock.id)).length;
-      text(ctx, `archive: ${archiveSolved} solved, ${room.locks.length - archiveSolved} bypassed`,
-        x + w - 18, y + 173, 15, WOOD_D, 'right', '900', SANS);
-      ctx.fillStyle = '#173f3d'; rr(ctx, x + 240, y + 99, 126, 42, 10); ctx.fill();
+      ctx.fillStyle = '#173f3d'; rr(ctx, x + w - 150, y + 54, 136, 46, 10); ctx.fill();
       ctx.strokeStyle = BRASS; ctx.lineWidth = 3; ctx.stroke();
       ctx.fillStyle = PAPER;
-      ctx.beginPath(); ctx.arc(x + 259, y + 120, 15, 0, Math.PI * 2); ctx.fill();
-      drawPadlock(ctx, x + 259, y + 119, 24);
-      text(ctx, 'GATE LOCK', x + 273, y + 112, 15, PAPER, 'left', '900', SANS);
-      text(ctx, '739 PENDING', x + 273, y + 130, 14, '#f3c96b', 'left', '900', SANS);
-    }
-    // Live water level for this room, in cm, as a bar against a 120 cm scale
-    const cm = Math.round(state.roomWaterCm[room.id] ?? 0);
-    text(ctx, `WATER ${cm} cm`, x + 18, y + 196, 17, cm >= 60 ? RED : TEAL, 'left', '900', SANS);
-    ctx.fillStyle = '#d8e8e2'; rr(ctx, x + 132, y + 187, w - 150, 16, 8); ctx.fill();
-    if (cm > 0) {
-      ctx.fillStyle = cm >= 60 ? RED : TEAL;
-      rr(ctx, x + 132, y + 187, Math.max(16, (w - 150) * Math.min(120, cm) / 120), 16, 8); ctx.fill();
+      ctx.beginPath(); ctx.arc(x + w - 128, y + 77, 16, 0, Math.PI * 2); ctx.fill();
+      drawPadlock(ctx, x + w - 128, y + 76, 25);
+      text(ctx, 'GATE LOCK', x + w - 106, y + 68, 15, PAPER, 'left', '900', SANS);
+      text(ctx, '739 PENDING', x + w - 106, y + 88, 14, '#f3c96b', 'left', '900', SANS);
+      ctx.fillStyle = 'rgba(253,246,227,0.92)'; rr(ctx, x + w - 146, y + 104, 128, 22, 11); ctx.fill();
+      text(ctx, `archive ${archiveSolved}✓ ${room.locks.length - archiveSolved}✕`,
+        x + w - 82, y + 116, 14, WOOD_D, 'center', '900', SANS);
     }
   });
+  // doors between neighbouring rooms: the route Mara walked
+  ctx.fillStyle = WOOD_D;
+  for (let r2 = 0; r2 < 2; r2++) for (let c = 0; c < 2; c++) {
+    const dx = 40 + c * 408 + 384, dy = 188 + r2 * 238 + 108;
+    ctx.fillRect(dx - 2, dy - 26, 28, 52);
+    ctx.fillStyle = BRASS; ctx.beginPath(); ctx.arc(dx + 12, dy, 5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = WOOD_D;
+  }
   // Staged shot 3 only: label the clock arithmetic between shot 2 (14:42,
   // before the drain) and this moment (09:42, after it), so the missing
   // 5:00 is accounted for in pixels, not just in the staged-shots comment:
@@ -397,11 +551,108 @@ export function drawProgressMap(ctx, state) {
 }
 
 export function drawDebrief(ctx, state) {
-  ctx.fillStyle = '#e9d9b8'; ctx.fillRect(0, SCENE.y, W, SCENE.h);
-  ctx.fillStyle = PAPER; rr(ctx, 36, 112, 760, 552, 14); ctx.fill();
+  // v37: the debrief opens on the escape itself — daylight, the gate
+  // swung open, Mara climbing out over the river — then the bill.
+  // Every number from the old panel survives below the scene.
+  const sky = ctx.createLinearGradient(0, SCENE.y, 0, 340);
+  sky.addColorStop(0, '#bfe3e8'); sky.addColorStop(0.7, '#f3e2b8'); sky.addColorStop(1, '#f7ecd4');
+  ctx.fillStyle = sky; ctx.fillRect(0, SCENE.y, W, 252);
+  // sun + clouds
+  ctx.fillStyle = '#f3c96b'; ctx.beginPath(); ctx.arc(1130, 150, 42, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = 'rgba(243,201,107,0.7)'; ctx.lineWidth = 6;
+  for (let i = 0; i < 8; i++) {
+    const a = i * Math.PI / 4;
+    ctx.beginPath();
+    ctx.moveTo(1130 + Math.cos(a) * 54, 150 + Math.sin(a) * 54);
+    ctx.lineTo(1130 + Math.cos(a) * 70, 150 + Math.sin(a) * 70);
+    ctx.stroke();
+  }
+  ctx.fillStyle = 'rgba(253,246,227,0.9)';
+  [[860, 132], [980, 108], [760, 168]].forEach(([x, y]) => {
+    ctx.beginPath(); ctx.ellipse(x, y, 58, 17, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(x + 34, y - 10, 38, 14, 0, 0, Math.PI * 2); ctx.fill();
+  });
+  // far bank hills
+  ctx.fillStyle = '#7d8a4a';
+  ctx.beginPath(); ctx.moveTo(0, 340);
+  ctx.quadraticCurveTo(240, 262, 520, 322);
+  ctx.quadraticCurveTo(820, 262, 1280, 330);
+  ctx.lineTo(1280, 340); ctx.closePath(); ctx.fill();
+  // the archive mound + open sluice gate, centre-left
+  ctx.fillStyle = '#8a6d4a';
+  ctx.beginPath(); ctx.moveTo(300, 340);
+  ctx.quadraticCurveTo(330, 150, 520, 138);
+  ctx.quadraticCurveTo(710, 150, 740, 340);
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#6d543a';
+  for (let i = 0; i < 26; i++) {
+    ctx.fillRect(330 + (i * 67) % 380, 176 + (i * 41) % 140, 26, 9);
+  }
+  // gate arch: daylight through it, bars swung open both sides
+  ctx.fillStyle = '#fdf6e3';
+  ctx.beginPath();
+  ctx.moveTo(452, 340); ctx.lineTo(452, 226);
+  ctx.quadraticCurveTo(520, 168, 588, 226);
+  ctx.lineTo(588, 340); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = '#5d3620'; ctx.lineWidth = 10; ctx.stroke();
+  ctx.fillStyle = '#3d3a36';
+  for (let b = 0; b < 4; b++) {
+    ctx.save(); ctx.translate(452, 340); ctx.rotate(-0.5 + b * 0.04);
+    ctx.fillRect(-5, -168, 8, 168); ctx.restore();
+    ctx.save(); ctx.translate(588, 340); ctx.rotate(0.5 - b * 0.04);
+    ctx.fillRect(-3, -168, 8, 168); ctx.restore();
+  }
+  // open padlock hanging on the gate
+  drawPadlock(ctx, 612, 300, 44);
+  ctx.strokeStyle = '#4a4642'; ctx.lineWidth = 7;
+  ctx.beginPath(); ctx.arc(612, 282, 15, Math.PI * 0.9, Math.PI * 1.9); ctx.stroke();
+  // steps down to the river + Mara climbing out, chart in hand
+  ctx.fillStyle = '#9a8a72';
+  for (let st = 0; st < 4; st++) ctx.fillRect(452 - st * 26, 340 - 14 - st * 2, 136 + st * 52, 14);
+  const mx = 520, my = 232;
+  ctx.fillStyle = '#f2c14e'; rr(ctx, mx - 26, my + 24, 52, 66, 14); ctx.fill();
+  ctx.strokeStyle = '#f2c14e'; ctx.lineWidth = 17; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(mx + 22, my + 40); ctx.lineTo(mx + 58, my + 6); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(mx - 22, my + 40); ctx.lineTo(mx - 48, my + 70); ctx.stroke();
+  ctx.fillStyle = '#f6c9a0'; ctx.beginPath(); ctx.arc(mx, my, 27, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#4a2f22'; ctx.beginPath(); ctx.arc(mx, my - 10, 27, Math.PI, Math.PI * 2); ctx.fill();
+  ctx.fillRect(mx - 30, my - 10, 11, 52); ctx.fillRect(mx + 19, my - 10, 11, 52);
+  ctx.fillStyle = INK;
+  ctx.beginPath(); ctx.arc(mx - 9, my + 3, 3.4, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(mx + 9, my + 3, 3.4, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = INK; ctx.lineWidth = 3.4;
+  ctx.beginPath(); ctx.arc(mx, my + 9, 10, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+  ctx.save(); ctx.translate(mx - 66, my + 84); ctx.rotate(-0.14);
+  ctx.fillStyle = PAPER; rr(ctx, -34, -24, 68, 48, 4); ctx.fill();
+  ctx.strokeStyle = BRASS_D; ctx.lineWidth = 3; ctx.stroke();
+  ctx.strokeStyle = TEAL; ctx.lineWidth = 4; ctx.beginPath();
+  ctx.moveTo(-24, 14); ctx.lineTo(20, -14); ctx.stroke();
+  ctx.fillStyle = RED; ctx.beginPath(); ctx.arc(22, -15, 5, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+  // river across the bottom of the scene
+  const river = ctx.createLinearGradient(0, 316, 0, 340);
+  river.addColorStop(0, 'rgba(47,168,160,0.85)'); river.addColorStop(1, 'rgba(13,84,82,0.95)');
+  ctx.fillStyle = river; ctx.fillRect(0, 318, W, 22);
+  ctx.strokeStyle = 'rgba(255,247,232,0.8)'; ctx.lineWidth = 3;
+  for (let i = 0; i < 12; i++) {
+    ctx.beginPath(); ctx.ellipse(70 + i * 108, 329 + (i % 2) * 5, 34, 4, 0, 0, Math.PI * 2); ctx.stroke();
+  }
+  // title on the sky, grade stamp on the right
+  text(ctx, 'WHAT HAPPENED', 40, 140, 58, WOOD_D, 'left', '900');
+  text(ctx, 'Mara Voss got out.', 42, 188, 27, INK, 'left', '700', SANS);
+  text(ctx, 'The river got the rest.', 42, 220, 27, INK, 'left', '700', SANS);
+  text(ctx, `TIME LEFT ${formatClock(state.timeLeft)}`, 42, 268, 30, RED, 'left', '900', SANS);
+  text(ctx, 'daylight above the sluice', 42, 298, 18, WOOD_D, 'left', '700', SANS);
+  const grade = gradeFor(state);
+  ctx.save(); ctx.translate(1028, 268); ctx.rotate(-0.06);
+  ctx.fillStyle = BRASS; rr(ctx, -196, -40, 392, 80, 14); ctx.fill();
+  ctx.strokeStyle = BRASS_D; ctx.lineWidth = 5; ctx.stroke();
+  text(ctx, grade, 0, 2, grade.length > 16 ? 30 : 38, WOOD_D, 'center', '900', SANS);
+  ctx.restore();
+  // below the scene: the five steps left, the bill right
+  ctx.fillStyle = '#e9d9b8'; ctx.fillRect(0, 340, W, SCENE.y + SCENE.h - 340);
+  ctx.fillStyle = PAPER; rr(ctx, 36, 356, 742, 286, 14); ctx.fill();
   ctx.strokeStyle = BRASS_D; ctx.lineWidth = 4; ctx.stroke();
-  text(ctx, 'WHAT HAPPENED', 68, 158, 56, WOOD_D, 'left', '900');
-  text(ctx, 'Mara Voss got out. The river got the rest.', 68, 202, 23, INK, 'left', '400', SANS);
   const steps = [
     'Shelf marks 4-1-9-2 — in plain sight, confirmed by the clock',
     'Map Vault chart priced the drain before she touched a valve',
@@ -410,39 +661,18 @@ export function drawDebrief(ctx, state) {
     '20 of 30 archive locks opened; 10 left drowned or bypassed',
   ];
   steps.forEach((step, i) => {
-    ctx.fillStyle = TEAL; ctx.beginPath(); ctx.arc(92, 250 + i * 48, 17, 0, Math.PI * 2); ctx.fill();
-    text(ctx, String(i + 1), 92, 251 + i * 48, 19, '#fff', 'center', '900', SANS);
-    text(ctx, step, 126, 251 + i * 48, 21, INK, 'left', '700', SANS);
+    ctx.fillStyle = TEAL; ctx.beginPath(); ctx.arc(76, 392 + i * 42, 16, 0, Math.PI * 2); ctx.fill();
+    text(ctx, String(i + 1), 76, 393 + i * 42, 18, '#fff', 'center', '900', SANS);
+    text(ctx, step, 108, 393 + i * 42, 20, INK, 'left', '700', SANS);
   });
-  // The water bill, summed live from the breakdown: hints + wrong codes
-  // (+ valve, if she paid here) = total paid cm. Fast drain bills the vault.
   const bill = state.waterPaidBreakdown;
-  // Staged shot 4 only: lift the water bill 22px so the closing clock
-  // arithmetic fits under it as a strip in the same style as shot 3's,
-  // accounting for the last gap (09:42 progress -> 07:42 clock stopped:
-  // 2:00 opening the final gate lock). Nothing else moves.
-  const lift = state.staged ? 22 : 0;
-  ctx.fillStyle = '#173f3d'; rr(ctx, 68, 502 - lift, 696, 142, 12); ctx.fill();
-  text(ctx, `WATER YOU PAID FOR: +${state.waterPaidCm} cm HERE`, 92, 534 - lift, 27, '#fdf6e3', 'left', '900', SANS);
+  ctx.fillStyle = '#173f3d'; rr(ctx, 64, 596, 686, 34, 10); ctx.fill();
   const parts = [`hints +${bill.hints} cm`, `wrong code +${bill.wrongCodes} cm`];
   if (bill.valve > 0) parts.push(`valve +${bill.valve} cm`);
-  text(ctx, `EVERY CLUE COSTS WATER — ${parts.join(', ')}`, 92, 572 - lift, 20, '#ff9d8a', 'left', '900', SANS);
-  text(ctx, state.valveDisplacedCm > 0
-    ? `Fast drain sent +${state.valveDisplacedCm} cm into the Map Vault: folios 1–40 lost.`
-    : 'No room was flooded to save minutes. Paper survived.',
-  92, 606 - lift, 20, '#eafffb', 'left', '400', SANS);
-  if (state.staged) {
-    ctx.fillStyle = '#173f3d'; rr(ctx, 86, 628, 660, 32, 16); ctx.fill();
-    ctx.strokeStyle = BRASS; ctx.lineWidth = 3; ctx.stroke();
-    text(ctx, '09:42 - 2:00 FINAL GATE LOCK = 07:42 CLOCK STOPPED',
-      416, 645, 23, '#fdf6e3', 'center', '900', SANS);
-  }
-  // Grade panel
-  ctx.fillStyle = '#173f3d'; rr(ctx, 828, 112, 416, 552, 14); ctx.fill();
-  text(ctx, 'TIME LEFT', 1036, 168, 22, '#7fe8dc', 'center', '900', SANS);
-  text(ctx, formatClock(state.timeLeft), 1036, 232, 84, '#fff7e8', 'center', '900', SANS);
-  text(ctx, 'daylight above the sluice — she beat the river', 1036, 284, 18, '#bfe8e2', 'center', '400', SANS);
-  ctx.fillStyle = 'rgba(255,247,232,0.25)'; ctx.fillRect(876, 316, 320, 3);
+  text(ctx, `EVERY CLUE COSTS WATER — ${parts.join(', ')} = +${state.waterPaidCm} cm`,
+    407, 614, 19, '#ff9d8a', 'center', '900', SANS);
+  // stats panel
+  ctx.fillStyle = '#173f3d'; rr(ctx, 802, 356, 442, 286, 14); ctx.fill();
   const rows = [
     ['HINT BILL', `-${formatClock(state.hintBillSeconds)}`],
     ['WATER PAID', `+${state.waterPaidCm} cm`],
@@ -451,13 +681,20 @@ export function drawDebrief(ctx, state) {
     ['CLUES FOUND', `${state.foundClues.size} / 24`],
   ];
   rows.forEach(([label, value], i) => {
-    text(ctx, label, 876, 350 + i * 40, 20, '#bfe8e2', 'left', '900', SANS);
-    text(ctx, value, 1196, 350 + i * 40, 24, '#fff7e8', 'right', '900', SANS);
+    text(ctx, label, 838, 392 + i * 40, 20, '#bfe8e2', 'left', '900', SANS);
+    text(ctx, value, 1208, 392 + i * 40, 25, '#fff7e8', 'right', '900', SANS);
   });
-  text(ctx, 'wrench freed the impeller · seal ring held the pump', 1036, 531, 13, '#bfe8e2', 'center', '700', SANS);
-  ctx.fillStyle = BRASS; rr(ctx, 876, 544, 320, 84, 12); ctx.fill();
-  const grade = gradeFor(state);
-  text(ctx, grade, 1036, 587, grade.length > 16 ? 24 : 32, WOOD_D, 'center', '900', SANS);
+  text(ctx, state.valveDisplacedCm > 0
+    ? `fast drain: +${state.valveDisplacedCm} cm into the Map Vault, folios 1–40 lost`
+    : 'no room was flooded to save minutes — paper survived',
+  1023, 596, 16, '#eafffb', 'center', '700', SANS);
+  text(ctx, 'wrench freed the impeller · seal ring held the pump', 1023, 622, 15, '#bfe8e2', 'center', '700', SANS);
+  if (state.staged) {
+    ctx.fillStyle = '#173f3d'; rr(ctx, 310, 650, 660, 32, 16); ctx.fill();
+    ctx.strokeStyle = BRASS; ctx.lineWidth = 3; ctx.stroke();
+    text(ctx, '09:42 - 2:00 FINAL GATE LOCK = 07:42 CLOCK STOPPED',
+      640, 667, 23, '#fdf6e3', 'center', '900', SANS);
+  }
 }
 
 export function drawKeypadModal(ctx, state) {
