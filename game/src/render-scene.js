@@ -1049,12 +1049,35 @@ export function drawCoverScene(ctx, state) {
     ctx.fillStyle = 'rgba(220,255,250,0.9)';
     ctx.beginPath(); ctx.arc(dx, dy + len + 4, 3, 0, Math.PI * 2); ctx.fill();
   }
-  // Chain sagging across the gate, three giant padlocks on it
+  // Chain sagging across the gate, three giant padlocks on it.
+  // Individual links follow the sag, alternating twist, rust-flecked.
   ctx.strokeStyle = '#2e2b28'; ctx.lineWidth = 11;
   ctx.beginPath();
   ctx.moveTo(cx - gw / 2 - 14, top + 168);
   ctx.quadraticCurveTo(cx, top + 248, cx + gw / 2 + 14, top + 168);
   ctx.stroke();
+  const chainY = (t) => {
+    const y0 = top + 168, yc = top + 248;
+    return (1 - t) * (1 - t) * y0 + 2 * (1 - t) * t * yc + t * t * y0;
+  };
+  for (let i = 0; i <= 30; i++) {
+    const t = i / 30;
+    const lx = cx - gw / 2 - 14 + t * (gw + 28);
+    const ly = chainY(t);
+    const ang = Math.atan2(chainY(Math.min(1, t + 0.02)) - chainY(Math.max(0, t - 0.02)), (gw + 28) * 0.04);
+    ctx.save(); ctx.translate(lx, ly); ctx.rotate(ang);
+    ctx.strokeStyle = i % 2 ? '#45413c' : '#5a554e'; ctx.lineWidth = 4.6;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 10.5, i % 2 ? 5.4 : 7.6, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(230,238,240,0.5)'; ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.ellipse(-1, -2, 8, 4.4, 0, Math.PI * 1.05, Math.PI * 1.6); ctx.stroke();
+    if (det(i * 3 + 1) > 0.62) {
+      ctx.fillStyle = 'rgba(160,84,36,0.75)';
+      ctx.beginPath(); ctx.arc(5, 3, 2.2, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+  }
   drawCoverPadlock(ctx, cx - 148, top + 212, 118, true);
   drawCoverPadlock(ctx, cx, top + 226, 118, true);
   drawCoverPadlock(ctx, cx + 148, top + 212, 118, false);
