@@ -11,6 +11,35 @@ import { W, H, SCENE, PANEL_X, rr, text, wrapText, tag, drawKeyIcon, drawValveWh
 const CREAM = '#f7ecd4', PAPER = '#fdf6e3', WOOD = '#7a4a2a', WOOD_D = '#5d3620';
 const BRASS = '#c9973f', BRASS_D = '#9a7227', TEAL = '#177e78', INK = '#33241a', RED = '#c23b2e';
 const SANS = 'Helvetica, Arial, sans-serif';
+// Deterministic pseudo-random for scene detail (same render every time).
+const det = (i) => { const v = Math.sin(i * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
+// Realism cohesion overlay: soft vignette + warm lamp glow, matching the
+// cover pass. Kept light so no label loses contrast.
+function detailOverlay(ctx, spray) {
+  const vig = ctx.createRadialGradient(640, 400, 460, 640, 400, 880);
+  vig.addColorStop(0, 'rgba(40,24,10,0)'); vig.addColorStop(1, 'rgba(40,24,10,0.16)');
+  ctx.fillStyle = vig; ctx.fillRect(0, SCENE.y, W, SCENE.h);
+  [[70, 130], [1210, 130]].forEach(([lx, ly]) => {
+    const lamp = ctx.createRadialGradient(lx, ly, 8, lx, ly, 230);
+    lamp.addColorStop(0, 'rgba(255,205,120,0.20)'); lamp.addColorStop(1, 'rgba(255,205,120,0)');
+    ctx.fillStyle = lamp; ctx.fillRect(lx - 230, SCENE.y, 460, 320);
+  });
+  if (spray) {
+    ctx.fillStyle = 'rgba(235,255,252,0.8)';
+    for (let i = 0; i < 44; i++) {
+      const x = 40 + det(i * 29 + 9) * 1200;
+      const y = 618 + det(i * 31 + 3) * 26;
+      ctx.beginPath(); ctx.arc(x, y, 1.3 + det(i + 40) * 2.1, 0, Math.PI * 2); ctx.fill();
+    }
+    // Warm lamp reflections on the floor water
+    for (let i = 0; i < 18; i++) {
+      const x = 60 + det(i * 17 + 6) * 1140, y = 622 + det(i * 23) * 52;
+      ctx.strokeStyle = `rgba(255,196,110,${0.25 + det(i + 60) * 0.3})`;
+      ctx.lineWidth = 3; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 20 + det(i * 7) * 34, y + 1); ctx.stroke();
+    }
+  }
+}
 
 export const PANEL_BUTTONS = [
   { id: 'view-clue', label: 'CLUE DESK', x: PANEL_X + 18, y: 458, w: 110, h: 42 },
@@ -186,6 +215,16 @@ export function drawClueDesk(ctx, state) {
   // the chain of clues is a paper on Mara's desk, and the three drain
   // valves are wheels on the pipe wall with priced tags.
   ctx.fillStyle = '#e9d9b8'; ctx.fillRect(0, SCENE.y, W, SCENE.h);
+  // Plaster/brick seams + damp stains behind the furniture
+  ctx.strokeStyle = 'rgba(150,124,84,0.28)'; ctx.lineWidth = 2;
+  for (let y = SCENE.y + 44; y < 612; y += 44) {
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+  }
+  for (let i = 0; i < 26; i++) {
+    const x = det(i * 13 + 1) * W, y = SCENE.y + 30 + det(i * 19) * 540;
+    ctx.fillStyle = `rgba(120,96,58,${0.05 + det(i) * 0.07})`;
+    ctx.beginPath(); ctx.ellipse(x, y, 26 + det(i * 3) * 60, 14 + det(i * 5) * 30, 0, 0, Math.PI * 2); ctx.fill();
+  }
   ctx.fillStyle = '#dcc493'; ctx.fillRect(0, SCENE.y, W, 26);
   // Flood water across the floor
   ctx.fillStyle = 'rgba(23,126,120,0.85)'; ctx.fillRect(0, 612, W, 76);
@@ -207,8 +246,14 @@ export function drawClueDesk(ctx, state) {
       const bw = 24 + ((b * 7 + shelf * 3) % 12);
       ctx.fillStyle = spineColors[(b + shelf * 2) % spineColors.length];
       rr(ctx, bx, sy, bw, 92, 3); ctx.fill();
-      ctx.fillStyle = 'rgba(253,246,227,0.75)';
-      ctx.fillRect(bx + 4, sy + 14, bw - 8, 5);
+      ctx.fillStyle = 'rgba(30,16,8,0.32)'; ctx.fillRect(bx, sy + 2, 4, 88);
+      ctx.fillStyle = 'rgba(255,244,214,0.20)'; ctx.fillRect(bx + bw / 2 - 2, sy + 4, 4, 84);
+      ctx.fillStyle = 'rgba(30,16,8,0.30)';
+      ctx.fillRect(bx + 1, sy + 20, bw - 2, 3); ctx.fillRect(bx + 1, sy + 68, bw - 2, 3);
+      ctx.fillStyle = 'rgba(253,246,227,0.88)';
+      ctx.fillRect(bx + 4, sy + 34, bw - 8, 22);
+      ctx.fillStyle = 'rgba(90,58,28,0.8)';
+      ctx.fillRect(bx + 7, sy + 40, bw - 14, 2.4); ctx.fillRect(bx + 7, sy + 47, bw - 14, 2.4);
       bx += bw + 7;
     }
     ctx.fillStyle = WOOD_D; ctx.fillRect(44, sy + 94, 380, 12);
@@ -382,10 +427,21 @@ export function drawClueDesk(ctx, state) {
   ctx.strokeStyle = BRASS; ctx.lineWidth = 3; ctx.stroke();
   text(ctx, `EVERY CLUE COSTS WATER · HINT 1 -2:00 +${WATER_PRICES_CM.hint1} cm · HINT 2 -5:00 +${WATER_PRICES_CM.hint2} cm · WRONG CODE -3:00 +${WATER_PRICES_CM.wrongCode} cm`,
     640, 666, 17, '#fdf6e3', 'center', '900', SANS);
+  detailOverlay(ctx, true);
 }
 
 export function drawProgressMap(ctx, state) {
   ctx.fillStyle = '#e9d9b8'; ctx.fillRect(0, SCENE.y, W, SCENE.h);
+  // Aged chart paper: fibre specks, faint fold lines, damp corner
+  ctx.fillStyle = 'rgba(140,110,66,0.35)';
+  for (let i = 0; i < 240; i++) {
+    ctx.fillRect(det(i * 7 + 2) * W, SCENE.y + det(i * 11 + 4) * SCENE.h, 2, 1.4);
+  }
+  ctx.strokeStyle = 'rgba(150,124,84,0.30)'; ctx.lineWidth = 2;
+  [426, 853].forEach((x) => { ctx.beginPath(); ctx.moveTo(x, SCENE.y); ctx.lineTo(x, SCENE.y + SCENE.h); ctx.stroke(); });
+  const damp = ctx.createRadialGradient(1260, 680, 10, 1260, 680, 300);
+  damp.addColorStop(0, 'rgba(90,110,80,0.22)'); damp.addColorStop(1, 'rgba(90,110,80,0)');
+  ctx.fillStyle = damp; ctx.fillRect(960, 380, 320, 308);
   text(ctx, 'THE ARCHIVE — 6 ROOMS, 30 ARCHIVE LOCKS, 24 CLUES', 40, 126, 34, WOOD_D, 'left', '900');
   // Staged climax: name the abandoned locks for what they are — drowned or
   // bypassed (✕ below) — so 20/30 solved never reads as "one lock left".
@@ -648,6 +704,7 @@ export function drawProgressMap(ctx, state) {
     text(ctx, '14:42 - 3:00 WRONG CODE - 1:00 FAST DRAIN - 1:00 WADING = 09:42',
       640, 667, 23, '#fdf6e3', 'center', '900', SANS);
   }
+  detailOverlay(ctx, false);
 }
 
 export function drawDebrief(ctx, state) {
@@ -824,6 +881,21 @@ export function drawDebrief(ctx, state) {
     text(ctx, '09:42 - 2:00 FINAL GATE LOCK = 07:42 CLOCK STOPPED',
       640, 667, 23, '#fdf6e3', 'center', '900', SANS);
   }
+  // Sun sparkle on the river + reeds at the bank (scene side only)
+  ctx.strokeStyle = 'rgba(255,240,190,0.8)'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+  for (let i = 0; i < 30; i++) {
+    const x = 30 + det(i * 17 + 8) * 1180, y = 322 + det(i * 23 + 2) * 14;
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 16 + det(i * 7) * 30, y + 1); ctx.stroke();
+  }
+  ctx.strokeStyle = 'rgba(64,110,62,0.85)'; ctx.lineWidth = 3.4;
+  for (let i = 0; i < 22; i++) {
+    const x = (i < 11 ? 4 + det(i * 13 + 5) * 22 : 716 + det(i * 13 + 5) * 70);
+    const h = 26 + det(i * 3) * 34;
+    ctx.beginPath(); ctx.moveTo(x, 344);
+    ctx.quadraticCurveTo(x + 4, 344 - h * 0.6, x + (det(i) - 0.3) * 20, 344 - h);
+    ctx.stroke();
+  }
+  detailOverlay(ctx, false);
 }
 
 export function drawKeypadModal(ctx, state) {
