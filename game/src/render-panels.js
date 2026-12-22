@@ -699,6 +699,29 @@ export function drawDebrief(ctx, state) {
   ctx.moveTo(-24, 14); ctx.lineTo(20, -14); ctx.stroke();
   ctx.fillStyle = RED; ctx.beginPath(); ctx.arc(22, -15, 5, 0, Math.PI * 2); ctx.fill();
   ctx.restore();
+  // v55: the brass key raised in triumph in her free hand — the same
+  // hero object as the cover, now in daylight.
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = '#5d3a08'; ctx.lineWidth = 9;
+  ctx.beginPath(); ctx.arc(mx + 58, my + 2, 11, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(mx + 62, my - 6); ctx.lineTo(mx + 78, my - 44); ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(mx + 78, my - 44); ctx.lineTo(mx + 94, my - 40);
+  ctx.moveTo(mx + 74, my - 30); ctx.lineTo(mx + 88, my - 26);
+  ctx.stroke();
+  ctx.strokeStyle = '#d9a441'; ctx.lineWidth = 5;
+  ctx.beginPath(); ctx.arc(mx + 58, my + 2, 11, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(mx + 62, my - 6); ctx.lineTo(mx + 78, my - 44); ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(mx + 78, my - 44); ctx.lineTo(mx + 94, my - 40);
+  ctx.moveTo(mx + 74, my - 30); ctx.lineTo(mx + 88, my - 26);
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(255,246,200,0.95)';
+  ctx.beginPath();
+  const gx = mx + 98, gy = my - 48, gr = 14;
+  ctx.moveTo(gx, gy - gr); ctx.quadraticCurveTo(gx, gy, gx + gr, gy);
+  ctx.quadraticCurveTo(gx, gy, gx, gy + gr); ctx.quadraticCurveTo(gx, gy, gx - gr, gy);
+  ctx.quadraticCurveTo(gx, gy, gx, gy - gr); ctx.fill();
   // river across the bottom of the scene
   const river = ctx.createLinearGradient(0, 316, 0, 340);
   river.addColorStop(0, 'rgba(47,168,160,0.85)'); river.addColorStop(1, 'rgba(13,84,82,0.95)');
