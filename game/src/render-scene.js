@@ -832,6 +832,10 @@ export function drawCoverScene(ctx, state) {
   ctx.strokeStyle = RED; ctx.lineWidth = 6; ctx.setLineDash([14, 10]); ctx.lineCap = 'round';
   ctx.beginPath(); ctx.arc(cx + 148, top + 222, 40, 0, Math.PI * 2); ctx.stroke();
   ctx.setLineDash([]);
+  // v61: name the ring — a small red tag hanging on the last shackle.
+  ctx.fillStyle = RED; rr(ctx, cx + 148 - 66, top + 104, 132, 30, 15); ctx.fill();
+  ctx.strokeStyle = '#fff7e8'; ctx.lineWidth = 3; ctx.stroke();
+  text(ctx, '1 LOCK LEFT', cx + 148, top + 120, 16, '#fff7e8', 'center', '900', SANS);
 
   // Shelf marks 4-1-9-2, huge plaques on the shelf ends
   [['4', 155, 208, '1st'], ['1', 155, 388, '2nd'], ['9', W - 155, 208, '3rd'], ['2', W - 155, 388, '4th']]
