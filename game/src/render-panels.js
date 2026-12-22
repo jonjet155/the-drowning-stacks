@@ -22,6 +22,12 @@ function radial(ctx, x, y, r, stops) {
   for (const [o, c] of stops) g.addColorStop(o, c);
   return g;
 }
+function poly2(ctx, pts, fill) {
+  ctx.fillStyle = fill; ctx.beginPath();
+  ctx.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+  ctx.closePath(); ctx.fill();
+}
 function circle(ctx, x, y, r, fill) {
   ctx.fillStyle = fill; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
 }
@@ -234,8 +240,18 @@ export function drawClueDesk(ctx, state) {
   ctx.fillStyle = grad(ctx, px + 24, 0, px + pw - 24, 0, [[0, '#e07b1f'], [1, AMBER]]);
   rr(ctx, px + 24, py + 424, (pw - 48) * frac, 26, 13); ctx.fill();
   text(ctx, `START ${OIL_START_L.toFixed(1)} L · PAID ${oilText(state.oilPaid)}`, px + pw / 2, py + 468, 18, '#bcd6e8', 'center', '800');
-  // keeper pouring into the lamp reservoir, bottom-left of the card
-  drawKeeper(ctx, px - 14, py + ph + 8, 172, 'pour', state.phase);
+  // keeper pouring into the lamp reservoir, big, between book and card
+  drawKeeper(ctx, px - 18, py + ph + 10, 206, 'pour', state.phase);
+  // magnifying glass resting on the code digits
+  ctx.save(); ctx.translate(bx + 452, by + 330); ctx.rotate(-0.5); ctx.scale(0.78, 0.78);
+  ctx.strokeStyle = '#5d3c10'; ctx.lineWidth = 11; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(30, 30); ctx.lineTo(74, 74); ctx.stroke();
+  circle(ctx, 0, 0, 46, 'rgba(190,230,250,0.28)');
+  ctx.strokeStyle = BRASS; ctx.lineWidth = 8;
+  ctx.beginPath(); ctx.arc(0, 0, 46, 0, Math.PI * 2); ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.lineWidth = 5;
+  ctx.beginPath(); ctx.arc(0, 0, 36, Math.PI * 1.05, Math.PI * 1.45); ctx.stroke();
+  ctx.restore();
 }
 
 function drawFloorFurniture(ctx, id, x, y, phase) {
@@ -336,11 +352,28 @@ export function drawProgressMap(ctx, state) {
     text(ctx, `${found}/4 clues`, fx + fw - 58, fy + 46, 14, '#6e4f1e', 'center', '800');
   });
 
+  // vertical oil pipe down the tower: amber level = reserve, keeper's route
+  const pipeX = tx + tw + 26;
+  ctx.fillStyle = 'rgba(190,225,240,0.25)'; rr(ctx, pipeX, topY, 26, floorH * 6 - 6, 12); ctx.fill();
+  const lvl = Math.max(0, Math.min(1, state.oilLitres / OIL_START_L));
+  ctx.fillStyle = grad(ctx, pipeX, topY + (floorH * 6) * (1 - lvl), pipeX, topY + floorH * 6,
+    [[0, '#ffb43a'], [1, '#c46a10']]);
+  rr(ctx, pipeX + 3, topY + (floorH * 6 - 6) * (1 - lvl) + 3, 20, (floorH * 6 - 12) * lvl, 9); ctx.fill();
+  ctx.strokeStyle = BRASS; ctx.lineWidth = 3.5; rr(ctx, pipeX, topY, 26, floorH * 6 - 6, 12); ctx.stroke();
+  text(ctx, oilText(state.oilLitres), pipeX + 13, topY - 18, 20, '#ffd98a', 'center', '900');
+  // dashed climbing route keeper took, floor to floor
+  ctx.strokeStyle = 'rgba(255,217,138,0.9)'; ctx.lineWidth = 3.5; ctx.setLineDash([8, 7]);
+  ctx.beginPath();
+  FLOORS.forEach((floor, i) => {
+    const ry = topY + i * floorH + 30;
+    if (i === 0) ctx.moveTo(tx + 146, ry); else ctx.lineTo(tx + 146 + (i % 2) * 18, ry);
+  });
+  ctx.stroke(); ctx.setLineDash([]);
   // floating arithmetic card over the sea (no table)
-  const px = 736, py = 112, pw = 510, ph = 148;
+  const px = 772, py = 112, pw = 474, ph = 148;
   ctx.fillStyle = 'rgba(8,26,40,0.94)'; rr(ctx, px, py, pw, ph, 18); ctx.fill();
   ctx.strokeStyle = AMBER; ctx.lineWidth = 3.5; ctx.stroke();
-  text(ctx, `${FLOORS.length} FLOORS × 5 LOCKS × 4 CLUES`, px + pw / 2, py + 34, 29, '#ffd98a', 'center', '900');
+  text(ctx, `${FLOORS.length} FLOORS × 5 LOCKS × 4 CLUES`, px + pw / 2, py + 34, 27, '#ffd98a', 'center', '900');
   text(ctx, `LOCKS ${state.solvedLocks.size}/${LOCK_COUNT} · CLUES ${state.foundClues.size}/${CLUE_COUNT} · 9 BYPASSED IN STORM`,
     px + pw / 2, py + 68, 19, '#ffffff', 'center', '900');
   text(ctx, `OIL ${OIL_START_L.toFixed(1)} − HINTS ${state.oilBreakdown.hints.toFixed(1)} − WRONG ${state.oilBreakdown.wrongCodes.toFixed(1)} = ${oilText(state.oilLitres)} LEFT`,
@@ -370,14 +403,25 @@ export function drawDebrief(ctx, state) {
   ctx.fillStyle = '#16242f';
   ctx.beginPath(); ctx.moveTo(tx - 6, 134); ctx.lineTo(tx + tw / 2, 98); ctx.lineTo(tx + tw + 6, 134); ctx.closePath(); ctx.fill();
   ctx.fillStyle = '#31465a'; ctx.fillRect(tx - 18, 208, tw + 36, 12); // gallery deck
-  drawKeeper(ctx, tx + tw + 34, 210, 124, 'wave', state.phase);
+  drawKeeper(ctx, 338, SCENE_BOTTOM - 2, 318, 'wave', state.phase);
   drawBeam(ctx, tx + tw / 2, 170, 900, 300, 54, lampBrightness(state) * 0.8);
   // ship safe, sailing clear of the rocks
   drawRocks(ctx, 990, 540, 200, state.phase);
   drawShip(ctx, 1078, 420, 238, state.phase, { label: 'SHIP SAFE' });
 
+  // dawn gulls circling the saved ship
+  ctx.strokeStyle = 'rgba(255,250,238,0.95)'; ctx.lineWidth = 3.4; ctx.lineCap = 'round';
+  for (let i = 0; i < 6; i++) {
+    const gx = 880 + i * 62 + Math.sin(state.phase * 1.2 + i * 2) * 12;
+    const gy = 170 + (i % 3) * 40 + Math.cos(state.phase * 1.6 + i) * 6;
+    const flap = Math.sin(state.phase * 6.5 + i * 1.7) * 7;
+    ctx.beginPath();
+    ctx.moveTo(gx - 18, gy + flap); ctx.quadraticCurveTo(gx - 6, gy - 8, gx, gy);
+    ctx.quadraticCurveTo(gx + 6, gy - 8, gx + 18, gy + flap); ctx.stroke();
+    circle(ctx, gx, gy + 1, 3.6, 'rgba(255,250,238,0.95)');
+  }
   // bill panel
-  const px = 404, py = 112, pw = 520, ph = 484;
+  const px = 438, py = 112, pw = 506, ph = 484;
   ctx.fillStyle = 'rgba(8,26,40,0.94)'; rr(ctx, px, py, pw, ph, 18); ctx.fill();
   ctx.strokeStyle = AMBER; ctx.lineWidth = 3.5; ctx.stroke();
   text(ctx, gradeFor(state), px + pw / 2, py + 40, 34, '#ffd98a', 'center', '900', 'Georgia, serif');

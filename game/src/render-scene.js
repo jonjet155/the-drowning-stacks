@@ -291,6 +291,17 @@ export function drawKeeper(ctx, x, feetY, hgt, pose, phase, opts = {}) {
     ctx.beginPath(); ctx.moveTo(fx * u, -46 * u);
     ctx.quadraticCurveTo((fx + 1.5) * u, -30 * u, (fx + 2.5) * u, -15 * u); ctx.stroke();
   }
+  // rain-wet streaks + drips running off the coat hem
+  ctx.strokeStyle = 'rgba(255,244,200,0.55)'; ctx.lineWidth = 1.5 * u;
+  for (const fx of [-15, -7, 2, 9, 16]) {
+    ctx.beginPath(); ctx.moveTo(fx * u, -58 * u);
+    ctx.quadraticCurveTo((fx + 1) * u, -36 * u, (fx + 2) * u, -17 * u); ctx.stroke();
+  }
+  ctx.strokeStyle = 'rgba(180,220,250,0.8)'; ctx.lineWidth = 1.6 * u;
+  for (const fx of [-18, -4, 8, 19]) {
+    const drip = ((phase * 0.9 + fx * 0.13) % 1) * 5;
+    ctx.beginPath(); ctx.moveTo(fx * u, (-13 + drip) * u); ctx.lineTo(fx * u, (-9 + drip) * u); ctx.stroke();
+  }
   // red scarf at the neck
   ctx.fillStyle = '#b3311f';
   rr(ctx, -11 * u, -74 * u, 22 * u, 6 * u, 3 * u); ctx.fill();
@@ -327,6 +338,17 @@ export function drawKeeper(ctx, x, feetY, hgt, pose, phase, opts = {}) {
     drawKeyIcon(ctx, 28 * u, -99 * u, 11 * u, '#ffd98a');
     const a = phase * 2.6;
     sleeve(-12, -68, -25, -60, -36 + Math.cos(a) * 4.2, -32 + Math.sin(a) * 4.2);
+    // motion arcs: the crank hand is mid-turn, coat swinging with effort
+    ctx.strokeStyle = 'rgba(255,233,176,0.6)'; ctx.lineWidth = 2 * u; ctx.lineCap = 'round';
+    for (const rr2 of [11]) {
+      ctx.beginPath(); ctx.arc(-36 * u, -32 * u, rr2 * u, a + 0.7, a + 2.1); ctx.stroke();
+    }
+    // sparkle on the raised brass key
+    ctx.strokeStyle = '#fff6d8'; ctx.lineWidth = 2.2 * u;
+    for (const [dx, dy] of [[0, -5], [4.5, -2], [-4.5, -2]]) {
+      ctx.beginPath(); ctx.moveTo((28 + dx * 0.4) * u, (-104 + dy * 0.4) * u);
+      ctx.lineTo((28 + dx) * u, (-104 + dy) * u); ctx.stroke();
+    }
   } else if (pose === 'pour') {
     sleeve(-12, -68, -22, -58, -16, -46);
     sleeve(12, -68, 24, -64, 27, -54);
@@ -351,7 +373,7 @@ export function drawKeeper(ctx, x, feetY, hgt, pose, phase, opts = {}) {
 
   // head: face, grey beard, sou'wester hat — big, facing the player
   const hy = -84 * u;
-  circle(ctx, 0, hy, 12 * u, '#eec39c');
+  circle(ctx, 0, hy, 13.6 * u, '#eec39c');
   // sweat drops flying off in panic
   ctx.fillStyle = 'rgba(190,230,255,0.95)';
   for (let i = 0; i < 5; i++) {
@@ -378,14 +400,14 @@ export function drawKeeper(ctx, x, feetY, hgt, pose, phase, opts = {}) {
   circle(ctx, -6.4 * u, hy + 2.6 * u, 2.6 * u, 'rgba(232,130,110,0.5)');
   circle(ctx, 7.6 * u, hy + 2.6 * u, 2.6 * u, 'rgba(232,130,110,0.45)');
   for (const ex of [-3.8, 4.8]) {
-    circle(ctx, ex * u, hy - 2.4 * u, 3.1 * u, '#ffffff');
-    circle(ctx, (ex + 1.1) * u, hy - 2.9 * u, 1.3 * u, INK); // eyes locked on the ship
+    circle(ctx, ex * u, hy - 2.4 * u, 3.7 * u, '#ffffff');
+    circle(ctx, (ex + 1.2) * u, hy - 2.9 * u, 1.65 * u, INK); // eyes locked on the ship
     circle(ctx, (ex + 1.5) * u, hy - 3.4 * u, 0.45 * u, '#ffffff');
   }
   // steep determined brows
   ctx.strokeStyle = '#6e7a86'; ctx.lineWidth = 2.1 * u; ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.moveTo(-6.8 * u, hy - 7.6 * u); ctx.lineTo(-1 * u, hy - 5.2 * u); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(8 * u, hy - 7.6 * u); ctx.lineTo(2.4 * u, hy - 5.2 * u); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-7.2 * u, hy - 8.6 * u); ctx.lineTo(-0.8 * u, hy - 6.4 * u); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(8.4 * u, hy - 8.6 * u); ctx.lineTo(2.2 * u, hy - 6.4 * u); ctx.stroke();
   // open shouting mouth in the beard
   ctx.fillStyle = '#5d2418';
   ctx.beginPath(); ctx.ellipse(1.6 * u, hy + 7 * u, 3.1 * u, 4 * u, 0, 0, Math.PI * 2); ctx.fill();
@@ -393,12 +415,12 @@ export function drawKeeper(ctx, x, feetY, hgt, pose, phase, opts = {}) {
   ctx.fillRect(-0.4 * u, hy + 4.4 * u, 4 * u, 1.5 * u);
   // sou'wester: dome + wide brim, longer at back
   ctx.fillStyle = grad(ctx, -14 * u, hy - 16 * u, 14 * u, hy, [[0, '#f7bc26'], [1, '#d98e10']]);
-  ctx.beginPath(); ctx.arc(0, hy - 5.5 * u, 10.8 * u, Math.PI, 0); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.arc(0, hy - 7.5 * u, 10.8 * u, Math.PI, 0); ctx.closePath(); ctx.fill();
   ctx.beginPath();
-  ctx.ellipse(0, hy - 5.2 * u, 16.5 * u, 3.6 * u, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.ellipse(0, hy - 7.2 * u, 16.5 * u, 3.4 * u, 0, 0, Math.PI * 2); ctx.fill();
   ctx.strokeStyle = 'rgba(90,52,4,0.6)'; ctx.lineWidth = 1.2 * u;
-  ctx.beginPath(); ctx.ellipse(0, hy - 5.2 * u, 16.5 * u, 3.6 * u, 0, 0, Math.PI * 2); ctx.stroke();
-  ctx.fillStyle = '#5d3c10'; ctx.fillRect(-10.8 * u, hy - 8.6 * u, 21.6 * u, 2.6 * u);
+  ctx.beginPath(); ctx.ellipse(0, hy - 7.2 * u, 16.5 * u, 3.4 * u, 0, 0, Math.PI * 2); ctx.stroke();
+  ctx.fillStyle = '#5d3c10'; ctx.fillRect(-10.8 * u, hy - 10.4 * u, 21.6 * u, 2.6 * u);
   // chin strap + rain drips off brim
   ctx.strokeStyle = 'rgba(93,60,16,0.85)'; ctx.lineWidth = 1.2 * u;
   ctx.beginPath(); ctx.moveTo(-11 * u, hy - 4 * u); ctx.quadraticCurveTo(-8 * u, hy + 7 * u, -3 * u, hy + 8.5 * u); ctx.stroke();
@@ -464,12 +486,12 @@ export function drawPadlock(ctx, x, y, s, open, label) {
 // Layout: chart top-left, Fresnel lens left, arched storm window centre,
 // keeper centre, iron door with 3 giant padlocks + keypad right.
 export const LAYOUT = {
-  lens: { x: 196, y: 356, r: 118 },
-  door: { x: 934, y: 128, w: 322, h: SCENE_BOTTOM - 128 },
-  keypad: { x: 1012, y: 420, w: 166, h: 154 },
-  chart: { x: 24, y: 98, w: 344, h: 134 },
-  keeper: { x: 612, feet: SCENE_BOTTOM - 4, h: 428 },
-  window: { x: 386, y: 104, w: 528, h: 372 },
+  lens: { x: 178, y: 402, r: 100 },
+  door: { x: 918, y: 122, w: 348, h: SCENE_BOTTOM - 122 },
+  keypad: { x: 1002, y: 406, w: 200, h: 172 },
+  chart: { x: 18, y: 96, w: 376, h: 148 },
+  keeper: { x: 600, feet: SCENE_BOTTOM - 2, h: 466 },
+  window: { x: 382, y: 100, w: 528, h: 386 },
 };
 
 function drawWall(ctx, brightness) {
@@ -556,6 +578,17 @@ function drawWindow(ctx, state, brightness) {
   ctx.stroke(); ctx.shadowBlur = 0;
   ctx.strokeStyle = `rgba(235,245,255,${boltA * 0.7})`; ctx.lineWidth = 2;
   ctx.beginPath(); ctx.moveTo(x + w * 0.2 + 24, y + 92); ctx.lineTo(x + w * 0.2 + 52, y + 128); ctx.stroke();
+  // gulls wheeling in the storm (the 8 of the keepers' count)
+  ctx.strokeStyle = 'rgba(235,246,255,0.92)'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+  for (let i = 0; i < 5; i++) {
+    const gx = x + 60 + i * 88 + Math.sin(phase * 1.4 + i * 2.1) * 14;
+    const gy = y + 62 + (i % 3) * 34 + Math.cos(phase * 1.8 + i) * 7;
+    const flap = Math.sin(phase * 7 + i * 1.9) * 7;
+    ctx.beginPath();
+    ctx.moveTo(gx - 17, gy + flap); ctx.quadraticCurveTo(gx - 6, gy - 7, gx, gy);
+    ctx.quadraticCurveTo(gx + 6, gy - 7, gx + 17, gy + flap); ctx.stroke();
+    circle(ctx, gx, gy + 1, 3.4, 'rgba(235,246,255,0.95)');
+  }
   // rain streaks outside
   ctx.strokeStyle = 'rgba(190,225,255,0.5)'; ctx.lineWidth = 2; ctx.lineCap = 'round';
   for (let i = 0; i < 46; i++) {
@@ -655,7 +688,7 @@ function drawChart(ctx) {
   const digits = ['7', '3', '8', '1'];
   const labels = ['FLASHES', 'BELLS', 'GULLS', 'ROCK'];
   digits.forEach((d, i) => {
-    const px = x + 8 + i * 86, py = y + 48, pw = 76, ph = 92;
+    const px = x + 6 + i * 94, py = y + 48, pw = 86, ph = 108;
     const sway = Math.sin(i * 1.7) * 0.02;
     ctx.save(); ctx.translate(px + pw / 2, y + 34); ctx.rotate(sway); ctx.translate(-pw / 2, 0);
     // chains
@@ -671,11 +704,11 @@ function drawChart(ctx) {
     for (const [rx, ry] of [[11, 25], [pw - 11, 25], [11, 14 + ph - 11], [pw - 11, 14 + ph - 11]]) {
       circle(ctx, rx, ry, 3.2, '#6e4f1e');
     }
-    text(ctx, d, pw / 2 + 2, 62, 62, 'rgba(255,240,200,0.75)', 'center', '900', 'Georgia, serif');
-    text(ctx, d, pw / 2, 60, 62, '#5d2f10', 'center', '900', 'Georgia, serif');
-    text(ctx, labels[i], pw / 2, 91, 12.5, '#5d3c10', 'center', '900');
+    text(ctx, d, pw / 2 + 2, 66, 74, 'rgba(255,240,200,0.75)', 'center', '900', 'Georgia, serif');
+    text(ctx, d, pw / 2, 64, 74, '#5d2f10', 'center', '900', 'Georgia, serif');
+    text(ctx, labels[i], pw / 2, 106, 14, '#5d3c10', 'center', '900');
     ctx.restore();
-    if (i < 3) text(ctx, '-', px + pw + 5, y + 96, 30, '#ffd98a', 'center', '900');
+    if (i < 3) text(ctx, '-', px + pw + 4, y + 104, 32, '#ffd98a', 'center', '900');
   });
 }
 
@@ -768,7 +801,7 @@ function drawDoor(ctx, state) {
     { open: state.doorLocks.code, label: 'CODE 7381' },
   ];
   locks.forEach((lock, i) => {
-    drawPadlock(ctx, x + 58 + i * 104, y + 206, 92, lock.open, lock.label);
+    drawPadlock(ctx, x + 64 + i * 112, y + 208, 106, lock.open, lock.label);
   });
   const left = 3 - doorLocksOpen(state);
   if (left > 0) {
@@ -785,15 +818,15 @@ function drawDoor(ctx, state) {
   ctx.fillStyle = grad(ctx, k.x, k.y, k.x, k.y + k.h, [[0, '#8a5a20'], [1, '#5d3c10']]);
   rr(ctx, k.x, k.y, k.w, k.h, 14); ctx.fill();
   ctx.strokeStyle = '#3a2a12'; ctx.lineWidth = 4; ctx.stroke();
-  ctx.fillStyle = '#0d2b3a'; rr(ctx, k.x + 14, k.y + 12, k.w - 28, 44, 8); ctx.fill();
+  ctx.fillStyle = '#0d2b3a'; rr(ctx, k.x + 14, k.y + 12, k.w - 28, 50, 8); ctx.fill();
   const entry = state.keypadOpen || state.staged ? (state.keypadEntry || '738') : '----';
   const shown = state.doorLocks.code ? '7381 ✓' : `${entry}${'·'.repeat(Math.max(0, 4 - entry.length))}`;
-  text(ctx, shown, k.x + k.w / 2, k.y + 35, 36, '#7fe8c9', 'center', '900', 'Courier New, monospace');
+  text(ctx, shown, k.x + k.w / 2, k.y + 36, 42, '#7fe8c9', 'center', '900', 'Courier New, monospace');
   const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'C', '0', '⏎'];
   keys.forEach((key, i) => {
-    const kx = k.x + 16 + (i % 3) * 48, ky = k.y + 62 + Math.floor(i / 3) * 23;
-    circle(ctx, kx + 17, ky + 10, 13, '#fdf3d8');
-    text(ctx, key, kx + 17, ky + 11, 17, INK, 'center', '900');
+    const kx = k.x + 18 + (i % 3) * 58, ky = k.y + 66 + Math.floor(i / 3) * 26;
+    circle(ctx, kx + 20, ky + 11, 15, '#fdf3d8');
+    text(ctx, key, kx + 20, ky + 12, 19, INK, 'center', '900');
   });
   text(ctx, 'FINAL LOCK', x + w / 2, k.y + k.h + 17, 18, '#ffd98a', 'center', '900');
 }
@@ -843,6 +876,17 @@ function drawProps(ctx, state, brightness) {
   ctx.beginPath(); ctx.ellipse(lx, ly + 2, 6, 11, 0.12, 0, Math.PI * 2); ctx.fill();
   ctx.strokeStyle = '#20313f'; ctx.lineWidth = 3; rr(ctx, lx - 12, ly - 16, 24, 34, 7); ctx.stroke();
   ctx.fillStyle = '#20313f'; rr(ctx, lx - 15, ly + 18, 30, 9, 4); ctx.fill();
+  // ship's bell on a bracket by the door (the 3 of the count), swinging
+  ctx.strokeStyle = '#20313f'; ctx.lineWidth = 7; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(912, 300); ctx.lineTo(868, 300); ctx.stroke();
+  ctx.save(); ctx.translate(868, 300); ctx.rotate(Math.sin(phase * 2.2) * 0.16);
+  ctx.fillStyle = grad(ctx, -20, 0, 20, 0, [[0, '#e8c56a'], [0.5, '#c9973f'], [1, '#8a5a20']]);
+  ctx.beginPath(); ctx.moveTo(-7, 4); ctx.quadraticCurveTo(-20, 26, -22, 40);
+  ctx.lineTo(22, 40); ctx.quadraticCurveTo(20, 26, 7, 4); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = '#6e4f1e'; ctx.lineWidth = 2.5; ctx.stroke();
+  ctx.fillStyle = '#6e4f1e'; ctx.fillRect(-23, 38, 46, 7);
+  circle(ctx, 0, 50, 5.5, '#3a2a12');
+  ctx.restore();
   // barometer + rope coil + spare sou'wester on wall pegs (right of window)
   circle(ctx, 892, 168, 27, '#fdf3d8');
   ctx.strokeStyle = BRASS; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(892, 168, 27, 0, Math.PI * 2); ctx.stroke();
