@@ -1190,6 +1190,61 @@ export function drawCoverScene(ctx, state) {
     const y = levelAt(x) - 6 - det(i * 31) * 46;
     ctx.beginPath(); ctx.arc(x, y, 1.4 + det(i) * 2.4, 0, Math.PI * 2); ctx.fill();
   }
+  // Reflections in the flood: shimmering vertical streaks under the
+  // padlocks, keypad, valve wheel and Mara's coat, plus the gate's
+  // daylight column trembling on the surface.
+  const reflect = (rx, color, len, wid) => {
+    for (let i = 0; i < 9; i++) {
+      const y = levelAt(rx) + 10 + i * (len / 9);
+      if (y > 626) break;
+      ctx.strokeStyle = color.replace('A', String(0.34 - i * 0.032));
+      ctx.lineWidth = 4.5 - i * 0.3; ctx.lineCap = 'round';
+      const wob = (det(rx + i * 3) - 0.5) * 16;
+      ctx.beginPath();
+      ctx.moveTo(rx - wid / 2 + wob, y);
+      ctx.lineTo(rx + wid / 2 + wob, y + 2);
+      ctx.stroke();
+    }
+  };
+  reflect(cx - 148, 'rgba(227,180,92,A)', 92, 74);
+  reflect(cx, 'rgba(227,180,92,A)', 100, 80);
+  reflect(cx + 148, 'rgba(227,180,92,A)', 92, 74);
+  reflect(872, 'rgba(127,232,220,A)', 84, 62);
+  reflect(1205, 'rgba(194,59,46,A)', 70, 56);
+  reflect(330, 'rgba(232,169,28,A)', 96, 110);
+  reflect(640, 'rgba(190,245,235,A)', 118, 150);
+  // Hanging archive lamps: cords, brass shades, warm light cones
+  // washing the shelf tops (clear of plaques, title and clock).
+  [[96, 118], [1184, 118]].forEach(([lx, ly]) => {
+    const cone = ctx.createLinearGradient(0, ly, 0, ly + 300);
+    cone.addColorStop(0, 'rgba(255,214,140,0.30)');
+    cone.addColorStop(1, 'rgba(255,214,140,0)');
+    ctx.fillStyle = cone;
+    ctx.beginPath();
+    ctx.moveTo(lx - 16, ly + 14); ctx.lineTo(lx + 16, ly + 14);
+    ctx.lineTo(lx + 118, ly + 300); ctx.lineTo(lx - 118, ly + 300);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#2e2b28'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(lx, 88); ctx.lineTo(lx, ly - 12); ctx.stroke();
+    const shade = ctx.createLinearGradient(lx - 34, ly, lx + 34, ly);
+    shade.addColorStop(0, '#8a6420'); shade.addColorStop(0.5, '#e3b45c'); shade.addColorStop(1, '#8a6420');
+    ctx.fillStyle = shade;
+    ctx.beginPath();
+    ctx.moveTo(lx - 13, ly - 14); ctx.lineTo(lx + 13, ly - 14);
+    ctx.lineTo(lx + 36, ly + 16); ctx.lineTo(lx - 36, ly + 16);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = BRASS_D; ctx.lineWidth = 3; ctx.stroke();
+    ctx.fillStyle = '#ffe9b0';
+    ctx.beginPath(); ctx.arc(lx, ly + 18, 9, 0, Math.PI * 2); ctx.fill();
+    const bulb = ctx.createRadialGradient(lx, ly + 18, 4, lx, ly + 18, 66);
+    bulb.addColorStop(0, 'rgba(255,233,176,0.55)'); bulb.addColorStop(1, 'rgba(255,233,176,0)');
+    ctx.fillStyle = bulb; ctx.fillRect(lx - 66, ly - 48, 132, 132);
+  });
+  // Ceiling shadow deepening the room's depth at the top of the scene
+  const ceil = ctx.createLinearGradient(0, 88, 0, 210);
+  ceil.addColorStop(0, 'rgba(40,24,10,0.30)'); ceil.addColorStop(1, 'rgba(40,24,10,0)');
+  ctx.fillStyle = ceil; ctx.fillRect(0, 88, W, 122);
+
   // Soft vignette + warm lamp glow at the top corners (scene only,
   // drawn under the price strip and clear of every label).
   const vig = ctx.createRadialGradient(640, 400, 420, 640, 400, 860);
