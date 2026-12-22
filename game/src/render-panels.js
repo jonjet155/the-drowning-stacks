@@ -793,10 +793,10 @@ export function drawProgressMap(ctx, state) {
       // reader with lit frame 7
       ctx.fillStyle = WOOD_D; rr(ctx, x + 222, y + h - 66, 118, 14, 4); ctx.fill();
       ctx.fillRect(x + 234, y + h - 52, 10, 26); ctx.fillRect(x + 318, y + h - 52, 10, 26);
-      ctx.fillStyle = '#173f3d'; rr(ctx, x + 196, y + 40, 112, 66, 8); ctx.fill();
-      ctx.fillStyle = '#bfe8e2'; rr(ctx, x + 205, y + 49, 94, 48, 4); ctx.fill();
+      ctx.fillStyle = '#173f3d'; rr(ctx, x + 192, y + 54, 108, 62, 8); ctx.fill();
+      ctx.fillStyle = '#bfe8e2'; rr(ctx, x + 200, y + 62, 92, 46, 4); ctx.fill();
       // Clue source named large on the lit reader screen.
-      text(ctx, 'FRAME 7', x + 252, y + 74, 21, '#173f3d', 'center', '900', SANS);
+      text(ctx, 'FRAME 7', x + 246, y + 86, 21, '#173f3d', 'center', '900', SANS);
     } else if (room.id === 'pump-gallery') {
       // Clue source named large on the wall above the pump pipe.
       text(ctx, "INGRID'S PUMP", x + 125, y + 23, 20, WOOD_D, 'center', '900', SANS);
@@ -1364,7 +1364,7 @@ export function drawDebrief(ctx, state) {
     ctx.beginPath(); ctx.ellipse(70 + i * 108, 329 + (i % 2) * 5, 34, 4, 0, 0, Math.PI * 2); ctx.stroke();
   }
   // title on the sky, grade stamp on the right
-  text(ctx, 'WHAT HAPPENED', 40, 140, 58, WOOD_D, 'left', '900');
+  text(ctx, 'WHAT HAPPENED', 40, 136, 52, WOOD_D, 'left', '900');
   text(ctx, 'Mara Voss got out.', 42, 188, 27, INK, 'left', '700', SANS);
   text(ctx, 'The river got the rest.', 42, 220, 27, INK, 'left', '700', SANS);
   text(ctx, `TIME LEFT ${formatClock(state.timeLeft)}`, 42, 268, 30, RED, 'left', '900', SANS);
