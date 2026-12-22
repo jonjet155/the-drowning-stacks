@@ -71,6 +71,9 @@ export function applyStagedShot(state, shot) {
     state.timeLeft = 9 * 60 + 42;   // 09:42, after the drain
     state.clockLabel = 'AFTER THE DRAIN';
     state.selectedItem = 'valve-handle';
+    // No caption under the map: the clock-arithmetic strip is the one
+    // bottom line, and the gate-lock badge + subtitle already say the rest.
+    state.message = '';
   }
   if (shot === 4) {
     state.view = 'debrief';
