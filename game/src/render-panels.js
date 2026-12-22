@@ -382,7 +382,7 @@ function drawProgressMapOld(ctx, state) {
 }
 
 // ---------- shot 4: debrief ----------
-export function drawDebrief(ctx, state) {
+function drawDebriefOld(ctx, state) {
   drawStormSea(ctx, 0, 0, W, SCENE_BOTTOM, state.phase, { dawn: state.ended === 'saved' ? 1 : 0 });
   drawHeader(ctx, state, 'WHAT HAPPENED',
     state.ended === 'saved' ? 'THE BEAM RAKED THE SHIP · SHE TURNED OFF THE ROCKS' : 'THE LIGHT FAILED');
@@ -568,7 +568,7 @@ export function drawClueDesk(ctx, state) {
 }
 
 // ---------- shot 3 v2: tower cutaway, rooms stacked ----------
-export function drawProgressMap(ctx, state) {
+function drawProgressMapV2(ctx, state) {
   const phase = state.phase;
   drawStormSea(ctx, 0, 0, W, SCENE_BOTTOM, phase);
   drawHeader(ctx, state, 'SIX FLOORS OF LIGHT', 'THE TOWER CUTAWAY · EVERY FLOOR A ROOM, EVERY LOCK COUNTED');
@@ -627,4 +627,118 @@ export function drawProgressMap(ctx, state) {
   text(ctx, `OIL ${OIL_START_L.toFixed(1)} − HINTS ${state.oilBreakdown.hints.toFixed(1)} − WRONG ${state.oilBreakdown.wrongCodes.toFixed(1)} = ${oilText(state.oilLitres)} LEFT`,
     px + pw / 2, py + 94, 20, '#ffffff', 'center', '900');
   text(ctx, 'ONE LOCK TO GO: THE CODE LOCK, 7381', px + pw / 2, py + 122, 19, '#ffd98a', 'center', '900');
+}
+
+// ---------- shot 3 v3: six room cards, priced progress ----------
+export function drawProgressMap(ctx, state) {
+  const phase = state.phase;
+  ctx.fillStyle = grad(ctx, 0, 0, 0, SCENE_BOTTOM, [[0, '#173d63'], [0.55, '#14506e'], [1, '#0d2b3a']]);
+  ctx.fillRect(0, 0, W, SCENE_BOTTOM);
+  drawHeader(ctx, state, 'SIX FLOORS OF LIGHT', 'EVERY FLOOR A ROOM · EVERY LOCK COUNTED · EVERY LIGHT COSTS OIL');
+  text(ctx, `LOCKS ${state.solvedLocks.size}/${LOCK_COUNT} · CLUES ${state.foundClues.size}/${CLUE_COUNT} · 9 BYPASSED IN STORM`,
+    640, 116, 24, '#ffffff', 'center', '900');
+  text(ctx, `OIL ${OIL_START_L.toFixed(1)} − HINTS ${state.oilBreakdown.hints.toFixed(1)} − WRONG ${state.oilBreakdown.wrongCodes.toFixed(1)} = ${oilText(state.oilLitres)} LEFT · ONE LOCK TO GO: 7381`,
+    640, 148, 22, '#ffd98a', 'center', '900');
+  const status = ['1 LOCK LEFT', 'OPEN', 'OPEN', 'OPEN', 'OPEN', 'BYPASSED'];
+  const oilRoom = ['4.2 L HERE', 'DRY', 'OIL STORE', 'DRY', 'GEARS', 'STORM DOOR'];
+  FLOORS.forEach((floor, i) => {
+    const cx = 36 + (i % 3) * 416, cy = 172 + Math.floor(i / 3) * 218, cw = 396, ch = 202;
+    ctx.fillStyle = 'rgba(0,0,0,0.4)'; rr(ctx, cx + 6, cy + 8, cw, ch, 16); ctx.fill();
+    ctx.fillStyle = grad(ctx, cx, cy, cx, cy + ch, [[0, '#fdf6de'], [1, '#eeddB4']]);
+    rr(ctx, cx, cy, cw, ch, 16); ctx.fill();
+    ctx.strokeStyle = '#6e4f1e'; ctx.lineWidth = 3; ctx.stroke();
+    // header band
+    ctx.fillStyle = i === 0 ? '#b3311f' : i === 5 ? '#6e5a3a' : '#14506e';
+    rr(ctx, cx, cy, cw, 52, 16); ctx.fill(); ctx.fillRect(cx, cy + 36, cw, 16);
+    text(ctx, `${i + 1}. ${floor.name}`, cx + 20, cy + 27, 23, '#ffffff', 'left', '900');
+    text(ctx, status[i], cx + cw - 20, cy + 27, 18, '#ffd98a', 'right', '900');
+    // furniture scene
+    ctx.save(); ctx.translate(cx + 26, cy + 62); ctx.scale(1.9, 1.9);
+    drawFloorFurniture(ctx, floor.id, 0, 0, phase); ctx.restore();
+    text(ctx, floor.job, cx + 176, cy + 84, 20, '#6e4f1e', 'left', '800');
+    text(ctx, oilRoom[i], cx + 176, cy + 114, 19, '#b3311f', 'left', '900');
+    if (i === 0) drawKeeper(ctx, cx + 330, cy + 140, 76, 'crank', phase);
+    // lock pips + counts, neat grid
+    floor.locks.forEach((lock, li) =>
+      drawPadlock(ctx, cx + 46 + li * 40, cy + 164, 34, state.solvedLocks.has(lock.id)));
+    const solved = floor.locks.filter((l) => state.solvedLocks.has(l.id)).length;
+    const found = floor.clues.filter((c) => state.foundClues.has(c.id)).length;
+    text(ctx, `LOCKS ${solved}/5`, cx + cw - 72, cy + 154, 20, INK, 'center', '900');
+    text(ctx, `CLUES ${found}/4`, cx + cw - 72, cy + 182, 18, '#6e4f1e', 'center', '900');
+  });
+}
+
+// ---------- shot 4 v2: numbered story + oil bill ----------
+export function drawDebrief(ctx, state) {
+  const phase = state.phase;
+  drawStormSea(ctx, 0, 0, W, SCENE_BOTTOM, phase, { dawn: state.ended === 'saved' ? 1 : 0 });
+  drawHeader(ctx, state, 'WHAT HAPPENED',
+    state.ended === 'saved' ? 'THE BEAM RAKED THE SHIP · SHE TURNED OFF THE ROCKS' : 'THE LIGHT FAILED');
+  drawRocks(ctx, 30, SCENE_BOTTOM - 4, 280, phase);
+  const tx = 110, tw = 116;
+  for (let i = 0; i < 5; i++) {
+    const fy = 216 + i * 72, inset = i * 3;
+    ctx.fillStyle = i % 2 ? '#b3311f' : '#fdf6de';
+    ctx.fillRect(tx + inset, fy, tw - inset * 2, 72);
+    ctx.strokeStyle = 'rgba(60,40,20,0.4)'; ctx.lineWidth = 2;
+    ctx.strokeRect(tx + inset, fy, tw - inset * 2, 72);
+    ctx.fillStyle = '#20313f'; rr(ctx, tx + tw / 2 - 13, fy + 20, 26, 36, 10); ctx.fill();
+    circle(ctx, tx + tw / 2, fy + 32, 6, '#ffd98a');
+  }
+  ctx.fillStyle = '#20313f'; rr(ctx, tx + 8, 136, tw - 16, 80, 10); ctx.fill();
+  drawLens(ctx, tx + tw / 2, 176, 33, lampBrightness(state), phase);
+  ctx.fillStyle = '#16242f';
+  ctx.beginPath(); ctx.moveTo(tx - 6, 140); ctx.lineTo(tx + tw / 2, 104); ctx.lineTo(tx + tw + 6, 140); ctx.closePath(); ctx.fill();
+  drawBeam(ctx, tx + tw / 2, 176, 900, 300, 54, lampBrightness(state) * 0.8);
+  drawKeeper(ctx, 316, SCENE_BOTTOM - 2, 306, 'wave', phase);
+  drawRocks(ctx, 1006, 548, 190, phase);
+  drawShip(ctx, 1086, 430, 226, phase, { label: 'SHIP SAFE' });
+  ctx.strokeStyle = 'rgba(255,250,238,0.95)'; ctx.lineWidth = 3.4; ctx.lineCap = 'round';
+  for (let i = 0; i < 5; i++) {
+    const gx = 880 + i * 66 + Math.sin(phase * 1.2 + i * 2) * 12;
+    const gy = 156 + (i % 3) * 38 + Math.cos(phase * 1.6 + i) * 6;
+    const flap = Math.sin(phase * 6.5 + i * 1.7) * 7;
+    ctx.beginPath();
+    ctx.moveTo(gx - 18, gy + flap); ctx.quadraticCurveTo(gx - 6, gy - 8, gx, gy);
+    ctx.quadraticCurveTo(gx + 6, gy - 8, gx + 18, gy + flap); ctx.stroke();
+    circle(ctx, gx, gy + 1, 3.6, 'rgba(255,250,238,0.95)');
+  }
+  // numbered story card
+  const px = 416, py = 108, pw = 500, ph = 492;
+  ctx.fillStyle = 'rgba(8,26,40,0.95)'; rr(ctx, px, py, pw, ph, 18); ctx.fill();
+  ctx.strokeStyle = AMBER; ctx.lineWidth = 3.5; ctx.stroke();
+  text(ctx, gradeFor(state), px + pw / 2, py + 38, 34, '#ffd98a', 'center', '900', 'Georgia, serif');
+  const story = [
+    'Counted 7-3-8-1 in plain sight',
+    'Hints burned 0.6 + 1.5 L of oil',
+    'One wrong code burned 0.9 L',
+    'Brass key + lens gear opened 2 locks',
+    'Code 7381, fast spin 0.4 L — ship turned',
+  ];
+  story.forEach((line, i) => {
+    const ry = py + 86 + i * 46;
+    circle(ctx, px + 42, ry, 17, '#14506e');
+    ctx.strokeStyle = AMBER; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.arc(px + 42, ry, 17, 0, Math.PI * 2); ctx.stroke();
+    text(ctx, String(i + 1), px + 42, ry + 1, 20, '#ffffff', 'center', '900');
+    text(ctx, line, px + 74, ry + 1, 21.5, '#ffffff', 'left', '800');
+  });
+  // oil bill
+  const billY = py + 316;
+  text(ctx, 'THE OIL BILL', px + 32, billY, 21, '#bcd6e8', 'left', '900');
+  const rows = [
+    ['Reserve at stormfall', OIL_START_L],
+    ['Hints 0.6 + 1.5', -(OIL_PRICES_L.hint1 + OIL_PRICES_L.hint2)],
+    ['Wrong code + fast spin', -(OIL_PRICES_L.wrongCode + OIL_PRICES_L.fastSpin)],
+  ];
+  rows.forEach(([label, val], i) => {
+    const ry = billY + 32 + i * 34;
+    text(ctx, label, px + 32, ry, 20, '#ffffff', 'left', '700');
+    text(ctx, `${val > 0 ? '' : '−'}${Math.abs(val).toFixed(1)} L`, px + pw - 32, ry, 22,
+      val > 0 ? '#ffffff' : '#ffb43a', 'right', '900');
+  });
+  ctx.strokeStyle = AMBER; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(px + 32, billY + 128); ctx.lineTo(px + pw - 32, billY + 128); ctx.stroke();
+  text(ctx, 'OIL LEFT', px + 32, billY + 150, 22, '#ffffff', 'left', '900');
+  text(ctx, oilText(state.oilLitres), px + pw - 32, billY + 152, 34, '#ffd98a', 'right', '900');
 }
