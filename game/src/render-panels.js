@@ -1425,8 +1425,8 @@ export function drawDebrief(ctx, state) {
   const steps = [
     'Shelf marks 4-1-9-2, clock agrees',
     'Map Vault chart priced the drain first',
-    'Frame 7 · gauge 3 · rivets 9 → 739',
-    '739 opened the gate · strongroom shut',
+    'Microfilm frame 7 · gauge 3 · rivets 9 → 739',
+    'Valve handle turned · 739 opened the gate',
     '20/30 locks opened · 10 left drowned',
   ];
   steps.forEach((step, i) => {
