@@ -74,6 +74,18 @@ export function drawHeader(ctx, state) {
   ctx.fillStyle = WOOD_D; ctx.fillRect(0, 0, W, 88);
   ctx.fillStyle = BRASS; ctx.fillRect(0, 84, W, 4);
   text(ctx, 'THE DROWNING STACKS', 28, 36, 46, PAPER, 'left', '900');
+  // Same drowning-title waterline as the cover, for cohesion
+  ctx.save();
+  ctx.beginPath(); ctx.rect(24, 42, 600, 18); ctx.clip();
+  text(ctx, 'THE DROWNING STACKS', 28, 36, 46, '#57c4ba', 'left', '900');
+  ctx.restore();
+  ctx.fillStyle = '#57c4ba';
+  [[84, 9], [214, 12], [348, 8], [462, 11], [572, 9]].forEach(([dx, len]) => {
+    ctx.beginPath();
+    ctx.moveTo(dx, 50); ctx.quadraticCurveTo(dx + 4.5, 50 + len * 0.6, dx, 50 + len);
+    ctx.quadraticCurveTo(dx - 4.5, 50 + len * 0.6, dx, 50);
+    ctx.fill();
+  });
   text(ctx, 'MARA VOSS, ARCHIVIST  •  SIX ROOMS  •  30 ARCHIVE LOCKS  •  THE RIVER IS COMING IN',
     30, 70, 16, '#e8cf9e', 'left', '700', SANS);
   // Giant flood clock
