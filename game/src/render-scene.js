@@ -662,8 +662,14 @@ function drawCoverMara(ctx) {
   ctx.beginPath(); ctx.arc(290, 298, 25, 0, Math.PI * 2); ctx.fill();   // bun
   ctx.strokeStyle = 'rgba(253,246,227,0.35)'; ctx.lineWidth = 5; ctx.lineCap = 'round';
   ctx.beginPath(); ctx.arc(290, 298, 16, Math.PI * 1.05, Math.PI * 1.55); ctx.stroke();
-  // Raincoat body, skirt flaring and trailing left in the current
-  ctx.fillStyle = '#e8a91c';
+  // Raincoat body, skirt flaring and trailing left in the current.
+  // Cylindrical shading: lit left flank, warm core, shaded right side.
+  const coatGrad = ctx.createLinearGradient(wx - 134, 0, wx + 128, 0);
+  coatGrad.addColorStop(0, '#f5c33c');
+  coatGrad.addColorStop(0.38, '#e8a91c');
+  coatGrad.addColorStop(0.78, '#cf8f10');
+  coatGrad.addColorStop(1, '#a86f08');
+  ctx.fillStyle = coatGrad;
   ctx.beginPath();
   ctx.moveTo(wx - 134, feetY);
   ctx.quadraticCurveTo(wx - 118, 610, sx - 84, shoulderY);
@@ -708,9 +714,12 @@ function drawCoverMara(ctx) {
   ctx.fillStyle = BRASS; rr(ctx, wx - 20, waistY - 18, 40, 20, 4); ctx.fill();
   ctx.strokeStyle = BRASS_D; ctx.lineWidth = 3; ctx.stroke();
   // Left arm forward, flood chart clutched clear of the water, tilted
-  ctx.strokeStyle = '#e8a91c'; ctx.lineWidth = 40; ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.moveTo(sx - 70, shoulderY + 28);
-  ctx.quadraticCurveTo(238, 478, 222, 504); ctx.stroke();
+  ctx.strokeStyle = '#c98a12'; ctx.lineWidth = 44; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(sx - 70, shoulderY + 30);
+  ctx.quadraticCurveTo(238, 480, 222, 506); ctx.stroke();
+  ctx.strokeStyle = '#f0b52a'; ctx.lineWidth = 34;
+  ctx.beginPath(); ctx.moveTo(sx - 72, shoulderY + 24);
+  ctx.quadraticCurveTo(236, 474, 220, 500); ctx.stroke();
   ctx.save();
   ctx.translate(188, 506); ctx.rotate(-0.16);
   ctx.fillStyle = PAPER; rr(ctx, -60, -45, 120, 90, 5); ctx.fill();
@@ -728,9 +737,12 @@ function drawCoverMara(ctx) {
   ctx.fillStyle = '#f2c49b';
   ctx.beginPath(); ctx.arc(232, 500, 17, 0, Math.PI * 2); ctx.fill();
   // Right arm raised and bent, hand high beside the first padlock
-  ctx.strokeStyle = '#e8a91c'; ctx.lineWidth = 40;
-  ctx.beginPath(); ctx.moveTo(sx + 70, shoulderY + 26);
-  ctx.quadraticCurveTo(452, 402, 440, 330); ctx.stroke();
+  ctx.strokeStyle = '#c98a12'; ctx.lineWidth = 44;
+  ctx.beginPath(); ctx.moveTo(sx + 72, shoulderY + 28);
+  ctx.quadraticCurveTo(454, 404, 442, 332); ctx.stroke();
+  ctx.strokeStyle = '#f0b52a'; ctx.lineWidth = 34;
+  ctx.beginPath(); ctx.moveTo(sx + 68, shoulderY + 22);
+  ctx.quadraticCurveTo(450, 398, 438, 328); ctx.stroke();
   ctx.strokeStyle = '#c98a12'; ctx.lineWidth = 16;
   ctx.beginPath(); ctx.moveTo(443, 356); ctx.lineTo(440, 334); ctx.stroke();  // cuff
   // Brass key held high: bow ring in her fist, long shaft up past the
