@@ -334,9 +334,42 @@ export function drawClueDesk(ctx, state) {
     ctx.fillStyle = WOOD_D; ctx.fillRect(44, sy + 94, 380, 12);
   }
   // Painted beam: the clue in plain sight
-  ctx.fillStyle = PAPER; rr(ctx, 44, 248, 380, 104, 8); ctx.fill();
-  ctx.strokeStyle = BRASS_D; ctx.lineWidth = 4; ctx.stroke();
+  // v98: beam as a painted timber sign — shadow, aged gradient,
+  // wood grain under the paint, corner screws, paint drips.
+  ctx.fillStyle = 'rgba(40,24,10,0.35)'; rr(ctx, 50, 255, 380, 104, 8); ctx.fill();
+  const beamGrad = ctx.createLinearGradient(0, 248, 0, 352);
+  beamGrad.addColorStop(0, '#fff8e6'); beamGrad.addColorStop(1, '#e8d5a8');
+  ctx.fillStyle = beamGrad; rr(ctx, 44, 248, 380, 104, 8); ctx.fill();
+  ctx.save();
+  rr(ctx, 44, 248, 380, 104, 8); ctx.clip();
+  ctx.strokeStyle = 'rgba(146,104,52,0.30)'; ctx.lineWidth = 1.7;
+  for (let g = 0; g < 6; g++) {
+    ctx.beginPath();
+    ctx.moveTo(44, 258 + g * 17 + det(g * 7) * 5);
+    ctx.bezierCurveTo(170, 252 + g * 17, 300, 264 + g * 17, 424, 258 + g * 17 + det(g * 11) * 5);
+    ctx.stroke();
+  }
+  ctx.fillStyle = 'rgba(194,59,46,0.55)';
+  [[150, 330, 16], [234, 334, 22], [318, 328, 13]].forEach(([dx, dy, len]) => {
+    ctx.fillRect(dx, dy, 3.4, len);
+    ctx.beginPath(); ctx.arc(dx + 1.7, dy + len, 3, 0, Math.PI * 2); ctx.fill();
+  });
+  ctx.restore();
+  ctx.strokeStyle = BRASS_D; ctx.lineWidth = 4;
+  rr(ctx, 44, 248, 380, 104, 8); ctx.stroke();
+  [[58, 338], [410, 338]].forEach(([sx, sy], si) => {
+    const screw = ctx.createRadialGradient(sx - 1.5, sy - 1.5, 0.5, sx, sy, 7);
+    screw.addColorStop(0, '#f2d488'); screw.addColorStop(1, '#7d5a18');
+    ctx.fillStyle = screw;
+    ctx.beginPath(); ctx.arc(sx, sy, 5.6, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(70,48,10,0.85)'; ctx.lineWidth = 1.7;
+    ctx.beginPath();
+    ctx.moveTo(sx - 3.6, sy + (si % 2 ? 2.4 : -2.4));
+    ctx.lineTo(sx + 3.6, sy + (si % 2 ? -2.4 : 2.4));
+    ctx.stroke();
+  });
   text(ctx, 'SHELF MARKS, PAINTED ON THE SHELF ENDS', 234, 272, 16, WOOD_D, 'center', '900', SANS);
+  text(ctx, '4 - 1 - 9 - 2', 234, 317.5, 58, 'rgba(120,30,20,0.45)', 'center', '900');
   text(ctx, '4 - 1 - 9 - 2', 234, 316, 58, RED, 'center', '900');
   text(ctx, 'CLUE DESK — HIDDEN IN PLAIN SIGHT', 234, 126, 17, PAPER, 'center', '900', SANS);
   // Wall clock confirming the code: hands at 4:19, second hand on 2
