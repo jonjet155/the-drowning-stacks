@@ -941,6 +941,34 @@ export function drawCoverScene(ctx, state) {
   glow.addColorStop(1, 'rgba(255,244,196,0)');
   ctx.fillStyle = glow; ctx.fillRect(cx - gw / 2, top, gw, gh);
   ctx.restore();
+  // River life behind the bars: rising bubbles, drifting debris,
+  // foam collars where the current squeezes through.
+  ctx.save();
+  rr(ctx, cx - gw / 2, top, gw, gh, 72); ctx.clip();
+  ctx.strokeStyle = 'rgba(235,255,252,0.65)'; ctx.lineWidth = 2.2;
+  for (let i = 0; i < 46; i++) {
+    const bx = cx - gw / 2 + 24 + det(i * 13 + 7) * (gw - 48);
+    const by = top + 30 + det(i * 17 + 3) * (gh - 70);
+    ctx.beginPath(); ctx.arc(bx, by, 2 + det(i) * 5, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.7)';
+    ctx.beginPath(); ctx.arc(bx - 1.6, by - 1.6, 1.2, 0, Math.PI * 2); ctx.fill();
+  }
+  for (let i = 0; i < 12; i++) {
+    const dx = cx - gw / 2 + 40 + det(i * 19 + 5) * (gw - 80);
+    const dy = top + 60 + det(i * 23 + 9) * (gh - 130);
+    ctx.save(); ctx.translate(dx, dy); ctx.rotate((det(i * 3) - 0.5) * 0.9);
+    ctx.fillStyle = i % 3 ? 'rgba(253,246,227,0.75)' : 'rgba(122,84,44,0.8)';
+    ctx.fillRect(-13, -3.5, 26, 7);
+    ctx.restore();
+  }
+  ctx.strokeStyle = 'rgba(240,255,252,0.8)'; ctx.lineWidth = 3.4;
+  for (let i = 0; i < 11; i++) {
+    const x = cx - gw / 2 + 30 + i * ((gw - 60) / 10);
+    ctx.beginPath();
+    ctx.ellipse(x, top + gh - 16 - det(i * 7) * 12, 21, 6, 0, 0.06 * Math.PI, 0.94 * Math.PI);
+    ctx.stroke();
+  }
+  ctx.restore();
   ctx.fillStyle = '#3d3a36';
   for (let i = 0; i < 11; i++) {
     const x = cx - gw / 2 + 30 + i * ((gw - 60) / 10);
@@ -992,6 +1020,15 @@ export function drawCoverScene(ctx, state) {
     const rust = ctx.createLinearGradient(0, top + 146, 0, top + 146 + len);
     rust.addColorStop(0, 'rgba(146,74,32,0.4)'); rust.addColorStop(1, 'rgba(146,74,32,0)');
     ctx.fillStyle = rust; ctx.fillRect(x - 4, top + 146, 8, len);
+  }
+  // Water dripping from the arch stones onto the chain
+  ctx.strokeStyle = 'rgba(190,240,232,0.75)'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+  for (let i = 0; i < 14; i++) {
+    const dx = cx - gw / 2 + 26 + det(i * 11 + 4) * (gw - 52);
+    const dy = top + 6 + det(i * 7) * 26, len = 12 + det(i * 5) * 26;
+    ctx.beginPath(); ctx.moveTo(dx, dy); ctx.lineTo(dx, dy + len); ctx.stroke();
+    ctx.fillStyle = 'rgba(220,255,250,0.9)';
+    ctx.beginPath(); ctx.arc(dx, dy + len + 4, 3, 0, Math.PI * 2); ctx.fill();
   }
   // Chain sagging across the gate, three giant padlocks on it
   ctx.strokeStyle = '#2e2b28'; ctx.lineWidth = 11;
