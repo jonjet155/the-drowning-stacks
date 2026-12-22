@@ -792,10 +792,17 @@ export function drawDebrief(ctx, state) {
     ctx.lineTo(1130 + Math.cos(a) * 70, 150 + Math.sin(a) * 70);
     ctx.stroke();
   }
-  ctx.fillStyle = 'rgba(253,246,227,0.9)';
+  const sunGlow = ctx.createRadialGradient(1130, 150, 20, 1130, 150, 190);
+  sunGlow.addColorStop(0, 'rgba(255,224,150,0.55)');
+  sunGlow.addColorStop(1, 'rgba(255,224,150,0)');
+  ctx.fillStyle = sunGlow; ctx.fillRect(940, SCENE.y, 340, 300);
   [[860, 132], [980, 108], [760, 168]].forEach(([x, y]) => {
+    ctx.fillStyle = 'rgba(196,178,150,0.55)';
+    ctx.beginPath(); ctx.ellipse(x, y + 7, 58, 15, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(253,246,227,0.95)';
     ctx.beginPath(); ctx.ellipse(x, y, 58, 17, 0, 0, Math.PI * 2); ctx.fill();
     ctx.beginPath(); ctx.ellipse(x + 34, y - 10, 38, 14, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(x - 36, y - 6, 34, 12, 0, 0, Math.PI * 2); ctx.fill();
   });
   // far bank hills
   ctx.fillStyle = '#7d8a4a';
@@ -812,6 +819,27 @@ export function drawDebrief(ctx, state) {
   ctx.fillStyle = '#6d543a';
   for (let i = 0; i < 26; i++) {
     ctx.fillRect(330 + (i * 67) % 380, 176 + (i * 41) % 140, 26, 9);
+  }
+  // Mound realism: stone seams, cracks, grass tufts, hill texture
+  ctx.strokeStyle = 'rgba(70,52,32,0.5)'; ctx.lineWidth = 2;
+  for (let i = 0; i < 7; i++) {
+    const sx2 = 356 + i * 56;
+    ctx.beginPath(); ctx.moveTo(sx2, 196 + (i % 3) * 18);
+    ctx.lineTo(sx2 + (det(i * 7) - 0.5) * 22, 330); ctx.stroke();
+  }
+  ctx.strokeStyle = 'rgba(84,110,58,0.9)'; ctx.lineWidth = 2.6; ctx.lineCap = 'round';
+  for (let i = 0; i < 60; i++) {
+    const gx = 20 + det(i * 13 + 2) * 1240;
+    const gy = 318 + det(i * 17) * 20 - Math.abs(gx - 640) * 0.012;
+    ctx.beginPath(); ctx.moveTo(gx, gy);
+    ctx.quadraticCurveTo(gx + 2, gy - 8, gx + (det(i) - 0.4) * 10, gy - 13 - det(i * 3) * 8);
+    ctx.stroke();
+  }
+  for (let i = 0; i < 26; i++) {
+    const gx = 340 + det(i * 19 + 6) * 360, gy = 168 + det(i * 23) * 60;
+    ctx.beginPath(); ctx.moveTo(gx, gy);
+    ctx.quadraticCurveTo(gx + 2, gy - 7, gx + (det(i + 30) - 0.4) * 9, gy - 12);
+    ctx.stroke();
   }
   // gate arch: daylight through it, bars swung open both sides
   ctx.fillStyle = '#fdf6e3';
@@ -848,9 +876,26 @@ export function drawDebrief(ctx, state) {
   ctx.beginPath(); ctx.arc(mx + 16, my + 10, 7, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = '#4a2e1c'; ctx.beginPath(); ctx.arc(mx, my - 10, 27, Math.PI, Math.PI * 2); ctx.fill();
   ctx.fillRect(mx - 30, my - 10, 11, 52); ctx.fillRect(mx + 19, my - 10, 11, 52);
-  ctx.fillStyle = INK;
-  ctx.beginPath(); ctx.arc(mx - 9, my + 3, 3.4, 0, Math.PI * 2); ctx.fill();
-  ctx.beginPath(); ctx.arc(mx + 9, my + 3, 3.4, 0, Math.PI * 2); ctx.fill();
+  [-9, 9].forEach((dx) => {
+    ctx.fillStyle = '#5a3a1e';
+    ctx.beginPath(); ctx.arc(mx + dx, my + 3, 4.4, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = INK;
+    ctx.beginPath(); ctx.arc(mx + dx, my + 3, 2.4, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath(); ctx.arc(mx + dx - 1.4, my + 1.4, 1.3, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.lineCap = 'round';
+    [-4, 0, 4].forEach((lx) => {
+      ctx.beginPath(); ctx.moveTo(mx + dx + lx, my - 2);
+      ctx.lineTo(mx + dx + lx * 1.3, my - 6); ctx.stroke();
+    });
+  });
+  // Coat stitching + belt, matching the cover Mara
+  ctx.strokeStyle = 'rgba(146,96,10,0.9)'; ctx.lineWidth = 2; ctx.setLineDash([5, 4]);
+  ctx.beginPath(); ctx.moveTo(mx - 20, my + 34); ctx.lineTo(mx - 22, my + 86); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(mx + 20, my + 34); ctx.lineTo(mx + 22, my + 86); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = '#8a5a12'; ctx.fillRect(mx - 26, my + 62, 52, 9);
+  ctx.fillStyle = BRASS; rr(ctx, mx - 8, my + 63, 16, 7, 2); ctx.fill();
   ctx.strokeStyle = INK; ctx.lineWidth = 3.4;
   ctx.beginPath(); ctx.arc(mx, my + 9, 10, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
   ctx.save(); ctx.translate(mx - 66, my + 84); ctx.rotate(-0.14);
