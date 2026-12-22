@@ -897,6 +897,23 @@ export function drawCoverScene(ctx, state) {
     ctx.save(); ctx.translate(x, levelAt(x) + dy); ctx.rotate(rot);
     ctx.fillRect(-28, -8, 56, 16); ctx.restore();
   });
+  // v58: one folio folded into a paper boat riding the current past
+  // Mara — the archive escaping with her, in the empty foreground water.
+  ctx.save(); ctx.translate(664, levelAt(664) + 62); ctx.rotate(-0.05);
+  ctx.fillStyle = '#fdf6e3';
+  ctx.beginPath();
+  ctx.moveTo(-52, 0); ctx.lineTo(52, 0); ctx.lineTo(34, 20); ctx.lineTo(-34, 20);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = BRASS_D; ctx.lineWidth = 3; ctx.stroke();
+  ctx.fillStyle = '#f3dfae';
+  ctx.beginPath();
+  ctx.moveTo(-30, 0); ctx.lineTo(0, -34); ctx.lineTo(30, 0); ctx.closePath(); ctx.fill();
+  ctx.stroke();
+  ctx.strokeStyle = RED; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.moveTo(0, -34); ctx.lineTo(0, 0); ctx.stroke();
+  ctx.restore();
+  ctx.strokeStyle = 'rgba(240,255,252,0.7)'; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.ellipse(664, levelAt(664) + 86, 66, 9, 0, 0.1 * Math.PI, 0.9 * Math.PI); ctx.stroke();
   // Bow wave breaking against Mara's waist, wake trailing left
   ctx.strokeStyle = 'rgba(240,255,252,0.98)'; ctx.lineWidth = 7;
   ctx.beginPath(); ctx.ellipse(330, levelY + 6, 138, 20, -0.05, 0.05 * Math.PI, 0.95 * Math.PI); ctx.stroke();
