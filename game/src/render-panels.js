@@ -59,7 +59,7 @@ export function inventorySlots(state) {
 
 function drawItemIcon(ctx, id, x, y, s) {
   ctx.save(); ctx.translate(x, y);
-  if (id === 'brass-key') drawKeyIcon(ctx, 0, 0, s * 1.15, '#a8781f');
+  if (id === 'brass-key') drawKeyIcon(ctx, -2, 0, s * 0.92, '#a8781f');
   else if (id === 'oil-can') {
     ctx.fillStyle = '#8a5a20'; rr(ctx, -s * 0.34, -s * 0.42, s * 0.68, s * 0.92, 7); ctx.fill();
     ctx.fillStyle = BRASS; ctx.fillRect(-s * 0.13, -s * 0.62, s * 0.26, s * 0.22);
@@ -118,10 +118,10 @@ export function drawInventory(ctx, state) {
     ctx.lineWidth = selected ? 5 : 2.5; ctx.stroke();
     ctx.save();
     if (!slot.held) ctx.globalAlpha = 0.35;
-    drawItemIcon(ctx, slot.item.id, slot.x + 36, slot.y + slot.h / 2, 46);
+    drawItemIcon(ctx, slot.item.id, slot.x + 33, slot.y + slot.h / 2, 40);
     const words = slot.item.name.split(' ');
     words.forEach((word, i) => {
-      text(ctx, word, slot.x + 64, slot.y + slot.h / 2 + (i - (words.length - 1) / 2) * 25, 19, INK, 'left', '900');
+      text(ctx, word, slot.x + 70, slot.y + slot.h / 2 + (i - (words.length - 1) / 2) * 25, 19, INK, 'left', '900');
     });
     ctx.restore();
     if (selected) {
@@ -238,6 +238,51 @@ export function drawClueDesk(ctx, state) {
   drawKeeper(ctx, px - 14, py + ph + 8, 172, 'pour', state.phase);
 }
 
+function drawFloorFurniture(ctx, id, x, y, phase) {
+  // Tiny room contents so each floor reads as a place, not a table row.
+  ctx.save(); ctx.translate(x, y);
+  if (id === 'lamp-room') {
+    drawLens(ctx, 22, 24, 19, 0.95, phase);
+    ctx.fillStyle = '#31465a'; rr(ctx, 48, 4, 26, 44, 4); ctx.fill();
+    drawPadlock(ctx, 61, 28, 17, false);
+  } else if (id === 'watch-room') {
+    ctx.fillStyle = '#6e4f2a'; ctx.fillRect(2, 34, 62, 8); ctx.fillRect(6, 42, 7, 12); ctx.fillRect(52, 42, 7, 12);
+    ctx.fillStyle = '#fdf6de'; rr(ctx, 12, 16, 38, 19, 3); ctx.fill();
+    text(ctx, '7-3-8-1', 31, 26, 12.5, '#b3311f', 'center', '900');
+    circle(ctx, 60, 22, 8, AMBER);
+  } else if (id === 'oil-store') {
+    for (let i = 0; i < 3; i++) {
+      ctx.fillStyle = '#8a5a20'; rr(ctx, 4 + i * 24, 14 + (i % 2) * 8, 19, 34 - (i % 2) * 8, 4); ctx.fill();
+      ctx.fillStyle = BRASS; ctx.fillRect(9 + i * 24, 8 + (i % 2) * 8, 9, 7);
+    }
+    text(ctx, 'OIL', 14, 32, 10, '#ffe9b0', 'center', '900');
+  } else if (id === 'quarters') {
+    ctx.fillStyle = '#7e2f26'; rr(ctx, 2, 30, 46, 14, 5); ctx.fill(); // bunk
+    ctx.fillStyle = '#fdf6de'; rr(ctx, 4, 24, 16, 10, 4); ctx.fill();
+    ctx.fillStyle = '#20313f'; rr(ctx, 56, 16, 18, 30, 4); ctx.fill(); // stove
+    circle(ctx, 65, 30, 5.5, AMBER);
+    ctx.strokeStyle = '#20313f'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(65, 16); ctx.lineTo(65, 2); ctx.stroke();
+  } else if (id === 'workshop') {
+    ctx.strokeStyle = '#5d4226'; ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.arc(24, 26, 16, 0, Math.PI * 2); ctx.stroke();
+    ctx.lineWidth = 4;
+    for (let i = 0; i < 4; i++) {
+      const a = phase * 0.8 + i * Math.PI / 2;
+      ctx.beginPath(); ctx.moveTo(24, 26); ctx.lineTo(24 + Math.cos(a) * 16, 26 + Math.sin(a) * 16); ctx.stroke();
+    }
+    ctx.fillStyle = '#6e4f2a'; ctx.fillRect(48, 36, 28, 8); ctx.fillRect(52, 44, 6, 10); ctx.fillRect(66, 44, 6, 10);
+    drawKeyIcon(ctx, 62, 26, 20, '#a8781f');
+  } else { // entry hall
+    ctx.fillStyle = '#31465a'; rr(ctx, 8, 2, 34, 50, 5); ctx.fill();
+    ctx.strokeStyle = '#16242f'; ctx.lineWidth = 3; ctx.stroke();
+    circle(ctx, 36, 28, 3.4, BRASS);
+    ctx.fillStyle = '#1c2733';
+    rr(ctx, 50, 34, 10, 18, 3); ctx.fill(); rr(ctx, 63, 34, 10, 18, 3); ctx.fill();
+  }
+  ctx.restore();
+}
+
 // ---------- shot 3: tower cutaway progress ----------
 export function drawProgressMap(ctx, state) {
   drawStormSea(ctx, 0, 0, W, SCENE_BOTTOM, state.phase);
@@ -245,7 +290,7 @@ export function drawProgressMap(ctx, state) {
   drawHeader(ctx, state, 'SIX FLOORS OF LIGHT', 'THE TOWER CUTAWAY · EVERY FLOOR, EVERY LOCK, COUNTED');
 
   // tower body, tapered, cutaway floors
-  const tx = 66, tw = 292, topY = 206, floorH = 62;
+  const tx = 44, tw = 344, topY = 206, floorH = 62;
   const towerH = floorH * 6;
   // beam + ship + rocks
   drawBeam(ctx, tx + tw / 2, 152, 520, 300 + Math.sin(state.phase * 0.55) * 20, 58, Math.min(1, lampBrightness(state) + 0.2));
@@ -269,19 +314,19 @@ export function drawProgressMap(ctx, state) {
     ctx.fillStyle = i % 2 ? '#b3311f' : '#fdf6de';
     ctx.fillRect(tx + inset, fy, 20, floorH - 5);
     ctx.fillRect(tx + tw - inset - 20, fy, 20, floorH - 5);
-    text(ctx, floor.name, tx + tw / 2, fy + 19, 17, INK, 'center', '900');
+    text(ctx, floor.name, tx + tw / 2 + 26, fy + 18, 18, INK, 'center', '900');
+    drawFloorFurniture(ctx, floor.id, tx + 34, fy + 8, state.phase);
     const solved = floor.locks.filter((l) => state.solvedLocks.has(l.id)).length;
     const found = floor.clues.filter((c) => state.foundClues.has(c.id)).length;
     // mini lock pips
     floor.locks.forEach((lock, li) => {
-      const px2 = tx + tw / 2 - 62 + li * 31;
-      drawPadlock(ctx, px2, fy + 46, 21, state.solvedLocks.has(lock.id));
+      const px2 = tx + tw / 2 - 36 + li * 34;
+      drawPadlock(ctx, px2, fy + 44, 24, state.solvedLocks.has(lock.id));
     });
-    text(ctx, `${solved}/5`, tx + tw - inset - 44, fy + 46, 17, INK, 'center', '900');
-    text(ctx, `${found}/4`, tx + inset + 44, fy + 50, 16, '#6e4f1e', 'center', '900');
+    text(ctx, `${solved}/5`, tx + tw - inset - 40, fy + 44, 24, INK, 'center', '900');
   });
   // keeper tiny in the lamp room floor, cranking
-  drawKeeper(ctx, tx + 64, topY + floorH - 8, 56, 'crank', state.phase);
+  drawKeeper(ctx, tx + 58, topY + 2, 58, 'crank', state.phase);
   // spiral stair hint down the tower
   ctx.strokeStyle = 'rgba(32,49,63,0.75)'; ctx.lineWidth = 4; ctx.setLineDash([7, 6]);
   ctx.beginPath();
@@ -309,8 +354,10 @@ export function drawProgressMap(ctx, state) {
     ctx.fillStyle = i === 0 ? 'rgba(255,180,58,0.2)' : 'rgba(255,255,255,0.06)';
     rr(ctx, px + 24, ry, pw - 48, 40, 9); ctx.fill();
     text(ctx, floor.name, px + 36, ry + 21, 18, '#ffffff', 'left', '900');
-    text(ctx, floor.job, px + 252, ry + 21, 15.5, '#bcd6e8', 'left', '600');
-    text(ctx, `${solved}/5 locks · ${found}/4 clues`, px + pw - 42, ry + 21, 19, '#ffd98a', 'right', '900');
+    floor.locks.forEach((lock, li) => {
+      drawPadlock(ctx, px + 272 + li * 30, ry + 20, 20, state.solvedLocks.has(lock.id));
+    });
+    text(ctx, `${solved}/5 · ${found}/4`, px + pw - 36, ry + 21, 22, '#ffd98a', 'right', '900');
   });
   // oil arithmetic that closes
   const ay = py + 386;

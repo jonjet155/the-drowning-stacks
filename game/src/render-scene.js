@@ -187,6 +187,14 @@ export function drawShip(ctx, x, y, s, phase, opts = {}) {
 
 // ---------- Fresnel lens ----------
 export function drawLens(ctx, cx, cy, r, brightness, phase) {
+  // Rotating god-rays behind the lens
+  ctx.save(); ctx.translate(cx, cy); ctx.rotate(phase * 0.22);
+  for (let i = 0; i < 12; i++) {
+    ctx.rotate(Math.PI / 6);
+    poly(ctx, [[r * 0.7, -r * 0.1], [r * 2.3, -r * 0.3], [r * 2.3, r * 0.3], [r * 0.7, r * 0.1]],
+      `rgba(255,196,92,${0.1 * brightness})`);
+  }
+  ctx.restore();
   // Halo
   circle(ctx, cx, cy, r * 2.05, radial(ctx, cx, cy, r * 2.05, [
     [0, `rgba(255,190,80,${0.5 * brightness})`],
@@ -252,7 +260,7 @@ export function drawBeam(ctx, x, y, tx, ty, spread, brightness) {
 export function drawKeeper(ctx, x, feetY, hgt, pose, phase, opts = {}) {
   const u = hgt / 100; // design units: 100 tall
   const bob = Math.sin(phase * 2.1) * 0.9 * u; // breathing
-  const sway = Math.sin(phase * 1.05) * 0.012;
+  const sway = Math.sin(phase * 1.05) * 0.012 + (pose === 'crank' ? -0.045 : pose === 'wave' ? 0.02 : 0);
   ctx.save(); ctx.translate(x, feetY + bob); ctx.rotate(sway);
   // shadow
   ctx.fillStyle = 'rgba(0,0,0,0.35)';
@@ -262,16 +270,17 @@ export function drawKeeper(ctx, x, feetY, hgt, pose, phase, opts = {}) {
   rr(ctx, -13 * u, -16 * u, 9 * u, 15 * u, 2 * u); ctx.fill();
   rr(ctx, 4 * u, -16 * u, 9 * u, 15 * u, 2 * u); ctx.fill();
   ctx.fillStyle = '#0f1720';
-  rr(ctx, -15 * u, -4.5 * u, 13 * u, 4.5 * u, 2 * u); ctx.fill();
-  rr(ctx, 3 * u, -4.5 * u, 13 * u, 4.5 * u, 2 * u); ctx.fill();
+  rr(ctx, -17 * u, -4.5 * u, 14 * u, 4.5 * u, 2 * u); ctx.fill();
+  rr(ctx, 6 * u, -4.5 * u, 15 * u, 4.5 * u, 2 * u); ctx.fill(); // braced step toward the door
   // raincoat body: flared trapezoid with warm/cool shading
   const coat = grad(ctx, -20 * u, 0, 20 * u, 0, [
     [0, '#c47f12'], [0.32, '#f2b01e'], [0.62, '#ffc93c'], [1, '#d98e10'],
   ]);
   ctx.beginPath();
   ctx.moveTo(-13 * u, -72 * u);
-  ctx.quadraticCurveTo(-19 * u, -40 * u, -20 * u, -13 * u);
-  ctx.quadraticCurveTo(0, -8.5 * u, 20 * u, -13 * u);
+  ctx.quadraticCurveTo(-21 * u, -40 * u, -23 * u, -12 * u);
+  ctx.quadraticCurveTo(-8 * u, -7.5 * u, 2 * u, -11 * u);
+  ctx.quadraticCurveTo(12 * u, -14.5 * u, 21 * u, -13 * u);
   ctx.quadraticCurveTo(19 * u, -40 * u, 13 * u, -72 * u);
   ctx.quadraticCurveTo(0, -77 * u, -13 * u, -72 * u);
   ctx.closePath(); ctx.fillStyle = coat; ctx.fill();
@@ -285,7 +294,8 @@ export function drawKeeper(ctx, x, feetY, hgt, pose, phase, opts = {}) {
   // red scarf at the neck
   ctx.fillStyle = '#b3311f';
   rr(ctx, -11 * u, -74 * u, 22 * u, 6 * u, 3 * u); ctx.fill();
-  poly(ctx, [[4 * u, -69 * u], [11 * u, -69 * u], [9 * u, -54 * u], [3 * u, -56 * u]], '#9c2a1a');
+  poly(ctx, [[4 * u, -69 * u], [11 * u, -69 * u],
+    [(13 + Math.sin(phase * 3.1) * 2.4) * u, -52 * u], [5 * u, -55 * u]], '#9c2a1a'); // scarf tail flying
   // belt + buttons + pocket
   ctx.fillStyle = '#5d3c10'; ctx.fillRect(-16.5 * u, -38 * u, 33 * u, 4.6 * u);
   ctx.fillStyle = BRASS; rr(ctx, -3.4 * u, -38.6 * u, 6.8 * u, 5.8 * u, 1.2 * u); ctx.fill();
@@ -360,13 +370,20 @@ export function drawKeeper(ctx, x, feetY, hgt, pose, phase, opts = {}) {
   circle(ctx, 2.2 * u, hy + 1.5 * u, 2.3 * u, '#e0a878');
   circle(ctx, -6.4 * u, hy + 2.6 * u, 2.6 * u, 'rgba(232,130,110,0.5)');
   circle(ctx, 7.6 * u, hy + 2.6 * u, 2.6 * u, 'rgba(232,130,110,0.45)');
-  for (const ex of [-3.6, 4.6]) {
-    circle(ctx, ex * u, hy - 2.2 * u, 2.15 * u, '#ffffff');
-    circle(ctx, (ex + 0.9) * u, hy - 2.2 * u, 1.15 * u, INK);
+  for (const ex of [-3.8, 4.8]) {
+    circle(ctx, ex * u, hy - 2.4 * u, 2.6 * u, '#ffffff');
+    circle(ctx, (ex + 1.1) * u, hy - 2.9 * u, 1.3 * u, INK); // eyes locked on the ship
+    circle(ctx, (ex + 1.5) * u, hy - 3.4 * u, 0.45 * u, '#ffffff');
   }
-  ctx.strokeStyle = '#8a949e'; ctx.lineWidth = 1.7 * u; ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.moveTo(-6.2 * u, hy - 6.4 * u); ctx.lineTo(-1.2 * u, hy - 5 * u); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(7.4 * u, hy - 6.4 * u); ctx.lineTo(2.6 * u, hy - 5 * u); ctx.stroke();
+  // steep determined brows
+  ctx.strokeStyle = '#6e7a86'; ctx.lineWidth = 2.1 * u; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(-6.8 * u, hy - 7.6 * u); ctx.lineTo(-1 * u, hy - 5.2 * u); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(8 * u, hy - 7.6 * u); ctx.lineTo(2.4 * u, hy - 5.2 * u); ctx.stroke();
+  // open shouting mouth in the beard
+  ctx.fillStyle = '#5d2418';
+  ctx.beginPath(); ctx.ellipse(1.6 * u, hy + 6.8 * u, 2.5 * u, 3.2 * u, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#e8e2d4';
+  ctx.fillRect(-0.4 * u, hy + 4.4 * u, 4 * u, 1.5 * u);
   // sou'wester: dome + wide brim, longer at back
   ctx.fillStyle = grad(ctx, -14 * u, hy - 16 * u, 14 * u, hy, [[0, '#f7bc26'], [1, '#d98e10']]);
   ctx.beginPath(); ctx.arc(0, hy - 5.5 * u, 10.8 * u, Math.PI, 0); ctx.closePath(); ctx.fill();
@@ -451,13 +468,38 @@ export const LAYOUT = {
 function drawWall(ctx, brightness) {
   ctx.fillStyle = grad(ctx, 0, 0, 0, SCENE_BOTTOM, [[0, '#274b5e'], [0.6, '#1b3a4c'], [1, '#122b3a']]);
   ctx.fillRect(0, 0, W, SCENE_BOTTOM);
-  // stone courses
-  ctx.strokeStyle = 'rgba(0,0,0,0.22)'; ctx.lineWidth = 2;
-  for (let y = 64; y < SCENE_BOTTOM; y += 54) {
-    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
-    for (let x = (y / 54 % 2) * 70; x < W; x += 140) {
-      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + 54); ctx.stroke();
+  // stone courses: varied blocks with bevel light, cracks, damp stains
+  for (let row = 0; row * 54 < SCENE_BOTTOM; row++) {
+    const y = row * 54;
+    for (let col = -1; col < 10; col++) {
+      const x = col * 140 + (row % 2) * 70;
+      const v = rnd(row * 31 + col * 7);
+      ctx.fillStyle = `rgba(${38 + v * 26},${72 + v * 30},${92 + v * 34},0.55)`;
+      ctx.fillRect(x + 2, y + 2, 136, 50);
+      ctx.fillStyle = 'rgba(255,230,190,0.07)';
+      ctx.fillRect(x + 2, y + 2, 136, 5);
+      ctx.fillStyle = 'rgba(0,0,0,0.18)';
+      ctx.fillRect(x + 2, y + 46, 136, 6);
+      if (v > 0.72) { // damp stain
+        ctx.fillStyle = 'rgba(10,30,40,0.35)';
+        ctx.beginPath(); ctx.ellipse(x + 40 + v * 60, y + 30, 26, 15, 0.4, 0, Math.PI * 2); ctx.fill();
+      }
+      if (v < 0.2) { // crack
+        ctx.strokeStyle = 'rgba(8,20,30,0.6)'; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.moveTo(x + 30 + v * 200, y + 4);
+        ctx.lineTo(x + 44 + v * 200, y + 22); ctx.lineTo(x + 36 + v * 200, y + 40); ctx.stroke();
+      }
     }
+  }
+  ctx.strokeStyle = 'rgba(0,0,0,0.3)'; ctx.lineWidth = 2;
+  for (let y = 54; y < SCENE_BOTTOM; y += 54) {
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+  }
+  // ceiling oak beams
+  for (const bx of [60, 420, 780, 1120]) {
+    ctx.fillStyle = grad(ctx, bx, 0, bx + 34, 0, [[0, '#4a3423'], [0.5, '#6e4f2a'], [1, '#33241a']]);
+    ctx.fillRect(bx, 0, 34, 96);
+    ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(bx, 88, 34, 8);
   }
   // warm wash from the lamp, scaled by oil
   ctx.fillStyle = radial(ctx, LAYOUT.lens.x, LAYOUT.lens.y, 760, [
@@ -495,6 +537,18 @@ function drawWindow(ctx, state, brightness) {
   drawBeam(ctx, LAYOUT.lens.x + 60, LAYOUT.lens.y - 30, x + w * 0.8, y + h * 0.55 + sweep, 74, Math.min(1, brightness + 0.25));
   drawRocks(ctx, x + w * 0.68, y + h * 0.88, 165, phase);
   drawShip(ctx, x + w * 0.78, y + h * 0.64, 205, phase);
+  // lightning fork, flickering with phase
+  const boltA = 0.55 + 0.45 * Math.abs(Math.sin(phase * 2.7));
+  ctx.strokeStyle = `rgba(235,245,255,${boltA})`; ctx.lineWidth = 3.4; ctx.lineJoin = 'round';
+  ctx.shadowColor = 'rgba(180,220,255,0.9)'; ctx.shadowBlur = 16;
+  ctx.beginPath();
+  let bx2 = x + w * 0.2, by2 = y + 18; ctx.moveTo(bx2, by2);
+  for (const [dx, dy] of [[16, 44], [-12, 30], [20, 52], [-8, 34], [14, 46]]) {
+    bx2 += dx; by2 += dy; ctx.lineTo(bx2, by2);
+  }
+  ctx.stroke(); ctx.shadowBlur = 0;
+  ctx.strokeStyle = `rgba(235,245,255,${boltA * 0.7})`; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(x + w * 0.2 + 24, y + 92); ctx.lineTo(x + w * 0.2 + 52, y + 128); ctx.stroke();
   // rain streaks outside
   ctx.strokeStyle = 'rgba(190,225,255,0.5)'; ctx.lineWidth = 2; ctx.lineCap = 'round';
   for (let i = 0; i < 46; i++) {
@@ -512,6 +566,12 @@ function drawWindow(ctx, state, brightness) {
       ctx.strokeStyle = 'rgba(200,232,255,0.45)'; ctx.lineWidth = 2.4;
       ctx.beginPath(); ctx.moveTo(dx, dy); ctx.lineTo(dx + 2, dy + 26 + rnd(i) * 30); ctx.stroke();
     }
+  }
+  // wave spray bursting against the glass bottom
+  for (let i = 0; i < 26; i++) {
+    const sx = x + rnd(i * 19 + 4) * w;
+    const sy = y + h - Math.abs(Math.sin(phase * 1.8 + i * 1.3)) * 46 - rnd(i * 7) * 18;
+    circle(ctx, sx, sy, 2.4 + rnd(i * 3) * 4, 'rgba(238,250,255,0.75)');
   }
   ctx.restore();
   // iron arch frame + mullions + rivets
@@ -545,24 +605,49 @@ function drawWindow(ctx, state, brightness) {
 }
 
 function drawChart(ctx) {
-  const { x, y, w, h } = LAYOUT.chart;
-  ctx.save(); ctx.translate(x + w / 2, y + h / 2); ctx.rotate(-0.018); ctx.translate(-w / 2, -h / 2);
-  ctx.fillStyle = 'rgba(0,0,0,0.35)'; rr(ctx, 6, 8, w, h, 8); ctx.fill();
-  ctx.fillStyle = grad(ctx, 0, 0, 0, h, [[0, '#fdf3d8'], [1, '#f0dcb2']]);
-  rr(ctx, 0, 0, w, h, 8); ctx.fill();
-  ctx.strokeStyle = '#a97e3f'; ctx.lineWidth = 3; ctx.stroke();
-  text(ctx, 'LOGBOOK CHART', w / 2, 24, 21, '#6e4f1e', 'center', '900');
-  // the code, giant, with its four pictures
+  // The code is part of the room: four brass plaques riveted to an oak
+  // beam, engraved by keepers past — 7 flashes, 3 bells, 8 gulls, 1 rock.
+  const { x, y, w } = LAYOUT.chart;
+  // oak beam with iron straps
+  ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.fillRect(x - 4, y + 10, w + 14, 30);
+  ctx.fillStyle = grad(ctx, x, y, x, y + 34, [[0, '#7a5830'], [0.5, '#5d4226'], [1, '#3a2a18']]);
+  rr(ctx, x - 8, y, w + 16, 34, 6); ctx.fill();
+  ctx.strokeStyle = '#2c1e10'; ctx.lineWidth = 2.5; ctx.stroke();
+  ctx.strokeStyle = 'rgba(40,26,12,0.55)'; ctx.lineWidth = 1.6;
+  for (let i = 0; i < 4; i++) {
+    ctx.beginPath(); ctx.moveTo(x + 6, y + 8 + i * 7);
+    ctx.bezierCurveTo(x + w * 0.3, y + 5 + i * 7, x + w * 0.7, y + 11 + i * 7, x + w - 6, y + 8 + i * 7); ctx.stroke();
+  }
+  for (const sx of [x + 18, x + w - 30]) {
+    ctx.fillStyle = '#20313f'; ctx.fillRect(sx, y - 2, 12, 38);
+    circle(ctx, sx + 6, y + 8, 3, '#8fa9bd'); circle(ctx, sx + 6, y + 26, 3, '#8fa9bd');
+  }
+  text(ctx, 'KEEPERS\' COUNT', x + w / 2, y + 18, 16, '#e8cf9e', 'center', '900');
   const digits = ['7', '3', '8', '1'];
   const labels = ['FLASHES', 'BELLS', 'GULLS', 'ROCK'];
   digits.forEach((d, i) => {
-    const cx = 48 + i * 84;
-    text(ctx, d, cx, 76, 68, '#b3311f', 'center', '900', 'Georgia, serif');
-    text(ctx, labels[i], cx, 118, 15, '#6e4f1e', 'center', '900');
-    if (i < 3) text(ctx, '-', cx + 42, 74, 40, '#6e4f1e', 'center', '900');
+    const px = x + 8 + i * 86, py = y + 48, pw = 76, ph = 92;
+    const sway = Math.sin(i * 1.7) * 0.02;
+    ctx.save(); ctx.translate(px + pw / 2, y + 34); ctx.rotate(sway); ctx.translate(-pw / 2, 0);
+    // chains
+    ctx.strokeStyle = '#31465a'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(12, 0); ctx.lineTo(12, 14); ctx.moveTo(pw - 12, 0); ctx.lineTo(pw - 12, 14); ctx.stroke();
+    // brass plaque with engraved digit
+    ctx.fillStyle = 'rgba(0,0,0,0.4)'; rr(ctx, 4, 18, pw, ph, 9); ctx.fill();
+    ctx.fillStyle = grad(ctx, 0, 14, pw, 14 + ph, [[0, '#e8c56a'], [0.5, '#c9973f'], [1, '#9a6f24']]);
+    rr(ctx, 0, 14, pw, ph, 9); ctx.fill();
+    ctx.strokeStyle = '#6e4f1e'; ctx.lineWidth = 3; ctx.stroke();
+    rr(ctx, 6, 20, pw - 12, ph - 12, 7);
+    ctx.strokeStyle = 'rgba(110,79,30,0.6)'; ctx.lineWidth = 2; ctx.stroke();
+    for (const [rx, ry] of [[11, 25], [pw - 11, 25], [11, 14 + ph - 11], [pw - 11, 14 + ph - 11]]) {
+      circle(ctx, rx, ry, 3.2, '#6e4f1e');
+    }
+    text(ctx, d, pw / 2 + 2, 62, 62, 'rgba(255,240,200,0.75)', 'center', '900', 'Georgia, serif');
+    text(ctx, d, pw / 2, 60, 62, '#5d2f10', 'center', '900', 'Georgia, serif');
+    text(ctx, labels[i], pw / 2, 91, 12.5, '#5d3c10', 'center', '900');
+    ctx.restore();
+    if (i < 3) text(ctx, '-', px + pw + 5, y + 96, 30, '#ffd98a', 'center', '900');
   });
-  for (const [px, py] of [[14, 14], [w - 14, 14]]) circle(ctx, px, py, 6, '#b3311f');
-  ctx.restore();
 }
 
 function drawLensAssembly(ctx, state, brightness) {
@@ -700,10 +785,65 @@ function drawStairsAndProps(ctx, state) {
   }
 }
 
+function drawProps(ctx, state, brightness) {
+  const phase = state.phase;
+  // hanging oil lantern, swinging, warm pool
+  const lx = 452, ly = 118 + Math.sin(phase * 1.3) * 3;
+  ctx.strokeStyle = '#20313f'; ctx.lineWidth = 3.5;
+  ctx.beginPath(); ctx.moveTo(446, 0); ctx.lineTo(lx, ly - 26); ctx.stroke();
+  circle(ctx, lx, ly, 74, radial(ctx, lx, ly, 74, [
+    [0, `rgba(255,196,92,${0.4 * brightness})`], [1, 'rgba(255,180,80,0)']]));
+  ctx.fillStyle = '#20313f'; rr(ctx, lx - 15, ly - 26, 30, 10, 4); ctx.fill();
+  ctx.fillStyle = 'rgba(255,214,140,0.92)'; rr(ctx, lx - 12, ly - 16, 24, 34, 7); ctx.fill();
+  ctx.fillStyle = AMBER;
+  ctx.beginPath(); ctx.ellipse(lx, ly + 2, 6, 11, 0.12, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#20313f'; ctx.lineWidth = 3; rr(ctx, lx - 12, ly - 16, 24, 34, 7); ctx.stroke();
+  ctx.fillStyle = '#20313f'; rr(ctx, lx - 15, ly + 18, 30, 9, 4); ctx.fill();
+  // barometer + rope coil + spare sou'wester on wall pegs (right of window)
+  circle(ctx, 892, 168, 27, '#fdf3d8');
+  ctx.strokeStyle = BRASS; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(892, 168, 27, 0, Math.PI * 2); ctx.stroke();
+  ctx.strokeStyle = '#b3311f'; ctx.lineWidth = 3.4; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(892, 168); ctx.lineTo(892 - 17, 168 - 12); ctx.stroke(); // falling: storm
+  text(ctx, 'STORM', 892, 186, 10.5, '#6e4f1e', 'center', '900');
+  ctx.strokeStyle = '#a97e3f'; ctx.lineWidth = 6;
+  for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(896, 248, 20 - i * 5.5, 0, Math.PI * 2); ctx.stroke(); }
+  // books + jar on the lens pedestal shoulder
+  for (let i = 0; i < 3; i++) {
+    ctx.fillStyle = ['#7e2f26', '#2b6a8a', '#c9973f'][i];
+    ctx.fillRect(96 + i * 14, 438, 11, 30);
+  }
+  ctx.fillStyle = 'rgba(190,225,240,0.8)'; rr(ctx, 142, 442, 15, 26, 5); ctx.fill();
+  ctx.fillStyle = BRASS; ctx.fillRect(145, 436, 9, 7);
+  // barrels + rolled charts bottom-right of stairs
+  for (const [bx, bs] of [[872, 1], [916, 0.82]]) {
+    ctx.fillStyle = 'rgba(0,0,0,0.35)';
+    ctx.beginPath(); ctx.ellipse(bx + 24 * bs, SCENE_BOTTOM - 2, 30 * bs, 7, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = grad(ctx, bx, 0, bx + 48 * bs, 0, [[0, '#5d4226'], [0.5, '#7a5830'], [1, '#46301c']]);
+    rr(ctx, bx, SCENE_BOTTOM - 66 * bs, 48 * bs, 66 * bs, 10 * bs); ctx.fill();
+    ctx.strokeStyle = '#20313f'; ctx.lineWidth = 4;
+    for (const fy of [0.22, 0.55, 0.86]) {
+      ctx.beginPath(); ctx.moveTo(bx + 2, SCENE_BOTTOM - 66 * bs + fy * 66 * bs);
+      ctx.lineTo(bx + 48 * bs - 2, SCENE_BOTTOM - 66 * bs + fy * 66 * bs); ctx.stroke();
+    }
+  }
+  ctx.save(); ctx.translate(756, SCENE_BOTTOM - 8); ctx.rotate(-0.3);
+  ctx.fillStyle = '#f0dcb2'; rr(ctx, -8, -96, 17, 96, 8); ctx.fill();
+  ctx.fillStyle = '#b3311f'; ctx.fillRect(-8, -58, 17, 9);
+  ctx.restore();
+  // dust motes drifting in the lens light
+  for (let i = 0; i < 34; i++) {
+    const t = rnd(i * 13 + 2);
+    const dx = 240 + t * 560 + Math.sin(phase * 0.7 + i) * 9;
+    const dy = 300 + (rnd(i * 17 + 5) - 0.5) * (60 + t * 190) + Math.cos(phase * 0.5 + i * 2) * 7;
+    circle(ctx, dx, dy, 1.6 + rnd(i) * 2, `rgba(255,226,160,${0.5 * brightness})`);
+  }
+}
+
 export function drawLampRoom(ctx, state, cover) {
   const brightness = lampBrightness(state);
   drawWall(ctx, brightness);
   drawWindow(ctx, state, brightness);
+  drawProps(ctx, state, brightness);
   drawStairsAndProps(ctx, state);
   drawChart(ctx);
   drawDoor(ctx, state);
