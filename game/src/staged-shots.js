@@ -83,7 +83,9 @@ export function applyStagedShot(state, shot) {
     // Out through the sluice gate: the strongroom and its charter stay
     // behind with the other bypassed locks — 20/30 archive locks solved.
     state.selectedItem = 'wrench';
-    state.message = 'Out through the sluice gate, with 07:42 to spare. Ten locks drowned behind her.';
+    // No caption under the debrief: WHAT HAPPENED and the bill say it
+    // all, and the clock-arithmetic strip is the one bottom line.
+    state.message = '';
     state.radio = 'ELIAS REN (radio): "Mara? Mara — I can see daylight on you."';
   }
   return state;

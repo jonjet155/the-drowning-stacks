@@ -1336,31 +1336,34 @@ export function drawDebrief(ctx, state) {
   ctx.restore();
   ctx.strokeStyle = BRASS_D; ctx.lineWidth = 4;
   rr(ctx, 36, 356, 742, 286, 14); ctx.stroke();
+  // Thumbnail hierarchy: five short lines at 31px instead of five long
+  // ones at 20px — the whole story reads at 320px wide.
   const steps = [
-    'Shelf marks 4-1-9-2 — in plain sight, confirmed by the clock',
-    'Map Vault chart priced the drain before she touched a valve',
-    'Microfilm frame 7, pump gauge 3, nine sluice rivets → 739',
-    '739 opened the last gate lock — the strongroom stayed shut',
-    '20 of 30 archive locks opened; 10 left drowned or bypassed',
+    'Shelf marks 4-1-9-2, clock agrees',
+    'Map Vault chart priced the drain first',
+    'Frame 7 · gauge 3 · rivets 9 → 739',
+    '739 opened the gate · strongroom shut',
+    '20/30 locks opened · 10 left drowned',
   ];
   steps.forEach((step, i) => {
+    const cy = 391 + i * 45;
     ctx.fillStyle = 'rgba(60,40,18,0.30)';
-    ctx.beginPath(); ctx.arc(78, 395 + i * 42, 16, 0, Math.PI * 2); ctx.fill();
-    const medallion = ctx.createRadialGradient(70, 386 + i * 42, 2, 76, 392 + i * 42, 17);
+    ctx.beginPath(); ctx.arc(102, cy + 3, 19, 0, Math.PI * 2); ctx.fill();
+    const medallion = ctx.createRadialGradient(93, cy - 7, 2, 100, cy, 20);
     medallion.addColorStop(0, '#3aa79e'); medallion.addColorStop(1, '#0f5a55');
     ctx.fillStyle = medallion;
-    ctx.beginPath(); ctx.arc(76, 392 + i * 42, 16, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = 1.8;
-    ctx.beginPath(); ctx.arc(76, 392 + i * 42, 14.4, Math.PI * 1.05, Math.PI * 1.6); ctx.stroke();
-    text(ctx, String(i + 1), 76, 393 + i * 42, 18, '#fff', 'center', '900', SANS);
-    text(ctx, step, 108, 393 + i * 42, 20, INK, 'left', '700', SANS);
+    ctx.beginPath(); ctx.arc(100, cy, 19, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(100, cy, 17.2, Math.PI * 1.05, Math.PI * 1.6); ctx.stroke();
+    text(ctx, String(i + 1), 100, cy + 1, 21, '#fff', 'center', '900', SANS);
+    text(ctx, step, 136, cy + 1, 31, INK, 'left', '700', SANS);
   });
   const bill = state.waterPaidBreakdown;
-  ctx.fillStyle = '#173f3d'; rr(ctx, 64, 596, 686, 34, 10); ctx.fill();
-  const parts = [`hints +${bill.hints} cm`, `wrong code +${bill.wrongCodes} cm`];
-  if (bill.valve > 0) parts.push(`valve +${bill.valve} cm`);
-  text(ctx, `EVERY CLUE COSTS WATER — ${parts.join(', ')} = +${state.waterPaidCm} cm`,
-    407, 614, 19, '#ff9d8a', 'center', '900', SANS);
+  ctx.fillStyle = '#173f3d'; rr(ctx, 56, 594, 702, 40, 10); ctx.fill();
+  const parts = [`hints +${bill.hints}`, `wrong +${bill.wrongCodes}`];
+  if (bill.valve > 0) parts.push(`valve +${bill.valve}`);
+  text(ctx, `EVERY CLUE COSTS WATER — ${parts.join(' · ')} = +${state.waterPaidCm} cm`,
+    407, 615, parts.length > 2 ? 19 : 22, '#ff9d8a', 'center', '900', SANS);
   // stats panel
   ctx.fillStyle = 'rgba(30,40,36,0.35)'; rr(ctx, 808, 363, 442, 286, 14); ctx.fill();
   const billGrad = ctx.createLinearGradient(0, 356, 0, 642);
@@ -1376,7 +1379,7 @@ export function drawDebrief(ctx, state) {
   });
   ctx.strokeStyle = 'rgba(191,232,226,0.16)'; ctx.lineWidth = 1.6;
   for (let rI = 0; rI < 4; rI++) {
-    ctx.beginPath(); ctx.moveTo(838, 412 + rI * 40); ctx.lineTo(1208, 412 + rI * 40); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(838, 411 + rI * 41); ctx.lineTo(1208, 411 + rI * 41); ctx.stroke();
   }
   const rows = [
     ['HINT BILL', `-${formatClock(state.hintBillSeconds)}`],
@@ -1386,14 +1389,19 @@ export function drawDebrief(ctx, state) {
     ['CLUES FOUND', `${state.foundClues.size} / 24`],
   ];
   rows.forEach(([label, value], i) => {
-    text(ctx, label, 838, 392 + i * 40, 20, '#bfe8e2', 'left', '900', SANS);
-    text(ctx, value, 1208, 392 + i * 40, 25, '#fff7e8', 'right', '900', SANS);
+    text(ctx, label, 838, 390 + i * 41, 22, '#bfe8e2', 'left', '900', SANS);
+    text(ctx, value, 1208, 390 + i * 41, 32, '#fff7e8', 'right', '900', SANS);
   });
+  // Two big payoff lines under the bill: where the fast drain went,
+  // and the tools that did the work and came out with her.
   text(ctx, state.valveDisplacedCm > 0
-    ? `fast drain: +${state.valveDisplacedCm} cm into the Map Vault, folios 1–40 lost`
-    : 'no room was flooded to save minutes — paper survived',
-  1023, 596, 16, '#eafffb', 'center', '700', SANS);
-  text(ctx, 'wrench freed the impeller · seal ring held the pump', 1023, 622, 15, '#bfe8e2', 'center', '700', SANS);
+    ? `FAST DRAIN +${state.valveDisplacedCm} cm · MAP VAULT`
+    : 'NO FLOODING · PAPER SURVIVED',
+  1023, 594, 22, '#eafffb', 'center', '900', SANS);
+  const toolsHeld = [['wrench', 'WRENCH'], ['seal-ring', 'SEAL RING']]
+    .filter(([id]) => state.inventory.includes(id)).map(([, name]) => name);
+  text(ctx, toolsHeld.length ? `${toolsHeld.join(' + ')} HELD` : 'TOOLS LEFT BEHIND',
+    1023, 622, 22, '#bfe8e2', 'center', '900', SANS);
   if (state.staged) {
     ctx.fillStyle = '#173f3d'; rr(ctx, 310, 650, 660, 32, 16); ctx.fill();
     ctx.strokeStyle = BRASS; ctx.lineWidth = 3; ctx.stroke();
