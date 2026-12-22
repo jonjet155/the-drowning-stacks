@@ -17,6 +17,15 @@ export const CREAM = '#fff3d6';
 export const BRASS = '#c9973f';
 export const AMBER = '#ffb43a';
 export const TEAL_DARK = '#0d2b3a';
+// One palette across every shot: warm lamp vs blue storm.
+// Accent roles never change: amber = oil/mechanic price, brass = locks,
+// red = clue digits + danger clock, cream = text on dark, teal = panels.
+export const PALETTE = {
+  stormDeep: '#0a1e38', storm: '#173d63', sea: '#14506e',
+  lamp: '#ffb43a', lampSoft: '#ffd98a', brass: '#c9973f', brassDark: '#6e4f1e',
+  clueRed: '#b3311f', cream: '#fff3d6', paper: '#fdf6de',
+  panel: '#0e3a4e', panelDeep: '#082633', ink: '#17222e', paid: '#7fe8c9',
+};
 
 export function rr(ctx, x, y, w, h, r) {
   ctx.beginPath();

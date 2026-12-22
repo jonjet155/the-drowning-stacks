@@ -138,7 +138,7 @@ export function drawInventory(ctx, state) {
 }
 
 // ---------- shot 2: clue POV + giant oil price card ----------
-export function drawClueDesk(ctx, state) {
+function drawClueDeskOld(ctx, state) {
   // warm desk, storm window glow behind
   ctx.fillStyle = grad(ctx, 0, 0, 0, SCENE_BOTTOM, [[0, '#173d52'], [0.5, '#2b4a5a'], [1, '#4a3423']]);
   ctx.fillRect(0, 0, W, SCENE_BOTTOM);
@@ -241,9 +241,9 @@ export function drawClueDesk(ctx, state) {
   rr(ctx, px + 24, py + 424, (pw - 48) * frac, 26, 13); ctx.fill();
   text(ctx, `START ${OIL_START_L.toFixed(1)} L · PAID ${oilText(state.oilPaid)}`, px + pw / 2, py + 468, 18, '#bcd6e8', 'center', '800');
   // keeper pouring into the lamp reservoir, big, between book and card
-  drawKeeper(ctx, px - 18, py + ph + 10, 206, 'pour', state.phase);
+  drawKeeper(ctx, px - 30, py + ph + 10, 188, 'pour', state.phase);
   // magnifying glass resting on the code digits
-  ctx.save(); ctx.translate(bx + 452, by + 330); ctx.rotate(-0.5); ctx.scale(0.78, 0.78);
+  ctx.save(); ctx.translate(bx + 306, by + 196); ctx.rotate(-0.5); ctx.scale(0.72, 0.72);
   ctx.strokeStyle = '#5d3c10'; ctx.lineWidth = 11; ctx.lineCap = 'round';
   ctx.beginPath(); ctx.moveTo(30, 30); ctx.lineTo(74, 74); ctx.stroke();
   circle(ctx, 0, 0, 46, 'rgba(190,230,250,0.28)');
@@ -300,7 +300,7 @@ function drawFloorFurniture(ctx, id, x, y, phase) {
 }
 
 // ---------- shot 3: tower cutaway progress ----------
-export function drawProgressMap(ctx, state) {
+function drawProgressMapOld(ctx, state) {
   drawStormSea(ctx, 0, 0, W, SCENE_BOTTOM, state.phase);
   ctx.fillStyle = 'rgba(6,18,32,0.3)'; ctx.fillRect(0, 0, W, SCENE_BOTTOM);
   drawHeader(ctx, state, 'SIX FLOORS OF LIGHT', 'THE TOWER CUTAWAY · EVERY FLOOR A ROOM, EVERY LOCK COUNTED');
@@ -360,7 +360,7 @@ export function drawProgressMap(ctx, state) {
     [[0, '#ffb43a'], [1, '#c46a10']]);
   rr(ctx, pipeX + 3, topY + (floorH * 6 - 6) * (1 - lvl) + 3, 20, (floorH * 6 - 12) * lvl, 9); ctx.fill();
   ctx.strokeStyle = BRASS; ctx.lineWidth = 3.5; rr(ctx, pipeX, topY, 26, floorH * 6 - 6, 12); ctx.stroke();
-  text(ctx, oilText(state.oilLitres), pipeX + 13, topY - 18, 20, '#ffd98a', 'center', '900');
+  text(ctx, oilText(state.oilLitres), pipeX + 13, topY + floorH * 6 + 14, 18, '#ffd98a', 'center', '900');
   // dashed climbing route keeper took, floor to floor
   ctx.strokeStyle = 'rgba(255,217,138,0.9)'; ctx.lineWidth = 3.5; ctx.setLineDash([8, 7]);
   ctx.beginPath();
@@ -375,9 +375,9 @@ export function drawProgressMap(ctx, state) {
   ctx.strokeStyle = AMBER; ctx.lineWidth = 3.5; ctx.stroke();
   text(ctx, `${FLOORS.length} FLOORS × 5 LOCKS × 4 CLUES`, px + pw / 2, py + 34, 27, '#ffd98a', 'center', '900');
   text(ctx, `LOCKS ${state.solvedLocks.size}/${LOCK_COUNT} · CLUES ${state.foundClues.size}/${CLUE_COUNT} · 9 BYPASSED IN STORM`,
-    px + pw / 2, py + 68, 19, '#ffffff', 'center', '900');
+    px + pw / 2, py + 68, 17.5, '#ffffff', 'center', '900');
   text(ctx, `OIL ${OIL_START_L.toFixed(1)} − HINTS ${state.oilBreakdown.hints.toFixed(1)} − WRONG ${state.oilBreakdown.wrongCodes.toFixed(1)} = ${oilText(state.oilLitres)} LEFT`,
-    px + pw / 2, py + 100, 21.5, '#ffffff', 'center', '900');
+    px + pw / 2, py + 100, 20, '#ffffff', 'center', '900');
   text(ctx, 'ONE LOCK TO GO: THE CODE LOCK, 7381', px + pw / 2, py + 128, 19, '#ffd98a', 'center', '900');
 }
 
@@ -492,4 +492,139 @@ export function drawHoverLabel(ctx, state) {
   ctx.fillStyle = 'rgba(8,22,36,0.92)'; rr(ctx, x, y, w, 34, 17); ctx.fill();
   ctx.strokeStyle = AMBER; ctx.lineWidth = 2; ctx.stroke();
   text(ctx, label, x + w / 2, y + 18, 18, '#ffffff', 'center', '800');
+}
+
+// ---------- shot 2 v2: room POV, desk foreground ----------
+export function drawClueDesk(ctx, state) {
+  const phase = state.phase;
+  // storm window fills the back wall
+  drawStormSea(ctx, 0, 0, W, SCENE_BOTTOM, phase);
+  drawBeam(ctx, 168, 300, 880, 300 + Math.sin(phase * 0.55) * 14, 84, 1);
+  drawRocks(ctx, 760, 500, 200, phase);
+  drawShip(ctx, 852, 356, 240, phase);
+  ctx.strokeStyle = 'rgba(190,225,255,0.45)'; ctx.lineWidth = 2.2; ctx.lineCap = 'round';
+  for (let i = 0; i < 50; i++) {
+    const rx = ((i * 173) % 1280), ry = ((i * 97 + phase * 220) % 612);
+    ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx - 8, ry + 26); ctx.stroke();
+  }
+  // interior arch frame
+  ctx.fillStyle = grad(ctx, 0, 0, 0, SCENE_BOTTOM, [[0, '#1d3a4c'], [1, '#0e2434']]);
+  ctx.beginPath(); ctx.rect(0, 0, W, SCENE_BOTTOM);
+  ctx.moveTo(56, SCENE_BOTTOM); ctx.lineTo(56, 200);
+  ctx.quadraticCurveTo(56, 70, W / 2, 58);
+  ctx.quadraticCurveTo(W - 56, 70, W - 56, 200);
+  ctx.lineTo(W - 56, SCENE_BOTTOM); ctx.closePath(); ctx.fill('evenodd');
+  drawHeader(ctx, state, 'THE LOGBOOK — IN PLAIN SIGHT', 'TOMAS POURS OIL · EVERY THOUGHT BURNS IT');
+  // lens left on pedestal
+  ctx.fillStyle = grad(ctx, 76, 0, 268, 0, [[0, '#3a2a18'], [0.5, '#5d4226'], [1, '#33241a']]);
+  rr(ctx, 76, 386, 192, 226, 8); ctx.fill();
+  drawLens(ctx, 172, 300, 88, lampBrightness(state), phase);
+  ctx.strokeStyle = 'rgba(74,53,18,0.85)'; ctx.lineWidth = 6;
+  ctx.beginPath(); ctx.moveTo(172, 212); ctx.lineTo(172, 388); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(84, 300); ctx.lineTo(260, 300); ctx.stroke();
+  text(ctx, 'THE LAMP', 172, 420, 18, '#ffd98a', 'center', '900');
+  text(ctx, oilText(state.oilLitres) + ' LEFT', 172, 450, 26, '#ffffff', 'center', '900');
+  // keeper pouring, centre-left, big
+  drawKeeper(ctx, 408, 612, 408, 'pour', phase);
+  // foreground desk with open logbook, giant code
+  ctx.fillStyle = grad(ctx, 0, 470, 0, SCENE_BOTTOM, [[0, '#6e4f2a'], [1, '#3a2a18']]);
+  ctx.fillRect(0, 470, W, SCENE_BOTTOM - 470);
+  ctx.strokeStyle = 'rgba(0,0,0,0.35)'; ctx.lineWidth = 2;
+  for (let x = 0; x < W; x += 110) { ctx.beginPath(); ctx.moveTo(x, 470); ctx.lineTo(x - 30, SCENE_BOTTOM); ctx.stroke(); }
+  const bx = 492, by = 424, bw = 512, bh = 184;
+  ctx.fillStyle = 'rgba(0,0,0,0.45)'; rr(ctx, bx + 8, by + 10, bw, bh, 14); ctx.fill();
+  ctx.fillStyle = '#5d3c10'; rr(ctx, bx, by, bw, bh, 14); ctx.fill();
+  ctx.fillStyle = grad(ctx, bx, by, bx + bw, by, [[0, '#f7e8c4'], [0.5, '#fdf6de'], [1, '#efdcb2']]);
+  rr(ctx, bx + 14, by + 12, bw - 28, bh - 24, 10); ctx.fill();
+  ctx.fillStyle = 'rgba(120,90,40,0.35)'; ctx.fillRect(bx + bw / 2 - 3, by + 12, 6, bh - 24);
+  text(ctx, "KEEPER'S COUNT — WHAT I COUNT, NIGHTLY", bx + bw / 2, by + 34, 19, '#6e4f1e', 'center', '900');
+  const digits = ['7', '3', '8', '1'], labels = ['FLASHES', 'BELLS', 'GULLS', 'ROCK'];
+  digits.forEach((d, i) => {
+    const dx = bx + 76 + i * 122;
+    text(ctx, d, dx, by + 102, 84, '#b3311f', 'center', '900', 'Georgia, serif');
+    text(ctx, labels[i], dx, by + 154, 17, '#6e4f1e', 'center', '900');
+    if (i < 3) text(ctx, '-', dx + 61, by + 98, 44, '#6e4f1e', 'center', '900');
+  });
+  // hanging price tags right: every light costs oil, priced decisions
+  const rows = [
+    ['HINT 1', OIL_PRICES_L.hint1, state.hintsBought >= 1],
+    ['HINT 2', OIL_PRICES_L.hint2, state.hintsBought >= 2],
+    ['WRONG CODE', OIL_PRICES_L.wrongCode, state.wrongCodes > 0],
+    ['FAST SPIN', OIL_PRICES_L.fastSpin, state.oilBreakdown.fastSpin > 0],
+  ];
+  text(ctx, 'EVERY LIGHT COSTS OIL', 1122, 128, 21, '#ffd98a', 'center', '900');
+  rows.forEach(([label, price, paid], i) => {
+    const tx = 1032, ty = 148 + i * 66;
+    ctx.strokeStyle = 'rgba(255,217,138,0.8)'; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.moveTo(tx + 90, ty - 12); ctx.lineTo(tx + 90, ty); ctx.stroke();
+    ctx.fillStyle = paid ? '#7a4a12' : 'rgba(8,38,51,0.94)';
+    rr(ctx, tx, ty, 180, 54, 10); ctx.fill();
+    ctx.strokeStyle = paid ? '#ffb43a' : '#3e5a72'; ctx.lineWidth = 3; ctx.stroke();
+    circle(ctx, tx + 90, ty + 2, 5, '#ffd98a');
+    text(ctx, label, tx + 90, ty + 20, 17, '#ffffff', 'center', '900');
+    text(ctx, `-${price.toFixed(1)} L${paid ? ' PAID' : ''}`, tx + 90, ty + 41, 19,
+      paid ? '#7fe8c9' : '#ffd98a', 'center', '900');
+  });
+}
+
+// ---------- shot 3 v2: tower cutaway, rooms stacked ----------
+export function drawProgressMap(ctx, state) {
+  const phase = state.phase;
+  drawStormSea(ctx, 0, 0, W, SCENE_BOTTOM, phase);
+  drawHeader(ctx, state, 'SIX FLOORS OF LIGHT', 'THE TOWER CUTAWAY · EVERY FLOOR A ROOM, EVERY LOCK COUNTED');
+  // beam + ship + rocks right
+  drawBeam(ctx, 330, 138, 1030, 300 + Math.sin(phase * 0.55) * 16, 66, 1);
+  drawShip(ctx, 1046, 392, 286, phase);
+  drawRocks(ctx, 962, 548, 210, phase);
+  drawRocks(ctx, 6, SCENE_BOTTOM - 2, 190, phase);
+  // tower body
+  const tx = 92, tw = 500, topY = 188, floorH = 70;
+  // lamp cap
+  ctx.fillStyle = '#20313f'; rr(ctx, tx + tw / 2 - 92, 104, 184, 78, 12); ctx.fill();
+  ctx.strokeStyle = '#7d93a8'; ctx.lineWidth = 3; ctx.stroke();
+  drawLens(ctx, tx + tw / 2, 143, 34, lampBrightness(state), phase);
+  ctx.fillStyle = '#16242f';
+  ctx.beginPath(); ctx.moveTo(tx + tw / 2 - 110, 108); ctx.lineTo(tx + tw / 2, 84);
+  ctx.lineTo(tx + tw / 2 + 110, 108); ctx.closePath(); ctx.fill();
+  drawKeeper(ctx, tx + 52, topY + 2, 66, 'crank', phase);
+  const tones = ['#f7e3b0', '#eeddb4', '#e6d3a2', '#dfc896', '#d8bd8a', '#d0b47e'];
+  FLOORS.forEach((floor, i) => {
+    const fy = topY + i * floorH;
+    const inset = i * 6, fx = tx + inset, fw = tw - inset * 2;
+    ctx.fillStyle = 'rgba(0,0,0,0.4)'; rr(ctx, fx + 5, fy + 6, fw, floorH - 6, 9); ctx.fill();
+    ctx.fillStyle = grad(ctx, fx, fy, fx, fy + floorH, [[0, tones[i]], [1, '#c9ae76']]);
+    rr(ctx, fx, fy, fw, floorH - 6, 9); ctx.fill();
+    ctx.strokeStyle = '#6e4f1e'; ctx.lineWidth = 2.5; ctx.stroke();
+    ctx.fillStyle = i % 2 ? '#b3311f' : '#fdf6de';
+    ctx.fillRect(fx, fy, 24, floorH - 6); ctx.fillRect(fx + fw - 24, fy, 24, floorH - 6);
+    ctx.save(); ctx.translate(fx + 38, fy + 5); ctx.scale(1.42, 1.42);
+    drawFloorFurniture(ctx, floor.id, 0, 0, phase); ctx.restore();
+    text(ctx, floor.name, fx + 148, fy + 22, 19, INK, 'left', '900');
+    text(ctx, floor.job, fx + 150, fy + 48, 16.5, '#6e4f1e', 'left', '700');
+    floor.locks.forEach((lock, li) =>
+      drawPadlock(ctx, fx + 302 + li * 25, fy + 33, 22, state.solvedLocks.has(lock.id)));
+    const solved = floor.locks.filter((l) => state.solvedLocks.has(l.id)).length;
+    const found = floor.clues.filter((c) => state.foundClues.has(c.id)).length;
+    text(ctx, `${solved}/5`, fx + fw - 54, fy + 24, 28, INK, 'center', '900');
+    text(ctx, `${found}/4 clues`, fx + fw - 54, fy + 50, 14, '#6e4f1e', 'center', '800');
+  });
+  // oil pipe beside tower
+  const pipeX = tx + tw + 22;
+  ctx.fillStyle = 'rgba(190,225,240,0.25)'; rr(ctx, pipeX, topY, 26, floorH * 6 - 6, 12); ctx.fill();
+  const lvl = Math.max(0, Math.min(1, state.oilLitres / OIL_START_L));
+  ctx.fillStyle = grad(ctx, pipeX, topY + floorH * 6 * (1 - lvl), pipeX, topY + floorH * 6,
+    [[0, '#ffb43a'], [1, '#c46a10']]);
+  rr(ctx, pipeX + 3, topY + (floorH * 6 - 6) * (1 - lvl) + 3, 20, (floorH * 6 - 12) * lvl, 9); ctx.fill();
+  ctx.strokeStyle = BRASS; ctx.lineWidth = 3.5; rr(ctx, pipeX, topY, 26, floorH * 6 - 6, 12); ctx.stroke();
+  text(ctx, 'OIL', pipeX + 13, topY - 16, 16, '#ffd98a', 'center', '900');
+  // arithmetic card top-right, text inside padding
+  const px = 772, py = 108, pw = 474, ph = 142;
+  ctx.fillStyle = 'rgba(8,26,40,0.95)'; rr(ctx, px, py, pw, ph, 18); ctx.fill();
+  ctx.strokeStyle = AMBER; ctx.lineWidth = 3.5; ctx.stroke();
+  text(ctx, `${FLOORS.length} FLOORS × 5 LOCKS × 4 CLUES`, px + pw / 2, py + 32, 27, '#ffd98a', 'center', '900');
+  text(ctx, `LOCKS ${state.solvedLocks.size}/${LOCK_COUNT} · CLUES ${state.foundClues.size}/${CLUE_COUNT} · 9 BYPASSED`,
+    px + pw / 2, py + 64, 19, '#ffffff', 'center', '900');
+  text(ctx, `OIL ${OIL_START_L.toFixed(1)} − HINTS ${state.oilBreakdown.hints.toFixed(1)} − WRONG ${state.oilBreakdown.wrongCodes.toFixed(1)} = ${oilText(state.oilLitres)} LEFT`,
+    px + pw / 2, py + 94, 20, '#ffffff', 'center', '900');
+  text(ctx, 'ONE LOCK TO GO: THE CODE LOCK, 7381', px + pw / 2, py + 122, 19, '#ffd98a', 'center', '900');
 }
