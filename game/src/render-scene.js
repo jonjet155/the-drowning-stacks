@@ -588,8 +588,20 @@ function drawCoverPadlock(ctx, x, y, s, open) {
     }
   };
   ctx.lineCap = 'round';
-  ctx.strokeStyle = '#2e2b28'; ctx.lineWidth = s * 0.21; shackle();
-  ctx.strokeStyle = '#d7dde0'; ctx.lineWidth = s * 0.13; shackle();
+  // Steel shackle: dark outline, mid-grey body, offset specular core,
+  // rust flecks at the hinge — metal, not a white glove.
+  ctx.strokeStyle = '#232120'; ctx.lineWidth = s * 0.22; shackle();
+  ctx.strokeStyle = '#8d979c'; ctx.lineWidth = s * 0.145; shackle();
+  ctx.save(); ctx.translate(-s * 0.022, -s * 0.022);
+  ctx.strokeStyle = '#c9d2d6'; ctx.lineWidth = s * 0.075; shackle();
+  ctx.restore();
+  ctx.save(); ctx.translate(-s * 0.038, -s * 0.04);
+  ctx.strokeStyle = 'rgba(245,250,252,0.9)'; ctx.lineWidth = s * 0.028; shackle();
+  ctx.restore();
+  ctx.fillStyle = 'rgba(150,80,34,0.8)';
+  [[-0.3, -0.36], [0.28, -0.62], [-0.12, -0.72]].forEach(([dx, dy]) => {
+    ctx.beginPath(); ctx.arc(x + dx * s, y + dy * s, s * 0.022, 0, Math.PI * 2); ctx.fill();
+  });
   const brassGrad = ctx.createLinearGradient(x - s / 2, y - s * 0.38, x + s / 2, y + s * 0.44);
   brassGrad.addColorStop(0, '#e3b45c'); brassGrad.addColorStop(0.45, BRASS);
   brassGrad.addColorStop(1, '#8a6420');
