@@ -688,6 +688,16 @@ function drawCoverMara(ctx) {
   [-8, 0, 8].forEach((dy) => {
     ctx.beginPath(); ctx.arc(440, 330 + dy, 12, -0.4 * Math.PI, 0.55 * Math.PI); ctx.stroke();
   });
+  // v53: daylight glint bursting off the brass key's teeth — the one
+  // object that opens the last lock catches the light first.
+  const glint = (gx, gy, r) => {
+    ctx.fillStyle = 'rgba(255,246,200,0.95)';
+    ctx.beginPath();
+    ctx.moveTo(gx, gy - r); ctx.quadraticCurveTo(gx, gy, gx + r, gy);
+    ctx.quadraticCurveTo(gx, gy, gx, gy + r); ctx.quadraticCurveTo(gx, gy, gx - r, gy);
+    ctx.quadraticCurveTo(gx, gy, gx, gy - r); ctx.fill();
+  };
+  glint(500, 214, 26); glint(470, 252, 13); glint(524, 240, 10);
   // Head turned to the player: big, tense, wet strands on her forehead
   const hx = 348, hy = 354;
   ctx.fillStyle = '#e8b088'; ctx.fillRect(hx - 16, hy + 44, 32, 34);          // neck
