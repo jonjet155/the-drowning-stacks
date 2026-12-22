@@ -625,6 +625,41 @@ export function drawClueDesk(ctx, state) {
       text(ctx, '\u2713 CHOSEN', 1158, y, 18, '#ffffff', 'center', '900', SANS);
     }
   });
+  // v109: Mara alive in shot 2 — her raincoat sleeve reaches in from
+  // the panel edge and grips the chosen FAST DRAIN wheel mid-turn,
+  // motion arcs + spray droplets showing the turn. Live phase cycles
+  // the grip angle; staged freezes it.
+  {
+    const phase = state.staged ? 1.15 : state.tick / 26;
+    const gripA = -0.7 + Math.sin(phase) * 0.16;
+    const hx = 772 + Math.cos(gripA) * 46, hy = 234 + Math.sin(gripA) * 46;
+    ctx.strokeStyle = 'rgba(255,240,200,0.8)'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+    [58, 72].forEach((r) => {
+      ctx.beginPath(); ctx.arc(772, 234, r, gripA - 0.85, gripA - 0.25); ctx.stroke();
+    });
+    ctx.strokeStyle = '#c98a12'; ctx.lineWidth = 40;
+    ctx.beginPath(); ctx.moveTo(702, 452);
+    ctx.quadraticCurveTo(716, 320, hx, hy); ctx.stroke();
+    ctx.strokeStyle = '#f0b52a'; ctx.lineWidth = 31;
+    ctx.beginPath(); ctx.moveTo(706, 448);
+    ctx.quadraticCurveTo(719, 318, hx, hy); ctx.stroke();
+    ctx.strokeStyle = '#a86f08'; ctx.lineWidth = 8;
+    ctx.beginPath(); ctx.moveTo(714, 402); ctx.lineTo(742, 392); ctx.stroke(); // cuff
+    ctx.fillStyle = '#f2c49b';
+    ctx.beginPath(); ctx.arc(hx, hy, 19, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#c98a5e'; ctx.lineWidth = 3.5;
+    [-8, 0, 8].forEach((dy) => {
+      ctx.beginPath(); ctx.arc(hx, hy + dy, 13, -0.4 * Math.PI, 0.55 * Math.PI); ctx.stroke();
+    });
+    ctx.fillStyle = 'rgba(235,255,252,0.95)';
+    for (let i = 0; i < 14; i++) {
+      const t = (det(i * 13 + 3) + phase * 0.22) % 1;
+      const a = gripA - 0.4 - t * 1.1;
+      ctx.beginPath();
+      ctx.arc(772 + Math.cos(a) * (52 + t * 30), 234 + Math.sin(a) * (52 + t * 30),
+        2.2 + det(i * 3) * 3, 0, Math.PI * 2); ctx.fill();
+    }
+  }
   detailOverlay(ctx, true);
   // Ingrid's pump plate, back as a big two-line brass strip under
   // the drain cards: it is the source of gauge 3 (the chain's
