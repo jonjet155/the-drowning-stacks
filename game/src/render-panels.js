@@ -280,7 +280,13 @@ export function drawClueDesk(ctx, state) {
   for (let rx = 712; rx <= 1232; rx += 104) for (let ry = 128; ry <= 532; ry += 101) {
     ctx.beginPath(); ctx.arc(rx, ry, 5, 0, Math.PI * 2); ctx.fill();
   }
-  text(ctx, 'DRAIN VALVE — PICK 1 OF 3', 972, 132, 25, WOOD_D, 'center', '900', SANS);
+  // v42: header on a solid enamel nameplate screwed over the plate seams
+  // and rivet row, so no pipework crosses the letters.
+  ctx.fillStyle = '#173f3d'; rr(ctx, 772, 112, 400, 40, 8); ctx.fill();
+  ctx.strokeStyle = BRASS; ctx.lineWidth = 3; ctx.stroke();
+  ctx.fillStyle = BRASS;
+  for (const sx of [788, 1156]) { ctx.beginPath(); ctx.arc(sx, 132, 5, 0, Math.PI * 2); ctx.fill(); }
+  text(ctx, 'DRAIN VALVE — PICK 1 OF 3', 972, 133, 24, '#fdf6e3', 'center', '900', SANS);
   VALVE_CHOICES.forEach((choice, i) => {
     const y = 160 + i * 128;
     const chosen = state.valveChoice === choice.id;
