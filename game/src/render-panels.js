@@ -66,35 +66,75 @@ export function inventorySlots() {
 
 function drawItemIcon(ctx, icon, x, y, s) {
   ctx.save(); ctx.translate(x, y);
-  if (icon === 'key') drawKeyIcon(ctx, -6, 0, s, BRASS_D);
-  else if (icon === 'wheel') drawValveWheel(ctx, 0, 0, s * 0.72);
+  // v86: inventory icons as physical objects — contact shadow under
+  // each, metal/paper shading, highlights. Same silhouettes.
+  ctx.fillStyle = 'rgba(60,40,18,0.22)';
+  ctx.beginPath(); ctx.ellipse(2, s * 0.72, s * 0.78, s * 0.16, 0, 0, Math.PI * 2); ctx.fill();
+  if (icon === 'key') {
+    drawKeyIcon(ctx, -5, 2, s, 'rgba(90,62,18,0.55)');
+    drawKeyIcon(ctx, -6, 0, s, BRASS_D);
+    drawKeyIcon(ctx, -6, -1.5, s, 'rgba(255,222,150,0.5)');
+  } else if (icon === 'wheel') drawValveWheel(ctx, 0, 0, s * 0.72);
   else if (icon === 'reel') {
-    ctx.strokeStyle = '#4a5a5e'; ctx.lineWidth = 5;
-    ctx.beginPath(); ctx.arc(0, 0, s * 0.72, 0, Math.PI * 2); ctx.stroke();
-    ctx.fillStyle = '#4a5a5e';
+    const steel = ctx.createRadialGradient(-s * 0.25, -s * 0.25, s * 0.1, 0, 0, s * 0.8);
+    steel.addColorStop(0, '#93a5a9'); steel.addColorStop(0.6, '#5d6f73'); steel.addColorStop(1, '#37464a');
+    ctx.fillStyle = steel;
+    ctx.beginPath(); ctx.arc(0, 0, s * 0.74, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#2c383c'; ctx.lineWidth = 2.4; ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(0, 0, s * 0.68, Math.PI * 1.05, Math.PI * 1.6); ctx.stroke();
     for (let i = 0; i < 4; i++) {
       const a = i * Math.PI / 2 + 0.4;
-      ctx.beginPath(); ctx.arc(Math.cos(a) * s * 0.4, Math.sin(a) * s * 0.4, s * 0.17, 0, Math.PI * 2); ctx.fill();
+      const hx = Math.cos(a) * s * 0.4, hy = Math.sin(a) * s * 0.4;
+      ctx.fillStyle = '#22303a';
+      ctx.beginPath(); ctx.arc(hx, hy, s * 0.17, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.4)'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.arc(hx, hy, s * 0.17, Math.PI * 0.15, Math.PI * 0.75); ctx.stroke();
     }
+    ctx.fillStyle = BRASS;
+    ctx.beginPath(); ctx.arc(0, 0, s * 0.13, 0, Math.PI * 2); ctx.fill();
   } else if (icon === 'chart') {
-    ctx.fillStyle = PAPER; rr(ctx, -s * 0.7, -s * 0.55, s * 1.4, s * 1.1, 4); ctx.fill();
-    ctx.strokeStyle = TEAL; ctx.lineWidth = 4;
+    ctx.fillStyle = 'rgba(60,40,18,0.25)';
+    rr(ctx, -s * 0.66, -s * 0.48, s * 1.4, s * 1.1, 4); ctx.fill();
+    const paperGrad = ctx.createLinearGradient(0, -s * 0.55, 0, s * 0.55);
+    paperGrad.addColorStop(0, '#fff8e6'); paperGrad.addColorStop(1, '#e6d5ac');
+    ctx.fillStyle = paperGrad; rr(ctx, -s * 0.7, -s * 0.55, s * 1.4, s * 1.1, 4); ctx.fill();
+    ctx.strokeStyle = 'rgba(154,114,39,0.6)'; ctx.lineWidth = 1.6; ctx.stroke();
+    ctx.strokeStyle = 'rgba(23,126,120,0.25)'; ctx.lineWidth = 1.2;
+    for (let g = 1; g < 4; g++) {
+      ctx.beginPath(); ctx.moveTo(-s * 0.7, -s * 0.55 + g * s * 0.275); ctx.lineTo(s * 0.7, -s * 0.55 + g * s * 0.275); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-s * 0.7 + g * s * 0.35, -s * 0.55); ctx.lineTo(-s * 0.7 + g * s * 0.35, s * 0.55); ctx.stroke();
+    }
+    ctx.strokeStyle = TEAL; ctx.lineWidth = 4; ctx.lineCap = 'round';
     ctx.beginPath();
     for (let i = 0; i <= 4; i++) {
       const px = -s * 0.55 + i * s * 0.28, py = s * 0.35 - i * s * 0.18;
       i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
     }
     ctx.stroke();
+    ctx.fillStyle = RED;
+    ctx.beginPath(); ctx.arc(s * 0.57, -s * 0.37, 4.4, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.7)';
+    ctx.beginPath(); ctx.arc(s * 0.57 - 1.4, -s * 0.37 - 1.4, 1.5, 0, Math.PI * 2); ctx.fill();
   } else if (icon === 'wrench') {
-    ctx.strokeStyle = '#6d7a7d'; ctx.lineWidth = s * 0.3; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(-s * 0.5, s * 0.55); ctx.lineTo(s * 0.35, -s * 0.3); ctx.stroke();
-    ctx.lineWidth = s * 0.2;
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = '#46545a'; ctx.lineWidth = s * 0.32;
+    ctx.beginPath(); ctx.moveTo(-s * 0.5, s * 0.57); ctx.lineTo(s * 0.35, -s * 0.28); ctx.stroke();
+    ctx.strokeStyle = '#8fa0a5'; ctx.lineWidth = s * 0.2;
+    ctx.beginPath(); ctx.moveTo(-s * 0.52, s * 0.5); ctx.lineTo(s * 0.33, -s * 0.35); ctx.stroke();
+    ctx.strokeStyle = '#46545a'; ctx.lineWidth = s * 0.24;
     ctx.beginPath(); ctx.arc(s * 0.48, -s * 0.42, s * 0.3, 0.6, Math.PI * 1.85); ctx.stroke();
+    ctx.strokeStyle = '#aebfc4'; ctx.lineWidth = s * 0.11;
+    ctx.beginPath(); ctx.arc(s * 0.46, -s * 0.44, s * 0.3, 0.75, Math.PI * 1.7); ctx.stroke();
   } else if (icon === 'ring') {
-    ctx.strokeStyle = '#2e2b28'; ctx.lineWidth = s * 0.34;
+    ctx.strokeStyle = '#1f1d1a'; ctx.lineWidth = s * 0.38;
+    ctx.beginPath(); ctx.arc(0, 1.5, s * 0.55, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = '#3d3833'; ctx.lineWidth = s * 0.32;
     ctx.beginPath(); ctx.arc(0, 0, s * 0.55, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,240,210,0.5)'; ctx.lineWidth = s * 0.1;
+    ctx.beginPath(); ctx.arc(0, 0, s * 0.55, Math.PI * 1.05, Math.PI * 1.55); ctx.stroke();
     ctx.strokeStyle = BRASS; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.arc(0, 0, s * 0.55, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, 0, s * 0.4, 0, Math.PI * 2); ctx.stroke();
   }
   ctx.restore();
 }
