@@ -501,8 +501,11 @@ export function drawProgressMap(ctx, state) {
   // water cm chip, gate-lock badge.
   const spineColors = ['#a63d2e', '#2e6f6a', '#c9973f', '#5d4a7a', '#7a4a2a', '#3f6b4f'];
   const drawRoomScene = (room, x, y, w, h) => {
-    // back wall + floor
-    ctx.fillStyle = '#f3e5c8'; ctx.fillRect(x, y, w, h);
+    // back wall with soft top light + floor
+    const wallGrad = ctx.createLinearGradient(0, y, 0, y + h);
+    wallGrad.addColorStop(0, '#f7ecd2'); wallGrad.addColorStop(1, '#e8d5ac');
+    ctx.fillStyle = wallGrad; ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = 'rgba(90,64,36,0.16)'; ctx.fillRect(x, y, 10, h); ctx.fillRect(x + w - 10, y, 10, h);
     ctx.fillStyle = '#d9c08f'; ctx.fillRect(x, y + h - 26, w, 26);
     ctx.fillStyle = 'rgba(122,74,42,0.35)';
     for (let i = 0; i < 6; i++) ctx.fillRect(x + 20 + i * 62, y + h - 26, 3, 26);
@@ -514,6 +517,12 @@ export function drawProgressMap(ctx, state) {
           const bw = 16 + ((b * 5 + r2 * 3) % 8);
           ctx.fillStyle = spineColors[(b + r2 * 2) % spineColors.length];
           rr(ctx, bx, y + 20 + r2 * 44, bw, 32, 2); ctx.fill();
+          ctx.fillStyle = 'rgba(30,16,8,0.32)'; ctx.fillRect(bx, y + 21 + r2 * 44, 3, 30);
+          ctx.fillStyle = 'rgba(253,246,227,0.85)';
+          ctx.fillRect(bx + 4, y + 30 + r2 * 44, bw - 8, 9);
+          ctx.fillStyle = 'rgba(30,16,8,0.30)';
+          ctx.fillRect(bx + 1, y + 25 + r2 * 44, bw - 2, 2.4);
+          ctx.fillRect(bx + 1, y + 44 + r2 * 44, bw - 2, 2.4);
           bx += bw + 5;
         }
         ctx.fillStyle = WOOD_D; ctx.fillRect(sx + 4, y + 52 + r2 * 44, 142, 6);
@@ -530,6 +539,10 @@ export function drawProgressMap(ctx, state) {
         ctx.beginPath(); ctx.moveTo(dx + 38, y + h - 62); ctx.lineTo(dx + 38, y + h - 92); ctx.stroke();
         ctx.fillStyle = '#f3c96b';
         ctx.beginPath(); ctx.arc(dx + 38, y + h - 98, 11, Math.PI, 0); ctx.fill();
+        const lampGlow = ctx.createRadialGradient(dx + 38, y + h - 92, 4, dx + 38, y + h - 92, 52);
+        lampGlow.addColorStop(0, 'rgba(255,220,140,0.5)');
+        lampGlow.addColorStop(1, 'rgba(255,220,140,0)');
+        ctx.fillStyle = lampGlow; ctx.fillRect(dx - 14, y + h - 144, 104, 104);
       }
     } else if (room.id === 'map-vault') {
       // chart board with the flood chart pinned
@@ -619,7 +632,8 @@ export function drawProgressMap(ctx, state) {
       && !state.flags.has('strongroom-open')) status = 'BYPASSED';
     if (state.staged && room.id === 'sluice-gate') status = 'MARA HERE';
     const cm = Math.round(state.roomWaterCm[room.id] ?? 0);
-    // room shell: thick hue walls, header name band
+    // room shell: soft drop shadow, thick hue walls, header name band
+    ctx.fillStyle = 'rgba(70,48,24,0.28)'; rr(ctx, x + 5, y + 7, w, h, 14); ctx.fill();
     ctx.fillStyle = PAPER; rr(ctx, x, y, w, h, 14); ctx.fill();
     ctx.save();
     rr(ctx, x, y, w, h, 14); ctx.clip();
@@ -644,6 +658,20 @@ export function drawProgressMap(ctx, state) {
         px === 0 ? ctx.moveTo(x + px, py) : ctx.lineTo(x + px, py);
       }
       ctx.stroke();
+      // Shimmer, foam flecks and bubbles in the standing flood
+      ctx.lineCap = 'round';
+      for (let sI = 0; sI < 12; sI++) {
+        const sx2 = x + 18 + det(i * 41 + sI * 7) * (w - 70);
+        const sy2 = wy + 10 + det(sI * 13 + i) * Math.max(8, wh - 24);
+        ctx.strokeStyle = sI % 3 ? 'rgba(225,255,250,0.5)' : 'rgba(255,210,130,0.5)';
+        ctx.lineWidth = 2.6;
+        ctx.beginPath(); ctx.moveTo(sx2, sy2); ctx.lineTo(sx2 + 16 + det(sI) * 22, sy2 + 1); ctx.stroke();
+      }
+      ctx.fillStyle = 'rgba(240,255,252,0.85)';
+      for (let bI = 0; bI < 10; bI++) {
+        const bx2 = x + 16 + det(i * 53 + bI * 11) * (w - 32);
+        ctx.beginPath(); ctx.arc(bx2, wy + 4 + det(bI * 7) * 8, 1.6 + det(bI) * 2, 0, Math.PI * 2); ctx.fill();
+      }
     }
     // Mara wading at the gate
     if (status === 'MARA HERE') {
