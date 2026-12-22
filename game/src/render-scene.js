@@ -823,6 +823,49 @@ function drawCoverMara(ctx) {
     ctx.beginPath(); ctx.moveTo(sx + dx1, y1);
     ctx.quadraticCurveTo(sx + dx1 - 6, (y1 + y2) / 2, wx + dx2, y2); ctx.stroke();
   });
+  // Fine realism: iris + lashes, nose shading, wet hair clumps,
+  // coat stitching, pocket flaps, belt holes.
+  [-23, 23].forEach((dx) => {
+    ctx.fillStyle = '#5a3a1e';
+    ctx.beginPath(); ctx.arc(hx + dx - 2, hy - 4, 6.4, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = INK;
+    ctx.beginPath(); ctx.arc(hx + dx - 2, hy - 4, 3.4, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath(); ctx.arc(hx + dx - 4.4, hy - 6.6, 1.9, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = INK; ctx.lineWidth = 2.6; ctx.lineCap = 'round';
+    [-9, -3, 3, 9].forEach((lx) => {
+      ctx.beginPath();
+      ctx.moveTo(hx + dx + lx, hy - 19);
+      ctx.lineTo(hx + dx + lx * 1.25, hy - 25);
+      ctx.stroke();
+    });
+  });
+  ctx.strokeStyle = 'rgba(190,120,74,0.8)'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(hx - 6, hy + 24);
+  ctx.quadraticCurveTo(hx, hy + 28, hx + 7, hy + 24); ctx.stroke();
+  ctx.strokeStyle = 'rgba(46,26,14,0.85)'; ctx.lineWidth = 4;
+  [[-58, -18, -64, 40], [56, -20, 62, 36], [-40, -56, -48, -6], [38, -58, 44, -8]]
+    .forEach(([dx1, dy1, dx2, dy2]) => {
+      ctx.beginPath(); ctx.moveTo(hx + dx1, hy + dy1);
+      ctx.quadraticCurveTo(hx + dx1 - 4, hy + (dy1 + dy2) / 2, hx + dx2, hy + dy2);
+      ctx.stroke();
+    });
+  ctx.strokeStyle = 'rgba(146,96,10,0.9)'; ctx.lineWidth = 2.4; ctx.setLineDash([6, 5]);
+  ctx.beginPath(); ctx.moveTo(sx - 78, shoulderY + 34);
+  ctx.quadraticCurveTo(wx - 104, 560, wx - 118, 700); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(sx + 78, shoulderY + 34);
+  ctx.quadraticCurveTo(wx + 104, 560, wx + 112, 700); ctx.stroke();
+  ctx.setLineDash([]);
+  [[-88, 486], [62, 486]].forEach(([dx, py]) => {
+    ctx.fillStyle = '#d1940f'; rr(ctx, wx + dx, py, 52, 20, 5); ctx.fill();
+    ctx.strokeStyle = '#a86f08'; ctx.lineWidth = 3; ctx.stroke();
+    ctx.fillStyle = WOOD_D;
+    ctx.beginPath(); ctx.arc(wx + dx + 26, py + 10, 4.5, 0, Math.PI * 2); ctx.fill();
+  });
+  ctx.fillStyle = 'rgba(40,24,8,0.85)';
+  [-72, -52, 52, 72].forEach((dx) => {
+    ctx.beginPath(); ctx.arc(wx + dx, waistY - 8, 3.2, 0, Math.PI * 2); ctx.fill();
+  });
   ctx.fillStyle = 'rgba(235,255,252,0.9)';
   for (let i = 0; i < 26; i++) {
     const dx = -110 + det(i * 7 + 2) * 220, dy = 300 + det(i * 11 + 5) * 230;
