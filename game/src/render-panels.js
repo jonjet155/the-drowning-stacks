@@ -1112,8 +1112,21 @@ export function drawDebrief(ctx, state) {
   ctx.restore();
   // below the scene: the five steps left, the bill right
   ctx.fillStyle = '#e9d9b8'; ctx.fillRect(0, 340, W, SCENE.y + SCENE.h - 340);
-  ctx.fillStyle = PAPER; rr(ctx, 36, 356, 742, 286, 14); ctx.fill();
-  ctx.strokeStyle = BRASS_D; ctx.lineWidth = 4; ctx.stroke();
+  // v93: debrief panels as physical boards — drop shadows, paper and
+  // enamel gradients, fibre specks, brass rivets.
+  ctx.fillStyle = 'rgba(70,48,24,0.30)'; rr(ctx, 42, 363, 742, 286, 14); ctx.fill();
+  const stepsGrad = ctx.createLinearGradient(0, 356, 0, 642);
+  stepsGrad.addColorStop(0, '#fff8e6'); stepsGrad.addColorStop(1, '#ecd9ae');
+  ctx.fillStyle = stepsGrad; rr(ctx, 36, 356, 742, 286, 14); ctx.fill();
+  ctx.save();
+  rr(ctx, 36, 356, 742, 286, 14); ctx.clip();
+  ctx.fillStyle = 'rgba(120,90,40,0.14)';
+  for (let fI = 0; fI < 130; fI++) {
+    ctx.fillRect(48 + det(fI * 7 + 3) * 718, 364 + det(fI * 13 + 5) * 270, 3.4, 1.3);
+  }
+  ctx.restore();
+  ctx.strokeStyle = BRASS_D; ctx.lineWidth = 4;
+  rr(ctx, 36, 356, 742, 286, 14); ctx.stroke();
   const steps = [
     'Shelf marks 4-1-9-2 — in plain sight, confirmed by the clock',
     'Map Vault chart priced the drain before she touched a valve',
@@ -1122,7 +1135,14 @@ export function drawDebrief(ctx, state) {
     '20 of 30 archive locks opened; 10 left drowned or bypassed',
   ];
   steps.forEach((step, i) => {
-    ctx.fillStyle = TEAL; ctx.beginPath(); ctx.arc(76, 392 + i * 42, 16, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(60,40,18,0.30)';
+    ctx.beginPath(); ctx.arc(78, 395 + i * 42, 16, 0, Math.PI * 2); ctx.fill();
+    const medallion = ctx.createRadialGradient(70, 386 + i * 42, 2, 76, 392 + i * 42, 17);
+    medallion.addColorStop(0, '#3aa79e'); medallion.addColorStop(1, '#0f5a55');
+    ctx.fillStyle = medallion;
+    ctx.beginPath(); ctx.arc(76, 392 + i * 42, 16, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.arc(76, 392 + i * 42, 14.4, Math.PI * 1.05, Math.PI * 1.6); ctx.stroke();
     text(ctx, String(i + 1), 76, 393 + i * 42, 18, '#fff', 'center', '900', SANS);
     text(ctx, step, 108, 393 + i * 42, 20, INK, 'left', '700', SANS);
   });
@@ -1133,7 +1153,22 @@ export function drawDebrief(ctx, state) {
   text(ctx, `EVERY CLUE COSTS WATER — ${parts.join(', ')} = +${state.waterPaidCm} cm`,
     407, 614, 19, '#ff9d8a', 'center', '900', SANS);
   // stats panel
-  ctx.fillStyle = '#173f3d'; rr(ctx, 802, 356, 442, 286, 14); ctx.fill();
+  ctx.fillStyle = 'rgba(30,40,36,0.35)'; rr(ctx, 808, 363, 442, 286, 14); ctx.fill();
+  const billGrad = ctx.createLinearGradient(0, 356, 0, 642);
+  billGrad.addColorStop(0, '#1f524e'); billGrad.addColorStop(1, '#102e2c');
+  ctx.fillStyle = billGrad; rr(ctx, 802, 356, 442, 286, 14); ctx.fill();
+  ctx.strokeStyle = 'rgba(232,200,119,0.55)'; ctx.lineWidth = 2.4;
+  rr(ctx, 802, 356, 442, 286, 14); ctx.stroke();
+  [[820, 374], [1226, 374], [820, 624], [1226, 624]].forEach(([rx, ry]) => {
+    const rivet = ctx.createRadialGradient(rx - 1.5, ry - 1.5, 0.5, rx, ry, 6);
+    rivet.addColorStop(0, '#f2d488'); rivet.addColorStop(1, '#7d5a18');
+    ctx.fillStyle = rivet;
+    ctx.beginPath(); ctx.arc(rx, ry, 5, 0, Math.PI * 2); ctx.fill();
+  });
+  ctx.strokeStyle = 'rgba(191,232,226,0.16)'; ctx.lineWidth = 1.6;
+  for (let rI = 0; rI < 4; rI++) {
+    ctx.beginPath(); ctx.moveTo(838, 412 + rI * 40); ctx.lineTo(1208, 412 + rI * 40); ctx.stroke();
+  }
   const rows = [
     ['HINT BILL', `-${formatClock(state.hintBillSeconds)}`],
     ['WATER PAID', `+${state.waterPaidCm} cm`],
