@@ -950,13 +950,19 @@ export function drawDebrief(ctx, state) {
   sky.addColorStop(0, '#bfe3e8'); sky.addColorStop(0.7, '#f3e2b8'); sky.addColorStop(1, '#f7ecd4');
   ctx.fillStyle = sky; ctx.fillRect(0, SCENE.y, W, 252);
   // sun + clouds
-  ctx.fillStyle = '#f3c96b'; ctx.beginPath(); ctx.arc(1130, 150, 42, 0, Math.PI * 2); ctx.fill();
-  ctx.strokeStyle = 'rgba(243,201,107,0.7)'; ctx.lineWidth = 6;
-  for (let i = 0; i < 8; i++) {
-    const a = i * Math.PI / 4;
+  // v99: sun as a glowing disc — radial gradient, tapered rays,
+  // bright core; clouds get a warm rim on their sun side.
+  const sunDisc = ctx.createRadialGradient(1116, 136, 6, 1130, 150, 44);
+  sunDisc.addColorStop(0, '#fff3c4'); sunDisc.addColorStop(0.55, '#f7d67c'); sunDisc.addColorStop(1, '#eda83e');
+  ctx.fillStyle = sunDisc; ctx.beginPath(); ctx.arc(1130, 150, 42, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = 'rgba(237,168,62,0.75)'; ctx.lineCap = 'round';
+  for (let i = 0; i < 12; i++) {
+    const a = i * Math.PI / 6 + 0.26;
+    const len = i % 2 ? 62 : 76;
+    ctx.lineWidth = i % 2 ? 4 : 6;
     ctx.beginPath();
-    ctx.moveTo(1130 + Math.cos(a) * 54, 150 + Math.sin(a) * 54);
-    ctx.lineTo(1130 + Math.cos(a) * 70, 150 + Math.sin(a) * 70);
+    ctx.moveTo(1130 + Math.cos(a) * 52, 150 + Math.sin(a) * 52);
+    ctx.lineTo(1130 + Math.cos(a) * len, 150 + Math.sin(a) * len);
     ctx.stroke();
   }
   const sunGlow = ctx.createRadialGradient(1130, 150, 20, 1130, 150, 190);
@@ -970,6 +976,9 @@ export function drawDebrief(ctx, state) {
     ctx.beginPath(); ctx.ellipse(x, y, 58, 17, 0, 0, Math.PI * 2); ctx.fill();
     ctx.beginPath(); ctx.ellipse(x + 34, y - 10, 38, 14, 0, 0, Math.PI * 2); ctx.fill();
     ctx.beginPath(); ctx.ellipse(x - 36, y - 6, 34, 12, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,214,140,0.85)'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.ellipse(x + 34, y - 10, 38, 14, 0, -0.9, 0.55); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(x, y, 58, 17, 0, -0.55, 0.35); ctx.stroke();
   });
   // far bank hills
   ctx.fillStyle = '#7d8a4a';
