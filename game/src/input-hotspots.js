@@ -34,7 +34,7 @@ export function hotspotAt(state, x, y) {
     const key = KEYPAD_KEYS.find((k) => inside(k, x, y));
     return key ? { ...key, label: `KEY ${key.label}` } : null;
   }
-  for (const slot of inventorySlots()) {
+  for (const slot of inventorySlots(state)) {
     if (inside(slot, x, y) && state.inventory.includes(slot.item.id)) {
       return { id: `item-${slot.item.id}`, label: `USE ${slot.item.label}`, x, y };
     }

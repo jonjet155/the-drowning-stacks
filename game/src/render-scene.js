@@ -1144,15 +1144,18 @@ export function drawCoverScene(ctx, state) {
       ctx.strokeStyle = BRASS_D; ctx.lineWidth = 6; ctx.stroke();
       text(ctx, mark, x, y + 4, 86, RED, 'center', '900');
       ctx.fillStyle = RED;
-      ctx.beginPath(); ctx.arc(x + 40, y - 52, 17, 0, Math.PI * 2); ctx.fill();
-      text(ctx, order, x + 40, y - 51, 13, '#fff7e8', 'center', '900', SANS);
+      ctx.beginPath(); ctx.arc(x + 41, y - 54, 21, 0, Math.PI * 2); ctx.fill();
+      text(ctx, order, x + 41, y - 53, 16, '#fff7e8', 'center', '900', SANS);
     });
   // Name the shelf-mark code so it does not compete with the gate lock.
   // v54: the left tag reads OPENED in green — 4-1-9-2 is spent, the
   // only live code on the cover is 73· on the final gate keypad.
-  [['MAP VAULT ✓ OPENED', 163, '#1d7a4f'], ['SHELF MARKS', W - 155, RED]].forEach(([label, x, fill]) => {
-    ctx.fillStyle = fill; rr(ctx, x - 80, 276, 160, 30, 8); ctx.fill();
-    text(ctx, label, x, 292, 14, '#fff7e8', 'center', '900', SANS);
+  // Thumbnail pass: plates widened to 216x34 with 18px type (the old
+  // 14px text touched both edges of its 160px plate); the left plate
+  // shifts to x=150 so its right edge clears Mara's bun at x=265.
+  [['MAP VAULT ✓ OPENED', 150, '#1d7a4f'], ['SHELF MARKS', W - 155, RED]].forEach(([label, x, fill]) => {
+    ctx.fillStyle = fill; rr(ctx, x - 108, 278, 216, 34, 9); ctx.fill();
+    text(ctx, label, x, 296, 18, '#fff7e8', 'center', '900', SANS);
   });
 
   drawCoverMara(ctx);
@@ -1331,10 +1334,12 @@ export function drawCoverScene(ctx, state) {
   ctx.fill();
   ctx.strokeStyle = 'rgba(240,255,252,0.9)'; ctx.lineWidth = 5;
   ctx.beginPath(); ctx.ellipse(vx, levelAt(vx) + 3, vr + 8, 11, 0, 0.06 * Math.PI, 0.94 * Math.PI); ctx.stroke();
-  // Nameplate, same style as the keypad's
-  ctx.fillStyle = '#173f3d'; rr(ctx, vx - 76, vy + 68, 152, 30, 8); ctx.fill();
+  // Nameplate, same style as the keypad's. Thumbnail pass: 168x38
+  // with 20px type, centred at x=1194 so the wider plate keeps a
+  // margin from the right edge instead of running off it.
+  ctx.fillStyle = '#173f3d'; rr(ctx, 1194 - 84, vy + 65, 168, 38, 9); ctx.fill();
   ctx.strokeStyle = BRASS; ctx.lineWidth = 3; ctx.stroke();
-  text(ctx, 'SLUICE VALVE', vx, vy + 84, 16, '#fdf6e3', 'center', '900', SANS);
+  text(ctx, 'SLUICE VALVE', 1194, vy + 85, 20, '#fdf6e3', 'center', '900', SANS);
 
   // Big brass keypad on the gate frame, first two digits of the 3-digit
   // final gate code 739 entered — one dot left, not two.
@@ -1417,9 +1422,9 @@ export function drawCoverScene(ctx, state) {
   }));
   // Nameplate under the keypad: this is the last gate lock (739), not the
   // 4-1-9-2 shelf code on the plaques.
-  ctx.fillStyle = '#173f3d'; rr(ctx, kx - 88, ky + 98, 176, 32, 8); ctx.fill();
+  ctx.fillStyle = '#173f3d'; rr(ctx, kx - 104, ky + 96, 208, 36, 9); ctx.fill();
   ctx.strokeStyle = BRASS; ctx.lineWidth = 3; ctx.stroke();
-  text(ctx, 'FINAL GATE LOCK', kx, ky + 115, 17, '#fdf6e3', 'center', '900', SANS);
+  text(ctx, 'FINAL GATE LOCK', kx, ky + 115, 21, '#fdf6e3', 'center', '900', SANS);
 
   // Realism pass: warm lamp reflections shimmering on the flood,
   // expanding ripples, fine spray where the current breaks.
@@ -1535,10 +1540,14 @@ export function drawCoverScene(ctx, state) {
     ctx.fillStyle = lamp; ctx.fillRect(lx - 240, 88, 480, 340);
   });
 
-  // The mechanic as one clean price strip
-  ctx.fillStyle = '#173f3d'; ctx.fillRect(0, 634, W, 54);
+  // The mechanic as one clean price strip. Thumbnail pass: the old
+  // single 25px line already spanned the full width, so it could not
+  // grow — with the radio caption gone the strip takes its line and
+  // splits in two: the mechanic's name at 42px, the prices at 26px.
+  ctx.fillStyle = '#173f3d'; ctx.fillRect(0, 634, W, 68);
   ctx.fillStyle = BRASS; ctx.fillRect(0, 634, W, 4);
+  text(ctx, 'EVERY CLUE COSTS WATER', W / 2, 656, 42, '#fdf6e3', 'center', '900', SANS);
   text(ctx,
-    `EVERY CLUE COSTS WATER — HINTS +${WATER_PRICES_CM.hint1}/+${WATER_PRICES_CM.hint2} cm · WRONG CODE +${WATER_PRICES_CM.wrongCode} cm · WATER ${Math.round(state.waterLevelCm)} cm AT HER WAIST`,
-    W / 2, 662, 25, '#fdf6e3', 'center', '900', SANS);
+    `HINTS +${WATER_PRICES_CM.hint1}/+${WATER_PRICES_CM.hint2} cm · WRONG CODE +${WATER_PRICES_CM.wrongCode} cm · WATER ${Math.round(state.waterLevelCm)} cm AT HER WAIST`,
+    W / 2, 688, 26, '#fdf6e3', 'center', '900', SANS);
 }

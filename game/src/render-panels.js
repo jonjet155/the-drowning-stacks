@@ -60,7 +60,13 @@ KEYPAD_KEYS.push({ id: 'digit-clear', label: 'CLEAR', x: 560, y: 558, w: 74, h: 
 KEYPAD_KEYS.push({ id: 'digit-0', label: '0', x: 646, y: 558, w: 74, h: 64 });
 KEYPAD_KEYS.push({ id: 'digit-enter', label: 'OPEN', x: 732, y: 558, w: 74, h: 64 });
 
-export function inventorySlots() {
+export function inventorySlots(state) {
+  // Cover only: with the radio caption gone the slots take its line —
+  // taller, wider, starting further left under a narrower INVENTORY
+  // column. Every other view keeps the original geometry exactly.
+  if (state && state.cover) {
+    return ITEMS.map((item, i) => ({ item, x: 168 + i * 184, y: 714, w: 174, h: 74 }));
+  }
   return ITEMS.map((item, i) => ({ item, x: 196 + i * 178, y: 726, w: 166, h: 62 }));
 }
 
@@ -238,22 +244,32 @@ export function drawSidePanel(ctx, state) {
 }
 
 export function drawInventory(ctx, state) {
-  const invGrad = ctx.createLinearGradient(0, 688, 0, H);
+  // Cover: no message line — the price strip above now ends at 702
+  // and the inventory takes the freed caption space (bigger slots
+  // and 20px labels). Other views keep the original layout exactly.
+  const cover = !!state.cover;
+  const top = cover ? 702 : 688;
+  const invGrad = ctx.createLinearGradient(0, top, 0, H);
   invGrad.addColorStop(0, '#6d4023'); invGrad.addColorStop(1, '#4a2a16');
-  ctx.fillStyle = invGrad; ctx.fillRect(0, 688, W, H - 688);
+  ctx.fillStyle = invGrad; ctx.fillRect(0, top, W, H - top);
   ctx.strokeStyle = 'rgba(46,26,12,0.5)'; ctx.lineWidth = 1.6;
   for (let g = 0; g < 4; g++) {
     ctx.beginPath();
-    ctx.moveTo(0, 706 + g * 26);
-    ctx.quadraticCurveTo(640, 704 + g * 26 + det(g + 80) * 4, W, 706 + g * 26);
+    ctx.moveTo(0, top + 18 + g * 26);
+    ctx.quadraticCurveTo(640, top + 16 + g * 26 + det(g + 80) * 4, W, top + 18 + g * 26);
     ctx.stroke();
   }
-  ctx.fillStyle = BRASS; ctx.fillRect(0, 688, W, 4);
-  // Message line
-  text(ctx, state.message, 28, 708, 20, PAPER, 'left', '700', SANS);
-  text(ctx, 'INVENTORY', 28, 748, 17, '#e8cf9e', 'left', '900', SANS);
-  text(ctx, 'click to use', 28, 774, 15, '#cbb27e', 'left', '400', SANS);
-  for (const slot of inventorySlots()) {
+  ctx.fillStyle = BRASS; ctx.fillRect(0, top, W, 4);
+  // Message line (never on the cover)
+  if (!cover) text(ctx, state.message, 28, 708, 20, PAPER, 'left', '700', SANS);
+  if (cover) {
+    text(ctx, 'INVENTORY', 24, 738, 20, '#e8cf9e', 'left', '900', SANS);
+    text(ctx, 'click to use', 24, 766, 15, '#cbb27e', 'left', '400', SANS);
+  } else {
+    text(ctx, 'INVENTORY', 28, 748, 17, '#e8cf9e', 'left', '900', SANS);
+    text(ctx, 'click to use', 28, 774, 15, '#cbb27e', 'left', '400', SANS);
+  }
+  for (const slot of inventorySlots(state)) {
     const owned = state.inventory.includes(slot.item.id);
     const selected = state.selectedItem === slot.item.id;
     ctx.fillStyle = 'rgba(20,10,4,0.4)';
@@ -268,18 +284,35 @@ export function drawInventory(ctx, state) {
     // v64: name the selection — the red outline alone never said why
     // this item is lit in each shot.
     if (selected) {
-      ctx.fillStyle = RED; rr(ctx, slot.x + slot.w - 74, slot.y - 15, 74, 22, 11); ctx.fill();
-      text(ctx, 'IN HAND', slot.x + slot.w - 37, slot.y - 4, 13, '#fff7e8', 'center', '900', SANS);
+      if (cover) {
+        ctx.fillStyle = RED; rr(ctx, slot.x + slot.w - 84, slot.y - 12, 80, 24, 12); ctx.fill();
+        text(ctx, 'IN HAND', slot.x + slot.w - 44, slot.y + 1, 14, '#fff7e8', 'center', '900', SANS);
+      } else {
+        ctx.fillStyle = RED; rr(ctx, slot.x + slot.w - 74, slot.y - 15, 74, 22, 11); ctx.fill();
+        text(ctx, 'IN HAND', slot.x + slot.w - 37, slot.y - 4, 13, '#fff7e8', 'center', '900', SANS);
+      }
     }
     if (owned) {
-      drawItemIcon(ctx, slot.item.icon, slot.x + 34, slot.y + 31, 24);
+      // The key icon is wider than the others: at size 26 its bow
+      // crosses the slot's left border, so it stays at size 24.
+      if (cover && slot.item.icon === 'key') drawItemIcon(ctx, slot.item.icon, slot.x + 32, slot.y + 37, 24);
+      else if (cover) drawItemIcon(ctx, slot.item.icon, slot.x + 27, slot.y + 37, 26);
+      else drawItemIcon(ctx, slot.item.icon, slot.x + 34, slot.y + 31, 24);
       const words = slot.item.label.split(' ');
-      if (words.length > 1) {
+      if (cover) {
+        // 20px labels; MICROFILM (114px) just fits the 174px slot
+        // from x+54, which is why the icon sits further left.
+        if (words.length > 1) {
+          text(ctx, words[0], slot.x + 54, slot.y + 25, 20, INK, 'left', '900', SANS);
+          text(ctx, words.slice(1).join(' '), slot.x + 54, slot.y + 51, 20, INK, 'left', '900', SANS);
+        } else text(ctx, slot.item.label, slot.x + 54, slot.y + 38, 20, INK, 'left', '900', SANS);
+      } else if (words.length > 1) {
         text(ctx, words[0], slot.x + 66, slot.y + 20, 16, INK, 'left', '900', SANS);
         text(ctx, words.slice(1).join(' '), slot.x + 66, slot.y + 42, 16, INK, 'left', '900', SANS);
       } else text(ctx, slot.item.label, slot.x + 66, slot.y + 32, 16, INK, 'left', '900', SANS);
     } else {
-      text(ctx, '?', slot.x + slot.w / 2, slot.y + 32, 26, 'rgba(253,246,227,0.4)', 'center', '900', SANS);
+      text(ctx, '?', slot.x + slot.w / 2, slot.y + (cover ? 38 : 32), cover ? 30 : 26,
+        'rgba(253,246,227,0.4)', 'center', '900', SANS);
     }
   }
 }

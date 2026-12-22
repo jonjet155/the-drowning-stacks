@@ -57,7 +57,10 @@ export function applyStagedShot(state, shot) {
     // gate lock costs the final 2:00, stopping the clock at 07:42.
     state.timeLeft = 9 * 60 + 42;
     state.selectedItem = 'brass-key';
-    state.message = 'ELIAS (radio): "Mara — sluice gate in nine minutes."';
+    // No radio caption under the cover: it disagreed with the 09:42
+    // clock, and its line now feeds the enlarged price strip and
+    // inventory labels — the thumbnail hierarchy is the caption.
+    state.message = '';
   }
   if (shot === 2) {
     state.view = 'clue'; state.roomIndex = 3;
