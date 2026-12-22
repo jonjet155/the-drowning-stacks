@@ -1133,14 +1133,38 @@ export function drawCoverScene(ctx, state) {
   const surfAt = (x) => levelAt(x) + Math.sin(x / 38) * 6 + Math.sin(x / 17 + 1.3) * 2.5;
   const levelY = levelAt(322);
   const wgrad = ctx.createLinearGradient(0, 508, 0, 688);
-  wgrad.addColorStop(0, 'rgba(47,168,160,0.58)');
-  wgrad.addColorStop(1, 'rgba(13,84,82,0.9)');
+  wgrad.addColorStop(0, 'rgba(64,186,176,0.52)');
+  wgrad.addColorStop(0.45, 'rgba(28,128,124,0.72)');
+  wgrad.addColorStop(1, 'rgba(8,58,60,0.94)');
   ctx.fillStyle = wgrad;
   ctx.beginPath();
   ctx.moveTo(0, 688);
   for (let x = 0; x <= W; x += 10) ctx.lineTo(x, surfAt(x));
   ctx.lineTo(W, 688);
   ctx.closePath(); ctx.fill();
+  // Caustic light dancing in the flood body + drowned shelf silhouettes
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(0, 688);
+  for (let x = 0; x <= W; x += 10) ctx.lineTo(x, surfAt(x));
+  ctx.lineTo(W, 688);
+  ctx.closePath(); ctx.clip();
+  ctx.fillStyle = 'rgba(6,44,46,0.35)';
+  [[36, 596, 150, 92], [1096, 590, 150, 98]].forEach(([sx, sy, sw, sh]) => {
+    ctx.fillRect(sx, sy, sw, sh);
+    for (let r2 = 0; r2 < 3; r2++) ctx.fillRect(sx + 8, sy + 12 + r2 * 28, sw - 16, 7);
+  });
+  ctx.strokeStyle = 'rgba(190,250,240,0.28)'; ctx.lineWidth = 2.6; ctx.lineCap = 'round';
+  for (let i = 0; i < 42; i++) {
+    const cx2 = 30 + det(i * 17 + 4) * 1220;
+    const cy2 = levelAt(cx2) + 26 + det(i * 23 + 8) * 108;
+    if (cy2 > 676) continue;
+    const r = 12 + det(i * 7) * 26;
+    ctx.beginPath();
+    ctx.ellipse(cx2, cy2, r, r * 0.32, -0.08, Math.PI * 1.08, Math.PI * 1.92);
+    ctx.stroke();
+  }
+  ctx.restore();
   // Hard bright slanted waterline, foam line under it
   ctx.strokeStyle = 'rgba(225,255,250,0.98)'; ctx.lineWidth = 6; ctx.lineCap = 'round';
   ctx.beginPath();
