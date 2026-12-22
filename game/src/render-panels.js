@@ -912,7 +912,20 @@ export function drawProgressMap(ctx, state) {
     // Mara wading at the gate — large, dark-outlined, head and yellow
     // coat clear of the icon rows so she reads at thumbnail size.
     if (status === 'MARA HERE') {
-      const mx = x + 60, my = y + h - 118;
+      // v110: Mara bigger and mid-wade — bob phase, arm reaching for
+      // the gate lock, splash droplets at her waist.
+      const phase = state.staged ? 1.15 : state.tick / 26;
+      const mx = x + 64, my = y + h - 116 + Math.sin(phase * 2) * 3;
+      ctx.save();
+      ctx.translate(mx, my + 40); ctx.scale(1.22, 1.22); ctx.translate(-mx, -(my + 40));
+      ctx.strokeStyle = '#c98a12'; ctx.lineWidth = 17; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(mx + 22, my + 34);
+      ctx.quadraticCurveTo(mx + 62, my + 16, mx + 88, my - 6 + Math.sin(phase) * 5); ctx.stroke();
+      ctx.strokeStyle = '#f0b52a'; ctx.lineWidth = 13;
+      ctx.beginPath(); ctx.moveTo(mx + 22, my + 32);
+      ctx.quadraticCurveTo(mx + 60, my + 14, mx + 86, my - 7 + Math.sin(phase) * 5); ctx.stroke();
+      ctx.fillStyle = '#f2c49b';
+      ctx.beginPath(); ctx.arc(mx + 90, my - 7 + Math.sin(phase) * 5, 10, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#e8a91c'; rr(ctx, mx - 29, my + 24, 58, 84, 14); ctx.fill();
       ctx.strokeStyle = 'rgba(74,46,28,0.85)'; ctx.lineWidth = 3; ctx.stroke();
       ctx.fillStyle = '#4a2e1c'; ctx.beginPath(); ctx.arc(mx - 23, my - 28, 13, 0, Math.PI * 2); ctx.fill();
@@ -926,6 +939,15 @@ export function drawProgressMap(ctx, state) {
       ctx.fillStyle = INK;
       ctx.beginPath(); ctx.arc(mx - 9, my + 3, 3.4, 0, Math.PI * 2); ctx.fill();
       ctx.beginPath(); ctx.arc(mx + 9, my + 3, 3.4, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(235,255,252,0.95)';
+      for (let i = 0; i < 12; i++) {
+        const side = i % 2 ? 1 : -1;
+        const t = (det(i * 13 + 3) + phase * 0.22) % 1;
+        ctx.beginPath();
+        ctx.arc(mx + side * (30 + t * 34), my + 62 - Math.sin(t * Math.PI) * 22,
+          1.8 + det(i * 3) * 2.4, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
     }
     ctx.restore();
     ctx.strokeStyle = room.hue; ctx.lineWidth = 6; rr(ctx, x, y, w, h, 14); ctx.stroke();
