@@ -417,9 +417,9 @@ export function drawProgressMap(ctx, state) {
       // reader with lit frame 7
       ctx.fillStyle = WOOD_D; rr(ctx, x + 222, y + h - 66, 118, 14, 4); ctx.fill();
       ctx.fillRect(x + 234, y + h - 52, 10, 26); ctx.fillRect(x + 318, y + h - 52, 10, 26);
-      ctx.fillStyle = '#173f3d'; rr(ctx, x + 216, y + 40, 80, 66, 8); ctx.fill();
-      ctx.fillStyle = '#bfe8e2'; rr(ctx, x + 225, y + 49, 62, 48, 4); ctx.fill();
-      text(ctx, 'FRAME 7', x + 256, y + 73, 15, '#173f3d', 'center', '900', SANS);
+      ctx.fillStyle = '#173f3d'; rr(ctx, x + 204, y + 40, 96, 66, 8); ctx.fill();
+      ctx.fillStyle = '#bfe8e2'; rr(ctx, x + 213, y + 49, 78, 48, 4); ctx.fill();
+      text(ctx, 'FRAME 7', x + 252, y + 73, 16, '#173f3d', 'center', '900', SANS);
     } else if (room.id === 'pump-gallery') {
       // pump body + pipes + red wheel + gauge
       ctx.strokeStyle = '#6d7a7d'; ctx.lineWidth = 16;
@@ -430,7 +430,7 @@ export function drawProgressMap(ctx, state) {
       ctx.strokeStyle = WOOD_D; ctx.lineWidth = 4; ctx.stroke();
       ctx.strokeStyle = RED; ctx.lineWidth = 5; ctx.lineCap = 'round';
       ctx.beginPath(); ctx.moveTo(x + 105, y + 100); ctx.lineTo(x + 118, y + 82); ctx.stroke();
-      text(ctx, '3', x + 105, y + 118, 16, INK, 'center', '900', SANS);
+      text(ctx, '3', x + 86, y + 90, 17, INK, 'center', '900', SANS);
       drawValveWheel(ctx, x + 296, y + 92, 40);
       text(ctx, 'INGRID\'S PUMP', x + 135, y + 30, 15, WOOD_D, 'center', '900', SANS);
     } else if (room.id === 'sluice-gate') {
