@@ -281,9 +281,19 @@ export function drawClueDesk(ctx, state) {
     ctx.strokeStyle = BRASS_D; ctx.lineWidth = 3; ctx.stroke();
     ctx.fillStyle = TEAL; ctx.beginPath(); ctx.arc(tx + 16, ty + 16, 11, 0, Math.PI * 2); ctx.fill();
     text(ctx, String(i + 1), tx + 16, ty + 17, 14, '#fff', 'center', '900', SANS);
-    text(ctx, tile.top, tx + 60, ty + 17, 14, WOOD_D, 'center', '900', SANS);
+    text(ctx, tile.top, tx + 52, ty + 17, 14, WOOD_D, 'center', '900', SANS);
     text(ctx, tile.big, tx + 52, ty + 46, tile.big.length > 3 ? 24 : 36, RED, 'center', '900', SANS);
     text(ctx, tile.sub, tx + 52, ty + 70, 12.5, INK, 'center', '700', SANS);
+    // v66: spent finds carry a green check — shelf code and chart have
+    // already done their work; 7, 3, 9 are still live.
+    if (i < 2) {
+      ctx.fillStyle = '#1e8a5a';
+      ctx.beginPath(); ctx.arc(tx + 92, ty + 12, 11, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 3.5; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(tx + 86, ty + 12); ctx.lineTo(tx + 90, ty + 17); ctx.lineTo(tx + 99, ty + 6);
+      ctx.stroke();
+    }
     if (i < 4) text(ctx, '›', tx + 111, ty + 42, 30, BRASS_D, 'center', '900', SANS);
   });
   // v52: detective red string pinned across the five finds, sagging
