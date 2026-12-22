@@ -739,6 +739,21 @@ export function drawProgressMap(ctx, state) {
     ctx.save();
     rr(ctx, x, y, w, h, 14); ctx.clip();
     ctx.fillStyle = room.hue; ctx.fillRect(x, y, w, 44);
+    // v88: header band as a riveted enamel plate — top light, bottom
+    // shade, brass rivets, gold rule under the name.
+    const headShade = ctx.createLinearGradient(0, y, 0, y + 44);
+    headShade.addColorStop(0, 'rgba(255,246,220,0.30)');
+    headShade.addColorStop(0.45, 'rgba(255,246,220,0)');
+    headShade.addColorStop(1, 'rgba(30,18,8,0.32)');
+    ctx.fillStyle = headShade; ctx.fillRect(x, y, w, 44);
+    ctx.fillStyle = 'rgba(232,200,119,0.85)'; ctx.fillRect(x, y + 42, w, 2.4);
+    [10, w - 10].forEach((rx) => {
+      const rivet = ctx.createRadialGradient(x + rx - 1, y + 9, 0.5, x + rx, y + 11, 5);
+      rivet.addColorStop(0, '#f2d488'); rivet.addColorStop(1, '#7d5a18');
+      ctx.fillStyle = rivet;
+      ctx.beginPath(); ctx.arc(x + rx, y + 11, 4.2, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(x + rx, y + 35, 4.2, 0, Math.PI * 2); ctx.fill();
+    });
     text(ctx, `${i + 1}. ${room.name}`, x + 18, y + 23, 21, PAPER, 'left', '900', SANS);
     if (status === 'MARA HERE') {
       text(ctx, 'MARA HERE', x + w - 18, y + 23, 17, '#ffe9a8', 'right', '900', SANS);
