@@ -1468,6 +1468,30 @@ export function drawCoverScene(ctx, state) {
   reflect(1205, 'rgba(194,59,46,A)', 70, 56);
   reflect(330, 'rgba(232,169,28,A)', 96, 110);
   reflect(640, 'rgba(190,245,235,A)', 118, 150);
+  // v96: Mara's broken reflection in the flood — sliced, wobbling
+  // bands of coat yellow, hair brown and skin under her waist line.
+  for (let band = 0; band < 11; band++) {
+    const by = levelAt(330) + 8 + band * 8.4;
+    if (by > 632) break;
+    const wob = Math.sin(band * 1.9) * 13 + (det(band * 7 + 2) - 0.5) * 10;
+    const halfW = 86 - band * 4.6;
+    const alpha = 0.30 - band * 0.024;
+    ctx.fillStyle = `rgba(240,181,42,${alpha})`;
+    ctx.beginPath();
+    ctx.ellipse(330 + wob, by, halfW, 3.6, 0, 0, Math.PI * 2);
+    ctx.fill();
+    if (band < 5) {
+      ctx.fillStyle = `rgba(74,44,26,${alpha + 0.05})`;
+      ctx.beginPath();
+      ctx.ellipse(292 + wob * 1.2, by + 2, 30 - band * 3, 3, 0, 0, Math.PI * 2);
+      ctx.ellipse(368 + wob * 0.8, by + 2, 26 - band * 3, 3, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = `rgba(242,196,155,${alpha + 0.04})`;
+      ctx.beginPath();
+      ctx.ellipse(330 + wob, by + 3, 24 - band * 2.4, 2.8, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
   // Hanging archive lamps: cords, brass shades, warm light cones
   // washing the shelf tops (clear of plaques, title and clock).
   [[96, 118], [1184, 118]].forEach(([lx, ly]) => {
