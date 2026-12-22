@@ -672,25 +672,9 @@ export function drawProgressMap(ctx, state) {
   const locksTotal = ROOMS.reduce((n, r) => n + r.locks.length, 0);
   text(ctx, `${roomsOpen(state)}/6 ROOMS · ${state.solvedLocks.size}/${locksTotal} LOCKS · ${locksTotal - state.solvedLocks.size} DROWNED/BYPASSED`,
     40, 178, 27, INK, 'left', '900', SANS);
-  const legend = [
-    { kind: 'clue', label: 'CLUE' },
-    { kind: 'lock', label: 'LOCK' },
-    { kind: 'lost', label: 'LOST' },
-  ];
-  legend.forEach((item, li) => {
-    const lx = 884 + li * 122, ly = 178;
-    if (item.kind === 'clue') {
-      ctx.fillStyle = BRASS; rr(ctx, lx, ly - 17, 36, 34, 7); ctx.fill();
-      ctx.strokeStyle = WOOD_D; ctx.lineWidth = 3; ctx.stroke();
-      text(ctx, '✓', lx + 18, ly + 1, 22, '#fff', 'center', '900', SANS);
-    } else {
-      ctx.fillStyle = item.kind === 'lock' ? TEAL : RED;
-      ctx.beginPath(); ctx.arc(lx + 18, ly, 18, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = WOOD_D; ctx.lineWidth = 3; ctx.stroke();
-      text(ctx, item.kind === 'lock' ? '✓' : '✕', lx + 18, ly + 1, 22, '#fff', 'center', '900', SANS);
-    }
-    text(ctx, item.label, lx + 44, ly + 1, 23, INK, 'left', '900', SANS);
-  });
+  // v107: no icon legend — per-room progress is big count chips now,
+  // so the header right carries the clue total at the same scale.
+  text(ctx, `${state.foundClues.size}/24 CLUES FOUND`, 1240, 178, 27, INK, 'right', '900', SANS);
   const statusColor = { DRY: TEAL, FLOODING: RED, FLOODED: RED, LOCKED: '#8a6d3b', BYPASSED: '#8a6d3b', OPEN: TEAL, 'MARA HERE': TEAL };
   // v34: the progress view is a cutaway map, not a card grid — each room
   // is drawn as a little room (shelves, chart board, reels, pump, gate,
@@ -920,29 +904,22 @@ export function drawProgressMap(ctx, state) {
     ctx.fillStyle = 'rgba(253,246,227,0.96)'; rr(ctx, x + w - 164, y + h - 52, 150, 42, 21); ctx.fill();
     ctx.strokeStyle = cm >= 60 ? RED : TEAL; ctx.lineWidth = 3.5; ctx.stroke();
     text(ctx, `WATER ${cm} cm`, x + w - 89, y + h - 30, 20, cm >= 60 ? RED : TEAL, 'center', '900', SANS);
-    // Lock circles bottom-left, clue squares above them — both rows
-    // big, solid-filled and dark-outlined: teal ✓ solved, red ✕
-    // drowned/bypassed, brass ✓ clue found, paper ? clue missed.
+    // v107: progress as two big count chips bottom-left instead of
+    // nine small icons — CLUES n/4 over LOCKS n/5, readable shrunk.
+    // Counts derive from the same solved/found sets, so totals stay
+    // honest (20/30 locks, 18/24 clues across the six rooms).
     const gateCard = state.staged && room.id === 'sluice-gate';
-    room.locks.forEach((lock, j) => {
-      const solved = state.solvedLocks.has(lock.id);
-      const abandoned = state.staged && !solved;
-      const dotX = x + 28 + j * 42, dotY = y + h - 31;
-      ctx.fillStyle = solved ? TEAL : abandoned ? RED : '#e3d3ac';
-      ctx.beginPath(); ctx.arc(dotX, dotY, 18, 0, Math.PI * 2); ctx.fill();
+    const cluesFound = room.clues.filter((c) => state.foundClues.has(c.id)).length;
+    const locksSolved = room.locks.filter((l) => state.solvedLocks.has(l.id)).length;
+    const chip = (cy, label, n, total, fill) => {
+      ctx.fillStyle = fill; rr(ctx, x + 10, cy, 196, 42, 12); ctx.fill();
       ctx.strokeStyle = WOOD_D; ctx.lineWidth = 3; ctx.stroke();
-      if (solved) text(ctx, '✓', dotX, dotY + 1, 22, '#fff', 'center', '900', SANS);
-      else if (abandoned) text(ctx, '✕', dotX, dotY + 1, 21, '#fff', 'center', '900', SANS);
-      else drawPadlock(ctx, dotX, dotY + 2, 22);
-    });
-    room.clues.forEach((clue, j) => {
-      const found = state.foundClues.has(clue.id);
-      const qx = x + 10 + j * 42, qy = y + h - 96;
-      ctx.fillStyle = found ? BRASS : 'rgba(253,246,227,0.95)';
-      rr(ctx, qx, qy, 36, 34, 7); ctx.fill();
-      ctx.strokeStyle = WOOD_D; ctx.lineWidth = 3; ctx.stroke();
-      text(ctx, found ? '✓' : '?', qx + 18, qy + 18, 22, found ? '#fff' : RED, 'center', '900', SANS);
-    });
+      text(ctx, `${label} ${n}/${total}`, x + 108, cy + 22, 24, '#ffffff', 'center', '900', SANS);
+    };
+    chip(y + h - 100, 'CLUES', cluesFound, room.clues.length,
+      cluesFound === room.clues.length ? '#a97b1e' : '#8a6d3b');
+    chip(y + h - 52, 'LOCKS', locksSolved, room.locks.length,
+      locksSolved === room.locks.length ? TEAL : '#7a4a2a');
     if (gateCard) {
       ctx.fillStyle = '#173f3d'; rr(ctx, x + w - 210, y + 58, 196, 64, 12); ctx.fill();
       ctx.strokeStyle = BRASS; ctx.lineWidth = 3.5; ctx.stroke();
