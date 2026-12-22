@@ -571,82 +571,166 @@ function drawCoverPadlock(ctx, x, y, s, open) {
 }
 
 function drawCoverMara(ctx) {
-  // Mara big in the foreground, facing the player, waist at the waterline.
-  const x = 305, feetY = 706, waistY = 541, shoulderY = 438;
-  // Raincoat body
+  // Mara big in the foreground, leaning into the incoming current toward
+  // the gate, head turned to the player with a tense face, brass key held
+  // high in her raised right hand, flood chart clutched in her left.
+  // Her belt stays at y=541, where the slanted waterline crosses her waist.
+  const waistY = 541, shoulderY = 428, feetY = 722;
+  const wx = 322, sx = 340;             // waist centre, shoulder centre (lean)
+  // Back hair, wet strands swept back by the current
+  ctx.fillStyle = '#4a2e1c';
+  ctx.beginPath();
+  ctx.moveTo(352, 292);
+  ctx.quadraticCurveTo(282, 292, 274, 360);
+  ctx.quadraticCurveTo(252, 420, 238, 470);
+  ctx.quadraticCurveTo(272, 452, 282, 428);
+  ctx.quadraticCurveTo(278, 486, 300, 512);
+  ctx.quadraticCurveTo(318, 462, 330, 430);
+  ctx.lineTo(398, 430);
+  ctx.quadraticCurveTo(420, 372, 404, 322);
+  ctx.quadraticCurveTo(390, 292, 352, 292);
+  ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.arc(290, 298, 25, 0, Math.PI * 2); ctx.fill();   // bun
+  ctx.strokeStyle = 'rgba(253,246,227,0.35)'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.arc(290, 298, 16, Math.PI * 1.05, Math.PI * 1.55); ctx.stroke();
+  // Raincoat body, skirt flaring and trailing left in the current
   ctx.fillStyle = '#e8a91c';
   ctx.beginPath();
-  ctx.moveTo(x - 104, feetY); ctx.lineTo(x - 66, shoulderY);
-  ctx.lineTo(x + 66, shoulderY); ctx.lineTo(x + 104, feetY);
+  ctx.moveTo(wx - 134, feetY);
+  ctx.quadraticCurveTo(wx - 118, 610, sx - 84, shoulderY);
+  ctx.lineTo(sx + 84, shoulderY);
+  ctx.quadraticCurveTo(wx + 116, 600, wx + 128, feetY);
   ctx.closePath(); ctx.fill();
   ctx.fillStyle = '#d1940f';
   ctx.beginPath();
-  ctx.moveTo(x + 66, shoulderY); ctx.lineTo(x + 104, feetY);
-  ctx.lineTo(x + 44, feetY); ctx.lineTo(x + 28, shoulderY);
+  ctx.moveTo(sx + 84, shoulderY);
+  ctx.quadraticCurveTo(wx + 116, 600, wx + 128, feetY);
+  ctx.lineTo(wx + 52, feetY);
+  ctx.quadraticCurveTo(wx + 44, 580, sx + 34, shoulderY);
   ctx.closePath(); ctx.fill();
+  // Wet band below the waist, fold lines swept by the flow
+  ctx.fillStyle = 'rgba(146,96,10,0.55)';
+  ctx.beginPath();
+  ctx.moveTo(wx - 108, waistY + 34);
+  ctx.quadraticCurveTo(wx, waistY + 58, wx + 106, waistY + 22);
+  ctx.lineTo(wx + 128, feetY); ctx.lineTo(wx - 134, feetY);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(168,111,8,0.8)'; ctx.lineWidth = 5;
+  [[-64, 560, -92, 690], [-18, 566, -34, 700], [58, 556, 76, 692]].forEach(([dx1, y1, dx2, y2]) => {
+    ctx.beginPath(); ctx.moveTo(wx + dx1, y1);
+    ctx.quadraticCurveTo(wx + dx1 - 14, (y1 + y2) / 2, wx + dx2, y2); ctx.stroke();
+  });
+  // Collar, one flap flying, placket and buttons
   ctx.fillStyle = '#c98a12';
   ctx.beginPath();
-  ctx.moveTo(x - 38, shoulderY - 6); ctx.lineTo(x + 38, shoulderY - 6);
-  ctx.lineTo(x, shoulderY + 54); ctx.closePath(); ctx.fill();
+  ctx.moveTo(sx - 46, shoulderY - 8); ctx.lineTo(sx + 46, shoulderY - 8);
+  ctx.lineTo(sx + 4, shoulderY + 66); ctx.closePath(); ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(sx - 46, shoulderY - 8); ctx.lineTo(sx - 82, shoulderY + 16);
+  ctx.lineTo(sx - 38, shoulderY + 44); ctx.closePath(); ctx.fill();
   ctx.strokeStyle = '#a86f08'; ctx.lineWidth = 5;
-  ctx.beginPath(); ctx.moveTo(x, shoulderY + 54); ctx.lineTo(x, feetY - 10); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(sx + 4, shoulderY + 66); ctx.lineTo(wx + 2, feetY - 12); ctx.stroke();
   ctx.fillStyle = WOOD_D;
-  [74, 104].forEach((dy) => {
-    ctx.beginPath(); ctx.arc(x + 18, shoulderY + dy, 6, 0, Math.PI * 2); ctx.fill();
+  [88, 118].forEach((dy) => {
+    ctx.beginPath(); ctx.arc(sx + 24, shoulderY + dy, 7, 0, Math.PI * 2); ctx.fill();
   });
-  // Belt exactly at the 92 cm waterline
-  ctx.fillStyle = '#8a5a12'; ctx.fillRect(x - 82, waistY - 12, 164, 22);
-  ctx.fillStyle = BRASS; rr(ctx, x - 18, waistY - 10, 36, 18, 4); ctx.fill();
-  // Left arm forward, flood chart held clear of the water
-  ctx.strokeStyle = '#e8a91c'; ctx.lineWidth = 34; ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.moveTo(x - 58, shoulderY + 24); ctx.lineTo(x - 104, waistY - 36); ctx.stroke();
-  ctx.fillStyle = '#f2c49b';
-  ctx.beginPath(); ctx.arc(x - 106, waistY - 38, 16, 0, Math.PI * 2); ctx.fill();
+  // Belt exactly where the waterline crosses her waist
+  ctx.fillStyle = '#8a5a12'; ctx.fillRect(wx - 100, waistY - 20, 200, 24);
+  ctx.fillStyle = BRASS; rr(ctx, wx - 20, waistY - 18, 40, 20, 4); ctx.fill();
+  ctx.strokeStyle = BRASS_D; ctx.lineWidth = 3; ctx.stroke();
+  // Left arm forward, flood chart clutched clear of the water, tilted
+  ctx.strokeStyle = '#e8a91c'; ctx.lineWidth = 40; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(sx - 70, shoulderY + 28);
+  ctx.quadraticCurveTo(238, 478, 222, 504); ctx.stroke();
   ctx.save();
-  ctx.translate(x - 122, waistY - 42); ctx.rotate(-0.12);
-  ctx.fillStyle = PAPER; rr(ctx, -56, -42, 112, 84, 5); ctx.fill();
+  ctx.translate(188, 506); ctx.rotate(-0.16);
+  ctx.fillStyle = PAPER; rr(ctx, -60, -45, 120, 90, 5); ctx.fill();
   ctx.strokeStyle = BRASS_D; ctx.lineWidth = 4; ctx.stroke();
   ctx.strokeStyle = TEAL; ctx.lineWidth = 5;
   ctx.beginPath();
   for (let i = 0; i <= 4; i++) {
-    const px = -42 + i * 21, py = 24 - i * 11;
+    const px = -45 + i * 22, py = 26 - i * 12;
     i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
   }
   ctx.stroke();
-  ctx.fillStyle = RED; ctx.beginPath(); ctx.arc(42, -20, 7, 0, Math.PI * 2); ctx.fill();
-  text(ctx, 'CHART', 0, -24, 18, WOOD_D, 'center', '900', 'Helvetica, Arial, sans-serif');
+  ctx.fillStyle = RED; ctx.beginPath(); ctx.arc(45, -22, 7, 0, Math.PI * 2); ctx.fill();
+  text(ctx, 'CHART', 0, -26, 19, WOOD_D, 'center', '900', 'Helvetica, Arial, sans-serif');
   ctx.restore();
-  // Right arm raised, brass key up toward the gate locks
-  ctx.strokeStyle = '#e8a91c'; ctx.lineWidth = 34;
-  ctx.beginPath(); ctx.moveTo(x + 58, shoulderY + 24); ctx.lineTo(x + 124, shoulderY - 44); ctx.stroke();
   ctx.fillStyle = '#f2c49b';
-  ctx.beginPath(); ctx.arc(x + 128, shoulderY - 48, 16, 0, Math.PI * 2); ctx.fill();
-  drawKeyIcon(ctx, x + 130, shoulderY - 86, 48, '#6d430c');
-  // Head facing the player: bun, side hair, determined face
-  const hx = x, hy = shoulderY - 58;
-  ctx.fillStyle = '#4a2e1c';
-  ctx.beginPath(); ctx.arc(hx - 40, hy - 42, 21, 0, Math.PI * 2); ctx.fill();   // bun
-  ctx.fillRect(hx - 54, hy - 30, 20, 96);                                       // left hair
-  ctx.fillRect(hx + 34, hy - 30, 20, 96);                                       // right hair
+  ctx.beginPath(); ctx.arc(232, 500, 17, 0, Math.PI * 2); ctx.fill();
+  // Right arm raised and bent, hand high beside the first padlock
+  ctx.strokeStyle = '#e8a91c'; ctx.lineWidth = 40;
+  ctx.beginPath(); ctx.moveTo(sx + 70, shoulderY + 26);
+  ctx.quadraticCurveTo(452, 402, 440, 330); ctx.stroke();
+  ctx.strokeStyle = '#c98a12'; ctx.lineWidth = 16;
+  ctx.beginPath(); ctx.moveTo(443, 356); ctx.lineTo(440, 334); ctx.stroke();  // cuff
+  // Brass key held high: bow ring in her fist, long shaft up past the
+  // padlock shackle, teeth at the tip against the gate bars
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = '#5d3a08'; ctx.lineWidth = 15;
+  ctx.beginPath(); ctx.arc(438, 312, 20, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(444, 296); ctx.lineTo(468, 212); ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(468, 212); ctx.lineTo(496, 220);
+  ctx.moveTo(462, 238); ctx.lineTo(486, 246);
+  ctx.stroke();
+  ctx.strokeStyle = '#d9a441'; ctx.lineWidth = 8;
+  ctx.beginPath(); ctx.arc(438, 312, 20, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(444, 296); ctx.lineTo(468, 212); ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(468, 212); ctx.lineTo(496, 220);
+  ctx.moveTo(462, 238); ctx.lineTo(486, 246);
+  ctx.stroke();
+  // Fist gripping the key shaft
   ctx.fillStyle = '#f2c49b';
-  ctx.beginPath(); ctx.arc(hx, hy, 48, 0, Math.PI * 2); ctx.fill();             // face
+  ctx.beginPath(); ctx.arc(440, 330, 18, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#c98a5e'; ctx.lineWidth = 3.5;
+  [-8, 0, 8].forEach((dy) => {
+    ctx.beginPath(); ctx.arc(440, 330 + dy, 12, -0.4 * Math.PI, 0.55 * Math.PI); ctx.stroke();
+  });
+  // Head turned to the player: big, tense, wet strands on her forehead
+  const hx = 348, hy = 354;
+  ctx.fillStyle = '#e8b088'; ctx.fillRect(hx - 16, hy + 44, 32, 34);          // neck
+  ctx.fillStyle = '#f2c49b';
+  ctx.beginPath(); ctx.arc(hx - 58, hy + 6, 13, 0, Math.PI * 2); ctx.fill();   // ears
+  ctx.beginPath(); ctx.arc(hx + 58, hy + 6, 13, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(hx, hy, 60, 64, 0, 0, Math.PI * 2); ctx.fill(); // face
   ctx.fillStyle = '#4a2e1c';
-  ctx.beginPath(); ctx.arc(hx, hy - 16, 48, Math.PI * 1.02, Math.PI * 1.98); ctx.fill();
-  ctx.fillRect(hx - 52, hy - 22, 18, 74);
-  ctx.fillRect(hx + 34, hy - 22, 18, 74);
-  ctx.strokeStyle = INK; ctx.lineWidth = 5; ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.moveTo(hx - 30, hy - 12); ctx.lineTo(hx - 10, hy - 6); ctx.stroke();  // brows
-  ctx.beginPath(); ctx.moveTo(hx + 30, hy - 12); ctx.lineTo(hx + 10, hy - 6); ctx.stroke();
-  ctx.fillStyle = INK;
-  ctx.beginPath(); ctx.arc(hx - 19, hy + 4, 5, 0, Math.PI * 2); ctx.fill();
-  ctx.beginPath(); ctx.arc(hx + 19, hy + 4, 5, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(hx - 4, hy - 34, 62, 42, -0.12, Math.PI * 0.98, Math.PI * 2.02); ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(hx - 60, hy - 28); ctx.quadraticCurveTo(hx - 66, hy + 44, hx - 48, hy + 78);
+  ctx.quadraticCurveTo(hx - 36, hy + 30, hx - 40, hy - 20); ctx.closePath(); ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(hx + 58, hy - 30); ctx.quadraticCurveTo(hx + 66, hy + 36, hx + 50, hy + 70);
+  ctx.quadraticCurveTo(hx + 38, hy + 24, hx + 42, hy - 22); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = '#4a2e1c'; ctx.lineWidth = 6;
+  [[-34, -52, -22, -26], [-6, -58, 2, -30], [24, -54, 28, -28]].forEach(([dx1, dy1, dx2, dy2]) => {
+    ctx.beginPath(); ctx.moveTo(hx + dx1, hy + dy1);
+    ctx.quadraticCurveTo(hx + dx1 + 8, hy + (dy1 + dy2) / 2, hx + dx2, hy + dy2); ctx.stroke();
+  });
+  // Raised, pinched brows; wide eyes glancing out at the player
+  ctx.strokeStyle = INK; ctx.lineWidth = 6; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(hx - 38, hy - 22); ctx.quadraticCurveTo(hx - 22, hy - 34, hx - 7, hy - 26); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(hx + 38, hy - 22); ctx.quadraticCurveTo(hx + 22, hy - 34, hx + 7, hy - 26); ctx.stroke();
+  [-23, 23].forEach((dx) => {
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath(); ctx.ellipse(hx + dx, hy - 6, 13, 15, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = INK;
+    ctx.beginPath(); ctx.arc(hx + dx - 2, hy - 4, 6, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath(); ctx.arc(hx + dx - 4, hy - 7, 2.2, 0, Math.PI * 2); ctx.fill();
+  });
   ctx.strokeStyle = '#c98a5e'; ctx.lineWidth = 4;
-  ctx.beginPath(); ctx.moveTo(hx, hy + 8); ctx.lineTo(hx - 4, hy + 20); ctx.stroke();        // nose
-  ctx.strokeStyle = INK; ctx.lineWidth = 4.5;
-  ctx.beginPath(); ctx.arc(hx, hy + 26, 13, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();   // set mouth
-  ctx.fillStyle = 'rgba(220,120,90,0.45)';
-  ctx.beginPath(); ctx.arc(hx - 30, hy + 20, 11, 0, Math.PI * 2); ctx.fill();
-  ctx.beginPath(); ctx.arc(hx + 30, hy + 20, 11, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(hx + 2, hy + 6); ctx.lineTo(hx - 4, hy + 22); ctx.stroke();   // nose
+  // Tense open mouth, teeth showing
+  ctx.fillStyle = '#7a2e22';
+  ctx.beginPath(); ctx.ellipse(hx, hy + 40, 15, 11, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(hx - 12, hy + 30, 24, 7);
+  ctx.strokeStyle = INK; ctx.lineWidth = 3.5;
+  ctx.beginPath(); ctx.ellipse(hx, hy + 40, 15, 11, 0, 0, Math.PI * 2); ctx.stroke();
+  ctx.fillStyle = 'rgba(220,120,90,0.5)';
+  ctx.beginPath(); ctx.arc(hx - 38, hy + 24, 12, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(hx + 38, hy + 24, 12, 0, Math.PI * 2); ctx.fill();
 }
 
 export function drawCoverScene(ctx, state) {
@@ -723,39 +807,85 @@ export function drawCoverScene(ctx, state) {
 
   drawCoverMara(ctx);
 
-  // Floodwater at her waist, across the whole room
-  const levelY = 688 - Math.min(140, state.waterLevelCm) * WATER_PX_PER_CM;
-  const wgrad = ctx.createLinearGradient(0, levelY, 0, 688);
+  // Floodwater surging in from the gate: the surface slants down away
+  // from the sluice (higher at the right), crests and foam caps ride it,
+  // and it breaks in splashes around Mara's waist. The slant still
+  // crosses her belt at the 92 cm line.
+  const levelAt = (x) => 554 - 0.036 * x;
+  const surfAt = (x) => levelAt(x) + Math.sin(x / 38) * 6 + Math.sin(x / 17 + 1.3) * 2.5;
+  const levelY = levelAt(322);
+  const wgrad = ctx.createLinearGradient(0, 508, 0, 688);
   wgrad.addColorStop(0, 'rgba(47,168,160,0.58)');
   wgrad.addColorStop(1, 'rgba(13,84,82,0.9)');
   ctx.fillStyle = wgrad;
   ctx.beginPath();
   ctx.moveTo(0, 688);
-  for (let x = 0; x <= W; x += 16) ctx.lineTo(x, levelY + Math.sin(x / 46) * 4);
+  for (let x = 0; x <= W; x += 10) ctx.lineTo(x, surfAt(x));
   ctx.lineTo(W, 688);
   ctx.closePath(); ctx.fill();
-  ctx.strokeStyle = 'rgba(225,255,250,0.98)'; ctx.lineWidth = 6;
+  // Hard bright slanted waterline, foam line under it
+  ctx.strokeStyle = 'rgba(225,255,250,0.98)'; ctx.lineWidth = 6; ctx.lineCap = 'round';
   ctx.beginPath();
-  for (let x = 0; x <= W; x += 16) {
-    const y = levelY + Math.sin(x / 46) * 4;
+  for (let x = 0; x <= W; x += 10) x === 0 ? ctx.moveTo(x, surfAt(x)) : ctx.lineTo(x, surfAt(x));
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(160,240,230,0.55)'; ctx.lineWidth = 3;
+  ctx.beginPath();
+  for (let x = 0; x <= W; x += 10) {
+    const y = surfAt(x) + 12;
     x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
   }
   ctx.stroke();
-  ctx.strokeStyle = 'rgba(255,220,150,0.55)'; ctx.lineWidth = 5; ctx.lineCap = 'round';
-  for (let i = 0; i < 30; i++) {
-    const x = 36 + i * 42 + (i % 3) * 9;
-    const y = levelY + 26 + (i % 3) * 24;
-    if (y > 620) continue;
-    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 24, y); ctx.stroke();
+  // Foam caps on the crests, bigger toward the gate
+  ctx.strokeStyle = 'rgba(240,255,252,0.75)'; ctx.lineWidth = 4;
+  for (let x = 60; x < W; x += 118) {
+    const y = surfAt(x) - 4, r = 20 + (x / W) * 22;
+    ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.3, -0.06, Math.PI * 1.08, Math.PI * 1.92); ctx.stroke();
   }
+  // Current streaks racing left and down the slant
+  ctx.lineWidth = 5;
+  for (let i = 0; i < 34; i++) {
+    const x = 70 + i * 37 + (i % 3) * 11;
+    const y = levelAt(x) + 24 + (i % 3) * 26;
+    if (y > 622) continue;
+    ctx.strokeStyle = i % 2 ? 'rgba(225,255,250,0.6)' : 'rgba(255,220,150,0.5)';
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 44, y + 7); ctx.stroke();
+  }
+  // Floating paper, tossed and tilted by the flow
   ctx.fillStyle = 'rgba(253,246,227,0.92)';
-  [[560, 44], [760, 66], [1010, 50]].forEach(([x, dy], i) => {
-    ctx.save(); ctx.translate(x, levelY + dy); ctx.rotate((i - 1) * 0.16);
+  [[560, 48, -0.34], [760, 72, 0.3], [1010, 56, -0.26], [120, 66, 0.38]].forEach(([x, dy, rot]) => {
+    ctx.save(); ctx.translate(x, levelAt(x) + dy); ctx.rotate(rot);
     ctx.fillRect(-28, -8, 56, 16); ctx.restore();
   });
-  // Foam ring where the waterline crosses Mara's waist
-  ctx.strokeStyle = 'rgba(240,255,252,0.95)'; ctx.lineWidth = 5;
-  ctx.beginPath(); ctx.ellipse(305, levelY + 3, 104, 14, 0, 0.08 * Math.PI, 0.92 * Math.PI); ctx.stroke();
+  // Bow wave breaking against Mara's waist, wake trailing left
+  ctx.strokeStyle = 'rgba(240,255,252,0.98)'; ctx.lineWidth = 7;
+  ctx.beginPath(); ctx.ellipse(330, levelY + 6, 138, 20, -0.05, 0.05 * Math.PI, 0.95 * Math.PI); ctx.stroke();
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(448, levelY - 6);
+  ctx.quadraticCurveTo(486, levelY - 34, 512, levelY - 8);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(210, levelY + 2);
+  ctx.quadraticCurveTo(168, levelY - 24, 138, levelY + 4);
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(240,255,252,0.6)'; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.ellipse(318, levelY + 20, 176, 24, -0.04, 0.12 * Math.PI, 0.88 * Math.PI); ctx.stroke();
+  // Splash droplets arcing off her waist and the gate base
+  ctx.fillStyle = 'rgba(225,255,250,0.95)';
+  [[452, -30, 6], [476, -48, 5], [500, -34, 6], [428, -44, 4.5],
+   [196, -26, 5.5], [168, -42, 4.5], [146, -22, 5],
+   [590, -26, 5], [640, -40, 6], [696, -28, 5], [748, -38, 4.5],
+   [1080, -24, 5], [1136, -36, 4.5]].forEach(([x, dy, r]) => {
+    ctx.beginPath(); ctx.arc(x, levelAt(x) + dy, r, 0, Math.PI * 2); ctx.fill();
+  });
+  ctx.strokeStyle = 'rgba(225,255,250,0.85)'; ctx.lineWidth = 4;
+  [[462, -14, 486, -44], [182, -12, 158, -38]]
+    .forEach(([x1, dy1, x2, dy2]) => {
+      ctx.beginPath(); ctx.moveTo(x1, levelAt(x1) + dy1);
+      ctx.quadraticCurveTo((x1 + x2) / 2, levelAt(x1) + dy2 - 10, x2, levelAt(x2) + dy2);
+      ctx.stroke();
+    });
+
 
   // Sluice valve as a room object: a steel pipe runs from the gate frame
   // (behind the keypad) to a big red wheel mounted on the right shelves,
@@ -806,10 +936,10 @@ export function drawCoverScene(ctx, state) {
   ctx.beginPath(); ctx.arc(vx, vy, 6, 0, Math.PI * 2); ctx.fill();
   // Floodwater tint over the submerged lower rim + foam ring
   ctx.fillStyle = 'rgba(23,110,108,0.38)';
-  ctx.beginPath(); ctx.rect(vx - vr - 12, levelY + 2, (vr + 12) * 2, vy + vr + 12 - levelY);
+  ctx.beginPath(); ctx.rect(vx - vr - 12, levelAt(vx) + 2, (vr + 12) * 2, vy + vr + 12 - levelAt(vx));
   ctx.fill();
   ctx.strokeStyle = 'rgba(240,255,252,0.9)'; ctx.lineWidth = 5;
-  ctx.beginPath(); ctx.ellipse(vx, levelY + 3, vr + 8, 11, 0, 0.06 * Math.PI, 0.94 * Math.PI); ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(vx, levelAt(vx) + 3, vr + 8, 11, 0, 0.06 * Math.PI, 0.94 * Math.PI); ctx.stroke();
   // Nameplate, same style as the keypad's
   ctx.fillStyle = '#173f3d'; rr(ctx, vx - 76, vy + 68, 152, 30, 8); ctx.fill();
   ctx.strokeStyle = BRASS; ctx.lineWidth = 3; ctx.stroke();
