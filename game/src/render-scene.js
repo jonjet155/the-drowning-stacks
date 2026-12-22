@@ -279,7 +279,10 @@ function drawMara(ctx, state) {
   // the sluice gate, flood chart in her other hand, head turned to the lock.
   // Waist (belt) sits at y=541, exactly the staged 92 cm waterline.
   const x = 555, feetY = SCENE.y + SCENE.h - 16;
-  const bob = state.staged ? 0 : Math.sin(state.tick / 22) * 3;
+  // v108: breathing bob + arm sway; staged freezes mid-motion.
+  const phase = state.staged ? 1.15 : state.tick / 26;
+  const bob = Math.sin(phase * 2) * 3;
+  const sway = Math.sin(phase) * 7;
   const y = feetY + bob;              // 672 staged
   const waistY = y - 131;             // 541 staged
   const shoulderY = y - 218;          // 454
@@ -333,10 +336,10 @@ function drawMara(ctx, state) {
   ctx.restore();
   // Right arm raised, brass key up toward the gate
   ctx.strokeStyle = '#e8a91c'; ctx.lineWidth = 26;
-  ctx.beginPath(); ctx.moveTo(x + 48, shoulderY + 18); ctx.lineTo(x + 86, shoulderY - 52); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x + 48, shoulderY + 18); ctx.lineTo(x + 86 + sway, shoulderY - 52); ctx.stroke();
   ctx.fillStyle = '#f2c49b';
-  ctx.beginPath(); ctx.arc(x + 88, shoulderY - 56, 13, 0, Math.PI * 2); ctx.fill();
-  drawKeyIcon(ctx, x + 92, shoulderY - 86, 36, BRASS);
+  ctx.beginPath(); ctx.arc(x + 88 + sway, shoulderY - 56, 13, 0, Math.PI * 2); ctx.fill();
+  drawKeyIcon(ctx, x + 92 + sway, shoulderY - 86, 36, BRASS);
   // Head, turned toward the gate: bun, side hair, determined face
   const hx = x + 6, hy = shoulderY - 52;
   ctx.fillStyle = '#4a2e1c';
@@ -659,11 +662,20 @@ function drawCoverPadlock(ctx, x, y, s, open) {
   }
 }
 
-function drawCoverMara(ctx) {
+function drawCoverMara(ctx, state) {
   // Mara big in the foreground, leaning into the incoming current toward
   // the gate, head turned to the player with a tense face, brass key held
   // high in her raised right hand, flood chart clutched in her left.
   // Her belt stays at y=541, where the slanted waterline crosses her waist.
+  // v108 animation: wading cycle — breathing bob, lean sway against the
+  // current, splash droplets kicked up at her waist. Live play runs on
+  // state.tick; the staged screenshot freezes a mid-stride phase so the
+  // motion reads in a still frame.
+  const phase = state && !state.staged ? state.tick / 26 : 1.15;
+  const bob = Math.sin(phase * 2) * 4;
+  const lean = Math.sin(phase) * 0.014;
+  ctx.save();
+  ctx.translate(322, 541); ctx.rotate(lean); ctx.translate(-322, -541 + bob);
   const waistY = 541, shoulderY = 428, feetY = 722;
   const wx = 322, sx = 340;             // waist centre, shoulder centre (lean)
   // Back hair, wet strands swept back by the current
@@ -916,6 +928,26 @@ function drawCoverMara(ctx) {
     if (dy > 512 && dy < 548) continue;              // keep the belt clean
     ctx.beginPath(); ctx.arc(wx + dx, dy, 1.8 + det(i) * 2.2, 0, Math.PI * 2); ctx.fill();
   }
+  // v108: wading splashes — droplets on ballistic arcs off her waist,
+  // positions driven by the same phase so live play cycles and the
+  // staged frame catches them mid-air. Plus two motion arcs trailing
+  // the raised key arm.
+  ctx.fillStyle = 'rgba(235,255,252,0.95)';
+  for (let i = 0; i < 22; i++) {
+    const side = i % 2 ? 1 : -1;
+    const t = (det(i * 13 + 3) + phase * 0.22) % 1;
+    const dx = side * (86 + t * 92);
+    const dy = waistY - 6 - Math.sin(t * Math.PI) * (34 + det(i * 7) * 30);
+    ctx.beginPath(); ctx.arc(wx + dx, dy, 2.4 + det(i * 3) * 3.4, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.strokeStyle = 'rgba(255,240,200,0.75)'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+  [0, 1].forEach((k) => {
+    ctx.beginPath();
+    ctx.arc(430, 360, 74 + k * 26, Math.PI * (1.18 + 0.05 * Math.sin(phase + k)),
+      Math.PI * (1.52 + 0.05 * Math.sin(phase + k)));
+    ctx.stroke();
+  });
+  ctx.restore();
 }
 
 export function drawCoverScene(ctx, state) {
@@ -1158,14 +1190,15 @@ export function drawCoverScene(ctx, state) {
     text(ctx, label, x, 296, 18, '#fff7e8', 'center', '900', SANS);
   });
 
-  drawCoverMara(ctx);
+  drawCoverMara(ctx, state);
 
   // Floodwater surging in from the gate: the surface slants down away
   // from the sluice (higher at the right), crests and foam caps ride it,
   // and it breaks in splashes around Mara's waist. The slant still
   // crosses her belt at the 92 cm line.
   const levelAt = (x) => 554 - 0.036 * x;
-  const surfAt = (x) => levelAt(x) + Math.sin(x / 38) * 6 + Math.sin(x / 17 + 1.3) * 2.5;
+  const wavePhase = state && !state.staged ? state.tick / 14 : 2.2;
+  const surfAt = (x) => levelAt(x) + Math.sin(x / 38 + wavePhase) * 6 + Math.sin(x / 17 + 1.3 + wavePhase * 1.6) * 2.5;
   const levelY = levelAt(322);
   const wgrad = ctx.createLinearGradient(0, 508, 0, 688);
   wgrad.addColorStop(0, 'rgba(64,186,176,0.52)');
@@ -1310,8 +1343,9 @@ export function drawCoverScene(ctx, state) {
   ctx.beginPath(); ctx.arc(vx, vy, vr, 0, Math.PI * 2); ctx.stroke();
   ctx.strokeStyle = 'rgba(255,190,170,0.55)'; ctx.lineWidth = 4;
   ctx.beginPath(); ctx.arc(vx, vy, vr - 3, Math.PI * 1.08, Math.PI * 1.52); ctx.stroke();
-  for (let i = 0; i < 6; i++) {           // spokes
-    const a = (i / 6) * Math.PI * 2 + 0.26;
+  const wheelAngle = state && !state.staged ? state.tick / 40 : 0.55;
+  for (let i = 0; i < 6; i++) {           // spokes, slowly turning
+    const a = (i / 6) * Math.PI * 2 + 0.26 + wheelAngle;
     ctx.strokeStyle = '#7e1f16'; ctx.lineWidth = 14;
     ctx.beginPath();
     ctx.moveTo(vx + Math.cos(a) * 12, vy + Math.sin(a) * 12);
