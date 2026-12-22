@@ -267,8 +267,19 @@ export function drawClueDesk(ctx, state) {
   text(ctx, 'FINAL GATE LOCK:  7 - 3 - 9', 0, 72, 20, '#fdf6e3', 'center', '900', SANS);
   ctx.restore();
   // Right: pipe wall with three valve wheels and priced tags
-  ctx.fillStyle = '#cbb27e'; rr(ctx, 688, 104, 568, 452, 10); ctx.fill();
-  ctx.strokeStyle = WOOD; ctx.lineWidth = 4; ctx.stroke();
+  ctx.fillStyle = '#9db3ac'; rr(ctx, 688, 104, 568, 452, 10); ctx.fill();
+  ctx.strokeStyle = '#46585e'; ctx.lineWidth = 5; ctx.stroke();
+  ctx.strokeStyle = 'rgba(70,88,94,0.45)'; ctx.lineWidth = 3;
+  for (let px = 688 + 142; px < 1256; px += 142) {
+    ctx.beginPath(); ctx.moveTo(px, 108); ctx.lineTo(px, 552); ctx.stroke();
+  }
+  for (let py = 104 + 113; py < 556; py += 113) {
+    ctx.beginPath(); ctx.moveTo(692, py); ctx.lineTo(1252, py); ctx.stroke();
+  }
+  ctx.fillStyle = '#46585e';
+  for (let rx = 712; rx <= 1232; rx += 104) for (let ry = 128; ry <= 532; ry += 101) {
+    ctx.beginPath(); ctx.arc(rx, ry, 5, 0, Math.PI * 2); ctx.fill();
+  }
   text(ctx, 'DRAIN VALVE — PICK 1 OF 3', 972, 132, 25, WOOD_D, 'center', '900', SANS);
   VALVE_CHOICES.forEach((choice, i) => {
     const y = 160 + i * 128;
@@ -276,13 +287,27 @@ export function drawClueDesk(ctx, state) {
     ctx.strokeStyle = '#6d7a7d'; ctx.lineWidth = 14;
     ctx.beginPath(); ctx.moveTo(712, y + 52); ctx.lineTo(1232, y + 52); ctx.stroke();
     drawValveWheel(ctx, 772, y + 52, 42);
-    ctx.fillStyle = chosen ? '#d9efe9' : PAPER;
+    // price tag hanging from the pipe on a string, punched hole + ring
+    ctx.strokeStyle = '#5d3620'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(846, y + 52); ctx.lineTo(848, y + 10); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(1218, y + 52); ctx.lineTo(1216, y + 10); ctx.stroke();
+    ctx.save();
+    ctx.translate(1032, y + 52); ctx.rotate(chosen ? -0.012 : 0.008); ctx.translate(-1032, -(y + 52));
+    ctx.fillStyle = 'rgba(51,36,26,0.3)'; rr(ctx, 838, y + 6, 400, 104, 12); ctx.fill();
+    ctx.fillStyle = chosen ? '#d9efe9' : '#f3dfae';
     rr(ctx, 832, y, 400, 104, 12); ctx.fill();
-    ctx.strokeStyle = chosen ? TEAL : WOOD; ctx.lineWidth = chosen ? 6 : 3; ctx.stroke();
-    text(ctx, choice.name, 852, y + 28, 27, INK, 'left', '900', SANS);
-    text(ctx, choice.price, 1212, y + 28, 32, RED, 'right', '900', SANS);
+    ctx.strokeStyle = chosen ? TEAL : BRASS_D; ctx.lineWidth = chosen ? 6 : 4; ctx.stroke();
+    ctx.fillStyle = '#9db3ac';
+    ctx.beginPath(); ctx.arc(848, y + 12, 7, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(1216, y + 12, 7, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = BRASS_D; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(848, y + 12, 7, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(1216, y + 12, 7, 0, Math.PI * 2); ctx.stroke();
+    text(ctx, choice.name, 866, y + 30, 27, INK, 'left', '900', SANS);
+    text(ctx, choice.price, 1198, y + 30, 32, RED, 'right', '900', SANS);
     text(ctx, choice.waterNote, 1212, y + 60, 18, TEAL, 'right', '900', SANS);
     text(ctx, choice.consequence, 852, y + 84, 18, INK, 'left', '400', SANS);
+    ctx.restore();
     if (chosen) {
       ctx.fillStyle = TEAL; rr(ctx, 1096, y - 13, 122, 26, 13); ctx.fill();
       text(ctx, '✓ CHOSEN', 1157, y, 16, '#ffffff', 'center', '900', SANS);
