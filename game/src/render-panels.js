@@ -100,7 +100,23 @@ function drawItemIcon(ctx, icon, x, y, s) {
 }
 
 export function drawHeader(ctx, state) {
-  ctx.fillStyle = WOOD_D; ctx.fillRect(0, 0, W, 88);
+  const headGrad = ctx.createLinearGradient(0, 0, 0, 88);
+  headGrad.addColorStop(0, '#6d4023'); headGrad.addColorStop(1, WOOD_D);
+  ctx.fillStyle = headGrad; ctx.fillRect(0, 0, W, 88);
+  // Plank seams + wood grain + brass screws
+  ctx.strokeStyle = 'rgba(30,16,8,0.45)'; ctx.lineWidth = 2;
+  [300, 640, 980].forEach((x) => { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 84); ctx.stroke(); });
+  ctx.strokeStyle = 'rgba(46,26,12,0.5)'; ctx.lineWidth = 1.6;
+  for (let g = 0; g < 5; g++) {
+    ctx.beginPath();
+    ctx.moveTo(0, 12 + g * 17);
+    ctx.quadraticCurveTo(640, 10 + g * 17 + det(g + 70) * 4, W, 12 + g * 17);
+    ctx.stroke();
+  }
+  ctx.fillStyle = BRASS;
+  [16, 1264].forEach((x) => [14, 72].forEach((y) => {
+    ctx.beginPath(); ctx.arc(x, y, 4.5, 0, Math.PI * 2); ctx.fill();
+  }));
   ctx.fillStyle = BRASS; ctx.fillRect(0, 84, W, 4);
   text(ctx, 'THE DROWNING STACKS', 28, 36, 46, PAPER, 'left', '900');
   // Same drowning-title waterline as the cover, for cohesion
@@ -117,8 +133,12 @@ export function drawHeader(ctx, state) {
   });
   text(ctx, 'MARA VOSS, ARCHIVIST  •  SIX ROOMS  •  30 ARCHIVE LOCKS  •  THE RIVER IS COMING IN',
     30, 70, 16, '#e8cf9e', 'left', '700', SANS);
-  // Giant flood clock
-  ctx.fillStyle = RED; rr(ctx, 986, 10, 266, 68, 12); ctx.fill();
+  // Giant flood clock, enamel bezel with shadow and glass sheen
+  ctx.fillStyle = 'rgba(20,10,4,0.45)'; rr(ctx, 990, 15, 266, 68, 12); ctx.fill();
+  const clockGrad = ctx.createLinearGradient(0, 10, 0, 78);
+  clockGrad.addColorStop(0, '#d94f3d'); clockGrad.addColorStop(1, '#a02c1e');
+  ctx.fillStyle = clockGrad; rr(ctx, 986, 10, 266, 68, 12); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,220,190,0.5)'; ctx.lineWidth = 2.4; ctx.stroke();
   text(ctx, formatClock(state.timeLeft), 1119, 45, 56, '#fff7e8', 'center', '900', SANS);
   text(ctx, state.ended === 'escaped' || state.view === 'debrief' ? 'CLOCK STOPPED' : 'UNTIL THE STACKS DROWN',
     958, 45, 15, '#e8cf9e', 'right', '900', SANS);
@@ -178,7 +198,16 @@ export function drawSidePanel(ctx, state) {
 }
 
 export function drawInventory(ctx, state) {
-  ctx.fillStyle = WOOD_D; ctx.fillRect(0, 688, W, H - 688);
+  const invGrad = ctx.createLinearGradient(0, 688, 0, H);
+  invGrad.addColorStop(0, '#6d4023'); invGrad.addColorStop(1, '#4a2a16');
+  ctx.fillStyle = invGrad; ctx.fillRect(0, 688, W, H - 688);
+  ctx.strokeStyle = 'rgba(46,26,12,0.5)'; ctx.lineWidth = 1.6;
+  for (let g = 0; g < 4; g++) {
+    ctx.beginPath();
+    ctx.moveTo(0, 706 + g * 26);
+    ctx.quadraticCurveTo(640, 704 + g * 26 + det(g + 80) * 4, W, 706 + g * 26);
+    ctx.stroke();
+  }
   ctx.fillStyle = BRASS; ctx.fillRect(0, 688, W, 4);
   // Message line
   text(ctx, state.message, 28, 708, 20, PAPER, 'left', '700', SANS);
@@ -187,7 +216,13 @@ export function drawInventory(ctx, state) {
   for (const slot of inventorySlots()) {
     const owned = state.inventory.includes(slot.item.id);
     const selected = state.selectedItem === slot.item.id;
-    ctx.fillStyle = selected ? '#f3dfae' : owned ? PAPER : 'rgba(253,246,227,0.16)';
+    ctx.fillStyle = 'rgba(20,10,4,0.4)';
+    rr(ctx, slot.x + 3, slot.y + 4, slot.w, slot.h, 10); ctx.fill();
+    const slotGrad = ctx.createLinearGradient(0, slot.y, 0, slot.y + slot.h);
+    if (selected) { slotGrad.addColorStop(0, '#f9e7ba'); slotGrad.addColorStop(1, '#ecd29a'); }
+    else if (owned) { slotGrad.addColorStop(0, '#fffdf4'); slotGrad.addColorStop(1, '#efe0bc'); }
+    else { slotGrad.addColorStop(0, 'rgba(253,246,227,0.16)'); slotGrad.addColorStop(1, 'rgba(253,246,227,0.16)'); }
+    ctx.fillStyle = slotGrad;
     rr(ctx, slot.x, slot.y, slot.w, slot.h, 10); ctx.fill();
     if (selected) { ctx.strokeStyle = RED; ctx.lineWidth = 4; ctx.stroke(); }
     // v64: name the selection — the red outline alone never said why

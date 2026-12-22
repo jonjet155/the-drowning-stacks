@@ -876,8 +876,23 @@ function drawCoverMara(ctx) {
 
 export function drawCoverScene(ctx, state) {
   const SANS = 'Helvetica, Arial, sans-serif';
-  // Header: title + flood clock only
-  ctx.fillStyle = WOOD_D; ctx.fillRect(0, 0, W, 88);
+  // Header: title + flood clock only, plank wood with grain and screws
+  const headGrad = ctx.createLinearGradient(0, 0, 0, 88);
+  headGrad.addColorStop(0, '#6d4023'); headGrad.addColorStop(1, WOOD_D);
+  ctx.fillStyle = headGrad; ctx.fillRect(0, 0, W, 88);
+  ctx.strokeStyle = 'rgba(30,16,8,0.45)'; ctx.lineWidth = 2;
+  [300, 640, 980].forEach((x) => { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 84); ctx.stroke(); });
+  ctx.strokeStyle = 'rgba(46,26,12,0.5)'; ctx.lineWidth = 1.6;
+  for (let g = 0; g < 5; g++) {
+    ctx.beginPath();
+    ctx.moveTo(0, 12 + g * 17);
+    ctx.quadraticCurveTo(640, 10 + g * 17 + det(g + 70) * 4, W, 12 + g * 17);
+    ctx.stroke();
+  }
+  ctx.fillStyle = BRASS;
+  [16, 1264].forEach((x) => [14, 72].forEach((y) => {
+    ctx.beginPath(); ctx.arc(x, y, 4.5, 0, Math.PI * 2); ctx.fill();
+  }));
   ctx.fillStyle = BRASS; ctx.fillRect(0, 84, W, 4);
   text(ctx, 'THE DROWNING STACKS', 28, 36, 52, PAPER, 'left', '900');
   // The title itself is drowning: a teal waterline eats the letter
@@ -897,7 +912,11 @@ export function drawCoverScene(ctx, state) {
   const mm = String(Math.floor(state.timeLeft / 60)).padStart(2, '0');
   const ss = String(Math.floor(state.timeLeft % 60)).padStart(2, '0');
   text(ctx, 'UNTIL THE STACKS DROWN', 958, 45, 15, '#e8cf9e', 'right', '900', SANS);
-  ctx.fillStyle = RED; rr(ctx, 986, 8, 266, 72, 12); ctx.fill();
+  ctx.fillStyle = 'rgba(20,10,4,0.45)'; rr(ctx, 990, 13, 266, 72, 12); ctx.fill();
+  const clockGrad = ctx.createLinearGradient(0, 8, 0, 80);
+  clockGrad.addColorStop(0, '#d94f3d'); clockGrad.addColorStop(1, '#a02c1e');
+  ctx.fillStyle = clockGrad; rr(ctx, 986, 8, 266, 72, 12); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,220,190,0.5)'; ctx.lineWidth = 2.4; ctx.stroke();
   text(ctx, `${mm}:${ss}`, 1119, 46, 60, '#fff7e8', 'center', '900', SANS);
 
   // One room, full frame
