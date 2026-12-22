@@ -502,9 +502,13 @@ export function drawProgressMap(ctx, state) {
     // Mara wading at the gate
     if (status === 'MARA HERE') {
       const mx = x + 56, my = y + h - 96;
-      ctx.fillStyle = '#f2c14e'; rr(ctx, mx - 20, my + 18, 40, 62, 10); ctx.fill();
-      ctx.fillStyle = '#f6c9a0'; ctx.beginPath(); ctx.arc(mx, my, 19, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#4a2f22'; ctx.beginPath(); ctx.arc(mx, my - 7, 19, Math.PI, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#e8a91c'; rr(ctx, mx - 20, my + 18, 40, 62, 10); ctx.fill();
+      ctx.fillStyle = '#4a2e1c'; ctx.beginPath(); ctx.arc(mx - 16, my - 20, 9, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#f2c49b'; ctx.beginPath(); ctx.arc(mx, my, 19, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(226,120,90,0.55)';
+      ctx.beginPath(); ctx.arc(mx - 11, my + 7, 5, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(mx + 11, my + 7, 5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#4a2e1c'; ctx.beginPath(); ctx.arc(mx, my - 7, 19, Math.PI, Math.PI * 2); ctx.fill();
       ctx.fillRect(mx - 21, my - 7, 8, 36); ctx.fillRect(mx + 13, my - 7, 8, 36);
       ctx.fillStyle = INK;
       ctx.beginPath(); ctx.arc(mx - 6, my + 2, 2.4, 0, Math.PI * 2); ctx.fill();
@@ -641,12 +645,18 @@ export function drawDebrief(ctx, state) {
   ctx.fillStyle = '#9a8a72';
   for (let st = 0; st < 4; st++) ctx.fillRect(452 - st * 26, 340 - 14 - st * 2, 136 + st * 52, 14);
   const mx = 520, my = 232;
-  ctx.fillStyle = '#f2c14e'; rr(ctx, mx - 26, my + 24, 52, 66, 14); ctx.fill();
-  ctx.strokeStyle = '#f2c14e'; ctx.lineWidth = 17; ctx.lineCap = 'round';
+  ctx.fillStyle = '#e8a91c'; rr(ctx, mx - 26, my + 24, 52, 66, 14); ctx.fill();
+  ctx.strokeStyle = '#e8a91c'; ctx.lineWidth = 17; ctx.lineCap = 'round';
   ctx.beginPath(); ctx.moveTo(mx + 22, my + 40); ctx.lineTo(mx + 58, my + 6); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(mx - 22, my + 40); ctx.lineTo(mx - 48, my + 70); ctx.stroke();
-  ctx.fillStyle = '#f6c9a0'; ctx.beginPath(); ctx.arc(mx, my, 27, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#4a2f22'; ctx.beginPath(); ctx.arc(mx, my - 10, 27, Math.PI, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#4a2e1c'; ctx.beginPath(); ctx.arc(mx - 23, my - 29, 13, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = 'rgba(253,246,227,0.35)'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.arc(mx - 23, my - 29, 8, Math.PI * 1.05, Math.PI * 1.55); ctx.stroke();
+  ctx.fillStyle = '#f2c49b'; ctx.beginPath(); ctx.arc(mx, my, 27, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = 'rgba(226,120,90,0.55)';
+  ctx.beginPath(); ctx.arc(mx - 16, my + 10, 7, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(mx + 16, my + 10, 7, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#4a2e1c'; ctx.beginPath(); ctx.arc(mx, my - 10, 27, Math.PI, Math.PI * 2); ctx.fill();
   ctx.fillRect(mx - 30, my - 10, 11, 52); ctx.fillRect(mx + 19, my - 10, 11, 52);
   ctx.fillStyle = INK;
   ctx.beginPath(); ctx.arc(mx - 9, my + 3, 3.4, 0, Math.PI * 2); ctx.fill();
