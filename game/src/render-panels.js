@@ -74,13 +74,18 @@ export function drawHeader(ctx, state) {
   ctx.fillStyle = WOOD_D; ctx.fillRect(0, 0, W, 88);
   ctx.fillStyle = BRASS; ctx.fillRect(0, 84, W, 4);
   text(ctx, 'THE DROWNING STACKS', 28, 36, 46, PAPER, 'left', '900');
-  text(ctx, 'MARA VOSS, ARCHIVIST  •  SIX ROOMS  •  30 LOCKS  •  THE RIVER IS COMING IN',
+  text(ctx, 'MARA VOSS, ARCHIVIST  •  SIX ROOMS  •  30 ARCHIVE LOCKS  •  THE RIVER IS COMING IN',
     30, 70, 16, '#e8cf9e', 'left', '700', SANS);
   // Giant flood clock
   ctx.fillStyle = RED; rr(ctx, 986, 10, 266, 68, 12); ctx.fill();
   text(ctx, formatClock(state.timeLeft), 1119, 45, 56, '#fff7e8', 'center', '900', SANS);
   text(ctx, state.ended === 'escaped' || state.view === 'debrief' ? 'CLOCK STOPPED' : 'UNTIL THE STACKS DROWN',
     958, 45, 15, '#e8cf9e', 'right', '900', SANS);
+  // Staged shots 2-3 only: where this moment sits against the drain,
+  // tucked under the clock caption so the header layout never moves.
+  if (state.clockLabel) {
+    text(ctx, state.clockLabel, 958, 68, 14, '#f3c96b', 'right', '900', SANS);
+  }
 }
 
 export function drawSidePanel(ctx, state) {
@@ -173,7 +178,7 @@ export function drawClueDesk(ctx, state) {
     '2  Flood chart  →  prices every choice in water',
     '3  Microfilm FRAME 7  →  first number of the final code',
     '4  Pump gauge reads 3  →  second number',
-    '5  Nine sluice rivets  →  third number.  Final: 7-3-9',
+    '5  Nine sluice rivets  →  third number.  Final gate lock: 7-3-9',
   ];
   chain.forEach((line, i) => text(ctx, line, 68, 396 + i * 34, 21, INK, 'left', '700', SANS));
   ctx.fillStyle = '#173f3d'; rr(ctx, 68, 554, 600, 96, 10); ctx.fill();
@@ -212,16 +217,30 @@ export function drawClueDesk(ctx, state) {
 
 export function drawProgressMap(ctx, state) {
   ctx.fillStyle = '#e9d9b8'; ctx.fillRect(0, SCENE.y, W, SCENE.h);
-  text(ctx, 'THE ARCHIVE — 6 ROOMS, 30 LOCKS, 24 CLUES', 40, 126, 34, WOOD_D, 'left', '900');
-  text(ctx, `EVERY CLUE COSTS WATER  •  ${roomsOpen(state)} of 6 rooms open`
-    + `  •  paid water +${state.waterPaidCm} cm  •  ${PUZZLE_STATE_COUNT} puzzle states`,
+  text(ctx, 'THE ARCHIVE — 6 ROOMS, 30 ARCHIVE LOCKS, 24 CLUES', 40, 126, 34, WOOD_D, 'left', '900');
+  // Staged climax: name the abandoned locks for what they are — drowned or
+  // bypassed (✕ below) — so 20/30 solved never reads as "one lock left".
+  text(ctx, state.staged
+    ? `EVERY CLUE COSTS WATER • ${roomsOpen(state)} of 6 rooms reached`
+      + ` • paid water +${state.waterPaidCm} cm`
+      + ` • ${state.solvedLocks.size}/30 archive locks solved`
+      + ` • ✕ ${30 - state.solvedLocks.size} drowned/bypassed`
+    : `EVERY CLUE COSTS WATER  •  ${roomsOpen(state)} of 6 rooms open`
+      + `  •  paid water +${state.waterPaidCm} cm  •  ${PUZZLE_STATE_COUNT} puzzle states`,
     40, 162, 20, INK, 'left', '700', SANS);
-  const statusColor = { DRY: TEAL, FLOODING: RED, FLOODED: RED, LOCKED: '#8a6d3b', OPEN: TEAL };
+  const statusColor = { DRY: TEAL, FLOODING: RED, FLOODED: RED, LOCKED: '#8a6d3b', BYPASSED: '#8a6d3b', OPEN: TEAL, 'AT GATE': TEAL };
   ROOMS.forEach((room, i) => {
     const x = 40 + (i % 3) * 408, y = 188 + Math.floor(i / 3) * 238, w = 384, h = 216;
     let status = i < roomsOpen(state) ? (room.status === 'LOCKED' ? 'OPEN' : room.status) : 'LOCKED';
     // The fast drain's bill lands here: a flooded vault, folios lost.
     if (room.id === 'map-vault' && state.flags.has('folios-lost')) status = 'FLOODED';
+    // Staged climax: she leaves through the sluice gate, so the dry
+    // strongroom is not "still to do" — it is bypassed, charter and all.
+    if (state.staged && room.id === 'directors-strongroom'
+      && !state.flags.has('strongroom-open')) status = 'BYPASSED';
+    // Staged climax: she is AT the sluice gate, not through it — the
+    // final gate lock 739 below is still pending, so OPEN would lie.
+    if (state.staged && room.id === 'sluice-gate') status = 'AT GATE';
     ctx.fillStyle = PAPER; rr(ctx, x, y, w, h, 14); ctx.fill();
     ctx.strokeStyle = room.hue; ctx.lineWidth = 5; ctx.stroke();
     ctx.fillStyle = room.hue; rr(ctx, x, y, w, 52, 14); ctx.fill();
@@ -229,14 +248,24 @@ export function drawProgressMap(ctx, state) {
     text(ctx, `${i + 1}. ${room.name}`, x + 18, y + 27, 21, PAPER, 'left', '900', SANS);
     ctx.fillStyle = statusColor[status]; rr(ctx, x + w - 128, y + 62, 110, 34, 17); ctx.fill();
     text(ctx, status, x + w - 73, y + 80, 18, '#ffffff', 'center', '900', SANS);
+    // Staged Sluice Gate: the five dots are this room's ARCHIVE locks
+    // (3 solved, 2 bypassed — part of the 20 solved + 10 drowned/bypassed
+    // total); the final gate lock 739 is separate and drawn below as its
+    // own gold padlock badge, so no ✕ dot can be mistaken for it.
+    const gateCard = state.staged && room.id === 'sluice-gate';
     // 5 lock dots, 4 clue dots
-    text(ctx, 'LOCKS', x + 18, y + 80, 16, WOOD_D, 'left', '900', SANS);
+    text(ctx, gateCard ? 'ARCHIVE' : 'LOCKS', x + 18, y + 80, gateCard ? 15 : 16, WOOD_D, 'left', '900', SANS);
     room.locks.forEach((lock, j) => {
       const solved = state.solvedLocks.has(lock.id);
-      ctx.fillStyle = solved ? TEAL : '#e3d3ac';
-      ctx.beginPath(); ctx.arc(x + 96 + j * 34, y + 80, 13, 0, Math.PI * 2); ctx.fill();
-      if (solved) text(ctx, '✓', x + 96 + j * 34, y + 81, 16, '#fff', 'center', '900', SANS);
-      else drawPadlock(ctx, x + 96 + j * 34, y + 82, 17);
+      // Staged climax: unsolved archive locks are abandoned to the flood
+      // (✕ drowned/bypassed), not padlocks still waiting to be opened.
+      const abandoned = state.staged && !solved;
+      const dotX = x + 96 + j * 34 + (gateCard ? 6 : 0);
+      ctx.fillStyle = solved ? TEAL : abandoned ? '#d8e8e2' : '#e3d3ac';
+      ctx.beginPath(); ctx.arc(dotX, y + 80, 13, 0, Math.PI * 2); ctx.fill();
+      if (solved) text(ctx, '✓', dotX, y + 81, 16, '#fff', 'center', '900', SANS);
+      else if (abandoned) text(ctx, '✕', dotX, y + 81, 16, RED, 'center', '900', SANS);
+      else drawPadlock(ctx, dotX, y + 82, 17);
     });
     text(ctx, 'CLUES', x + 18, y + 118, 16, WOOD_D, 'left', '900', SANS);
     room.clues.forEach((clue, j) => {
@@ -249,6 +278,20 @@ export function drawProgressMap(ctx, state) {
       ? 'Fast drain flooded it — folios 1–40 lost to the water.'
       : room.consequence;
     wrapText(ctx, consequence, x + 18, y + 150, w - 36, 23, 19, INK, '400', SANS);
+    if (gateCard) {
+      // Archive tally for this card, beside the short second consequence
+      // line; the gate lock itself is the separate badge by the clues.
+      const archiveSolved = room.locks.filter((lock) => state.solvedLocks.has(lock.id)).length;
+      text(ctx, `archive: ${archiveSolved} solved, ${room.locks.length - archiveSolved} bypassed`,
+        x + w - 18, y + 173, 15, WOOD_D, 'right', '900', SANS);
+      ctx.fillStyle = '#173f3d'; rr(ctx, x + 240, y + 99, 126, 42, 10); ctx.fill();
+      ctx.strokeStyle = BRASS; ctx.lineWidth = 3; ctx.stroke();
+      ctx.fillStyle = PAPER;
+      ctx.beginPath(); ctx.arc(x + 259, y + 120, 15, 0, Math.PI * 2); ctx.fill();
+      drawPadlock(ctx, x + 259, y + 119, 24);
+      text(ctx, 'GATE LOCK', x + 273, y + 112, 15, PAPER, 'left', '900', SANS);
+      text(ctx, '739 PENDING', x + 273, y + 130, 14, '#f3c96b', 'left', '900', SANS);
+    }
     // Live water level for this room, in cm, as a bar against a 120 cm scale
     const cm = Math.round(state.roomWaterCm[room.id] ?? 0);
     text(ctx, `WATER ${cm} cm`, x + 18, y + 196, 17, cm >= 60 ? RED : TEAL, 'left', '900', SANS);
@@ -258,6 +301,18 @@ export function drawProgressMap(ctx, state) {
       rr(ctx, x + 132, y + 187, Math.max(16, (w - 150) * Math.min(120, cm) / 120), 16, 8); ctx.fill();
     }
   });
+  // Staged shot 3 only: label the clock arithmetic between shot 2 (14:42,
+  // before the drain) and this moment (09:42, after it), so the missing
+  // 5:00 is accounted for in pixels, not just in the staged-shots comment:
+  // wrong code -3:00, fast drain -1:00, wading through the flood -1:00.
+  // Sits in the empty strip between the card grid (ends y=642) and the
+  // inventory footer (starts y=688); nothing else moves.
+  if (state.staged) {
+    ctx.fillStyle = '#173f3d'; rr(ctx, 230, 650, 820, 32, 16); ctx.fill();
+    ctx.strokeStyle = BRASS; ctx.lineWidth = 3; ctx.stroke();
+    text(ctx, '14:42 - 3:00 WRONG CODE - 1:00 FAST DRAIN - 1:00 WADING = 09:42',
+      640, 667, 23, '#fdf6e3', 'center', '900', SANS);
+  }
 }
 
 export function drawDebrief(ctx, state) {
@@ -270,8 +325,8 @@ export function drawDebrief(ctx, state) {
     'Shelf marks 4-1-9-2 — in plain sight, confirmed by the clock',
     'Map Vault chart priced the drain before she touched a valve',
     'Microfilm frame 7, pump gauge 3, nine sluice rivets → 739',
-    'Strongroom opened by understanding, never by guessing',
-    'Charter saved. Hatch wheel turned. Daylight.',
+    '739 opened the last gate lock — the strongroom stayed shut',
+    '20 of 30 archive locks opened; 10 left drowned or bypassed',
   ];
   steps.forEach((step, i) => {
     ctx.fillStyle = TEAL; ctx.beginPath(); ctx.arc(92, 250 + i * 48, 17, 0, Math.PI * 2); ctx.fill();
@@ -281,15 +336,26 @@ export function drawDebrief(ctx, state) {
   // The water bill, summed live from the breakdown: hints + wrong codes
   // (+ valve, if she paid here) = total paid cm. Fast drain bills the vault.
   const bill = state.waterPaidBreakdown;
-  ctx.fillStyle = '#173f3d'; rr(ctx, 68, 502, 696, 142, 12); ctx.fill();
-  text(ctx, `WATER YOU PAID FOR: +${state.waterPaidCm} cm HERE`, 92, 534, 27, '#fdf6e3', 'left', '900', SANS);
+  // Staged shot 4 only: lift the water bill 22px so the closing clock
+  // arithmetic fits under it as a strip in the same style as shot 3's,
+  // accounting for the last gap (09:42 progress -> 07:42 clock stopped:
+  // 2:00 opening the final gate lock). Nothing else moves.
+  const lift = state.staged ? 22 : 0;
+  ctx.fillStyle = '#173f3d'; rr(ctx, 68, 502 - lift, 696, 142, 12); ctx.fill();
+  text(ctx, `WATER YOU PAID FOR: +${state.waterPaidCm} cm HERE`, 92, 534 - lift, 27, '#fdf6e3', 'left', '900', SANS);
   const parts = [`hints +${bill.hints} cm`, `wrong code +${bill.wrongCodes} cm`];
   if (bill.valve > 0) parts.push(`valve +${bill.valve} cm`);
-  text(ctx, `EVERY CLUE COSTS WATER — ${parts.join(', ')}`, 92, 572, 20, '#ff9d8a', 'left', '900', SANS);
+  text(ctx, `EVERY CLUE COSTS WATER — ${parts.join(', ')}`, 92, 572 - lift, 20, '#ff9d8a', 'left', '900', SANS);
   text(ctx, state.valveDisplacedCm > 0
     ? `Fast drain sent +${state.valveDisplacedCm} cm into the Map Vault: folios 1–40 lost.`
     : 'No room was flooded to save minutes. Paper survived.',
-  92, 606, 20, '#eafffb', 'left', '400', SANS);
+  92, 606 - lift, 20, '#eafffb', 'left', '400', SANS);
+  if (state.staged) {
+    ctx.fillStyle = '#173f3d'; rr(ctx, 86, 628, 660, 32, 16); ctx.fill();
+    ctx.strokeStyle = BRASS; ctx.lineWidth = 3; ctx.stroke();
+    text(ctx, '09:42 - 2:00 FINAL GATE LOCK = 07:42 CLOCK STOPPED',
+      416, 645, 23, '#fdf6e3', 'center', '900', SANS);
+  }
   // Grade panel
   ctx.fillStyle = '#173f3d'; rr(ctx, 828, 112, 416, 552, 14); ctx.fill();
   text(ctx, 'TIME LEFT', 1036, 168, 22, '#7fe8dc', 'center', '900', SANS);
@@ -300,7 +366,7 @@ export function drawDebrief(ctx, state) {
     ['HINT BILL', `-${formatClock(state.hintBillSeconds)}`],
     ['WATER PAID', `+${state.waterPaidCm} cm`],
     ['WRONG CODES', String(state.wrongCodes)],
-    ['LOCKS SOLVED', `${state.solvedLocks.size} / 30`],
+    ['ARCHIVE LOCKS', `${state.solvedLocks.size} / 30`],
     ['CLUES FOUND', `${state.foundClues.size} / 24`],
   ];
   rows.forEach(([label, value], i) => {

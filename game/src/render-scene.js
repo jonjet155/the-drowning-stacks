@@ -1,7 +1,7 @@
 // Scene rendering: one room in a single frame, drawn with canvas shapes.
 // Warm cream paper, brass, warm wood, teal floodwater, one red valve wheel.
 
-import { ROOMS } from './room-data.js';
+import { ROOMS, WATER_PRICES_CM } from './room-data.js';
 
 export const W = 1280, H = 800;
 export const SCENE = { x: 0, y: 88, w: 1016, h: 600 };
@@ -479,4 +479,357 @@ export function drawRoomScene(ctx, state) {
   drawWaterGauge(ctx, state, levelY);
   drawMantraBanner(ctx, room);
   void CREAM;
+}
+
+// ---------------------------------------------------------------------------
+// Cover (staged shot 1 only): ONE room filling the whole frame. Three giant
+// padlocks on the sluice gate (two open, one locked — the last, 739,
+// being entered on the keypad), the 4-1-9-2 shelf
+// marks huge on the shelf ends, a big brass keypad, Mara waist-deep facing
+// the player, and the water prices as a single strip. No side panel, no
+// gauge, no progress claims — those live on shots 2 and 3.
+// ---------------------------------------------------------------------------
+
+function drawCoverShelf(ctx, side) {
+  const top = 88, bottom = 688;
+  const outerX = side === 'left' ? 0 : W;
+  const innerX = side === 'left' ? 310 : W - 310;
+  ctx.fillStyle = WOOD_D;
+  ctx.beginPath();
+  ctx.moveTo(outerX, top); ctx.lineTo(innerX, top + 62);
+  ctx.lineTo(innerX, bottom - 54); ctx.lineTo(outerX, bottom);
+  ctx.closePath(); ctx.fill();
+  const spineColors = ['#a85b3a', '#7d8a4a', '#4a6d8a', '#b08a3e', '#8a4a5a', '#5a7a6d', '#c2a15a'];
+  for (let row = 0; row < 5; row++) {
+    const t0 = row / 5, t1 = (row + 1) / 5;
+    const yOuter0 = top + 16 + t0 * (bottom - top - 32);
+    const yInner0 = top + 78 + t0 * (bottom - top - 148);
+    const yOuter1 = top + 16 + t1 * (bottom - top - 32);
+    const yInner1 = top + 78 + t1 * (bottom - top - 148);
+    for (let i = 0; i < 8; i++) {
+      const u0 = i / 8, u1 = (i + 1) / 8 - 0.014;
+      const x = (u) => outerX + (innerX - outerX) * u;
+      const yTop = (u) => yOuter0 + (yInner0 - yOuter0) * u;
+      const yBot = (u) => yOuter1 + (yInner1 - yOuter1) * u;
+      ctx.fillStyle = spineColors[(row * 3 + i * 2 + (side === 'left' ? 0 : 1)) % spineColors.length];
+      ctx.beginPath();
+      ctx.moveTo(x(u0), yTop(u0) + 5); ctx.lineTo(x(u1), yTop(u1) + 5);
+      ctx.lineTo(x(u1), yBot(u1) - 10); ctx.lineTo(x(u0), yBot(u0) - 10);
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = 'rgba(253,246,227,0.85)';
+      const lx = x((u0 + u1) / 2), ly = (yTop(u0) + yBot(u0)) / 2;
+      ctx.fillRect(lx - 3, ly - 14, 6, 28);
+    }
+    ctx.fillStyle = WOOD;
+    ctx.beginPath();
+    ctx.moveTo(outerX, yOuter1 - 10); ctx.lineTo(innerX, yInner1 - 10);
+    ctx.lineTo(innerX, yInner1); ctx.lineTo(outerX, yOuter1);
+    ctx.closePath(); ctx.fill();
+  }
+}
+
+function drawCoverPadlock(ctx, x, y, s, open) {
+  // Giant padlock, body centred on (x, y). Open: shackle swung up + green
+  // check badge. Locked: shackle closed, keyhole big and dark.
+  // Shackle in pale steel with a dark outline, so it reads against the bars.
+  const shackle = () => {
+    if (open) {
+      ctx.beginPath();
+      ctx.arc(x - s * 0.3, y - s * 0.52, s * 0.3, Math.PI * 0.95, Math.PI * 2.05);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(x + s * 0.02, y - s * 0.78); ctx.lineTo(x + s * 0.16, y - s * 0.52);
+      ctx.stroke();
+    } else {
+      ctx.beginPath(); ctx.arc(x, y - s * 0.42, s * 0.3, Math.PI, 0); ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(x - s * 0.3, y - s * 0.42); ctx.lineTo(x - s * 0.3, y - s * 0.3);
+      ctx.moveTo(x + s * 0.3, y - s * 0.42); ctx.lineTo(x + s * 0.3, y - s * 0.3);
+      ctx.stroke();
+    }
+  };
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = '#2e2b28'; ctx.lineWidth = s * 0.21; shackle();
+  ctx.strokeStyle = '#d7dde0'; ctx.lineWidth = s * 0.13; shackle();
+  ctx.fillStyle = BRASS; rr(ctx, x - s / 2, y - s * 0.38, s, s * 0.82, 14); ctx.fill();
+  ctx.strokeStyle = BRASS_D; ctx.lineWidth = 5; ctx.stroke();
+  ctx.fillStyle = 'rgba(253,246,227,0.35)';
+  rr(ctx, x - s / 2 + 10, y - s * 0.38 + 10, s - 20, 16, 8); ctx.fill();
+  ctx.fillStyle = INK;
+  ctx.beginPath(); ctx.arc(x, y - s * 0.02, s * 0.13, 0, Math.PI * 2); ctx.fill();
+  ctx.fillRect(x - s * 0.055, y - s * 0.02, s * 0.11, s * 0.3);
+  if (open) {
+    ctx.fillStyle = '#1e8a5a';
+    ctx.beginPath(); ctx.arc(x + s * 0.42, y + s * 0.34, s * 0.21, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = s * 0.07;
+    ctx.beginPath();
+    ctx.moveTo(x + s * 0.32, y + s * 0.34);
+    ctx.lineTo(x + s * 0.4, y + s * 0.43);
+    ctx.lineTo(x + s * 0.54, y + s * 0.24);
+    ctx.stroke();
+  }
+}
+
+function drawCoverMara(ctx) {
+  // Mara big in the foreground, facing the player, waist at the waterline.
+  const x = 305, feetY = 706, waistY = 541, shoulderY = 438;
+  // Raincoat body
+  ctx.fillStyle = '#e8a91c';
+  ctx.beginPath();
+  ctx.moveTo(x - 104, feetY); ctx.lineTo(x - 66, shoulderY);
+  ctx.lineTo(x + 66, shoulderY); ctx.lineTo(x + 104, feetY);
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#d1940f';
+  ctx.beginPath();
+  ctx.moveTo(x + 66, shoulderY); ctx.lineTo(x + 104, feetY);
+  ctx.lineTo(x + 44, feetY); ctx.lineTo(x + 28, shoulderY);
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#c98a12';
+  ctx.beginPath();
+  ctx.moveTo(x - 38, shoulderY - 6); ctx.lineTo(x + 38, shoulderY - 6);
+  ctx.lineTo(x, shoulderY + 54); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = '#a86f08'; ctx.lineWidth = 5;
+  ctx.beginPath(); ctx.moveTo(x, shoulderY + 54); ctx.lineTo(x, feetY - 10); ctx.stroke();
+  ctx.fillStyle = WOOD_D;
+  [74, 104].forEach((dy) => {
+    ctx.beginPath(); ctx.arc(x + 18, shoulderY + dy, 6, 0, Math.PI * 2); ctx.fill();
+  });
+  // Belt exactly at the 92 cm waterline
+  ctx.fillStyle = '#8a5a12'; ctx.fillRect(x - 82, waistY - 12, 164, 22);
+  ctx.fillStyle = BRASS; rr(ctx, x - 18, waistY - 10, 36, 18, 4); ctx.fill();
+  // Left arm forward, flood chart held clear of the water
+  ctx.strokeStyle = '#e8a91c'; ctx.lineWidth = 34; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(x - 58, shoulderY + 24); ctx.lineTo(x - 104, waistY - 36); ctx.stroke();
+  ctx.fillStyle = '#f2c49b';
+  ctx.beginPath(); ctx.arc(x - 106, waistY - 38, 16, 0, Math.PI * 2); ctx.fill();
+  ctx.save();
+  ctx.translate(x - 122, waistY - 42); ctx.rotate(-0.12);
+  ctx.fillStyle = PAPER; rr(ctx, -56, -42, 112, 84, 5); ctx.fill();
+  ctx.strokeStyle = BRASS_D; ctx.lineWidth = 4; ctx.stroke();
+  ctx.strokeStyle = TEAL; ctx.lineWidth = 5;
+  ctx.beginPath();
+  for (let i = 0; i <= 4; i++) {
+    const px = -42 + i * 21, py = 24 - i * 11;
+    i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+  }
+  ctx.stroke();
+  ctx.fillStyle = RED; ctx.beginPath(); ctx.arc(42, -20, 7, 0, Math.PI * 2); ctx.fill();
+  text(ctx, 'CHART', 0, -24, 18, WOOD_D, 'center', '900', 'Helvetica, Arial, sans-serif');
+  ctx.restore();
+  // Right arm raised, brass key up toward the gate locks
+  ctx.strokeStyle = '#e8a91c'; ctx.lineWidth = 34;
+  ctx.beginPath(); ctx.moveTo(x + 58, shoulderY + 24); ctx.lineTo(x + 124, shoulderY - 44); ctx.stroke();
+  ctx.fillStyle = '#f2c49b';
+  ctx.beginPath(); ctx.arc(x + 128, shoulderY - 48, 16, 0, Math.PI * 2); ctx.fill();
+  drawKeyIcon(ctx, x + 130, shoulderY - 86, 48, '#6d430c');
+  // Head facing the player: bun, side hair, determined face
+  const hx = x, hy = shoulderY - 58;
+  ctx.fillStyle = '#4a2e1c';
+  ctx.beginPath(); ctx.arc(hx - 40, hy - 42, 21, 0, Math.PI * 2); ctx.fill();   // bun
+  ctx.fillRect(hx - 54, hy - 30, 20, 96);                                       // left hair
+  ctx.fillRect(hx + 34, hy - 30, 20, 96);                                       // right hair
+  ctx.fillStyle = '#f2c49b';
+  ctx.beginPath(); ctx.arc(hx, hy, 48, 0, Math.PI * 2); ctx.fill();             // face
+  ctx.fillStyle = '#4a2e1c';
+  ctx.beginPath(); ctx.arc(hx, hy - 16, 48, Math.PI * 1.02, Math.PI * 1.98); ctx.fill();
+  ctx.fillRect(hx - 52, hy - 22, 18, 74);
+  ctx.fillRect(hx + 34, hy - 22, 18, 74);
+  ctx.strokeStyle = INK; ctx.lineWidth = 5; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(hx - 30, hy - 12); ctx.lineTo(hx - 10, hy - 6); ctx.stroke();  // brows
+  ctx.beginPath(); ctx.moveTo(hx + 30, hy - 12); ctx.lineTo(hx + 10, hy - 6); ctx.stroke();
+  ctx.fillStyle = INK;
+  ctx.beginPath(); ctx.arc(hx - 19, hy + 4, 5, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(hx + 19, hy + 4, 5, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#c98a5e'; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.moveTo(hx, hy + 8); ctx.lineTo(hx - 4, hy + 20); ctx.stroke();        // nose
+  ctx.strokeStyle = INK; ctx.lineWidth = 4.5;
+  ctx.beginPath(); ctx.arc(hx, hy + 26, 13, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();   // set mouth
+  ctx.fillStyle = 'rgba(220,120,90,0.45)';
+  ctx.beginPath(); ctx.arc(hx - 30, hy + 20, 11, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(hx + 30, hy + 20, 11, 0, Math.PI * 2); ctx.fill();
+}
+
+export function drawCoverScene(ctx, state) {
+  const SANS = 'Helvetica, Arial, sans-serif';
+  // Header: title + flood clock only
+  ctx.fillStyle = WOOD_D; ctx.fillRect(0, 0, W, 88);
+  ctx.fillStyle = BRASS; ctx.fillRect(0, 84, W, 4);
+  text(ctx, 'THE DROWNING STACKS', 28, 36, 52, PAPER, 'left', '900');
+  text(ctx, 'MARA VOSS, ARCHIVIST  •  THE RIVER IS COMING IN', 30, 70, 17, '#e8cf9e', 'left', '700', SANS);
+  const mm = String(Math.floor(state.timeLeft / 60)).padStart(2, '0');
+  const ss = String(Math.floor(state.timeLeft % 60)).padStart(2, '0');
+  text(ctx, 'UNTIL THE STACKS DROWN', 958, 45, 15, '#e8cf9e', 'right', '900', SANS);
+  ctx.fillStyle = RED; rr(ctx, 986, 8, 266, 72, 12); ctx.fill();
+  text(ctx, `${mm}:${ss}`, 1119, 46, 60, '#fff7e8', 'center', '900', SANS);
+
+  // One room, full frame
+  ctx.fillStyle = '#e9d9b8'; ctx.fillRect(0, 88, W, 600);
+  drawCoverShelf(ctx, 'left');
+  drawCoverShelf(ctx, 'right');
+
+  // Sluice gate, centre, river behind the bars
+  const cx = 640, top = 150, gw = 500, gh = 430;
+  ctx.fillStyle = '#b8a888';
+  rr(ctx, cx - gw / 2 - 30, top - 30, gw + 60, gh + 34, 100); ctx.fill();
+  ctx.fillStyle = '#8f8168';
+  rr(ctx, cx - gw / 2 - 12, top - 12, gw + 24, gh + 16, 84); ctx.fill();
+  const grad = ctx.createLinearGradient(0, top, 0, top + gh);
+  grad.addColorStop(0, '#3fb3aa'); grad.addColorStop(1, '#0f5f5c');
+  ctx.fillStyle = grad;
+  rr(ctx, cx - gw / 2, top, gw, gh, 72); ctx.fill();
+  ctx.strokeStyle = 'rgba(253,246,227,0.5)'; ctx.lineWidth = 3;
+  for (let i = 0; i < 8; i++) {
+    const y = top + 64 + i * 50;
+    ctx.beginPath();
+    for (let x = cx - gw / 2 + 28; x <= cx + gw / 2 - 28; x += 18) {
+      const yy = y + Math.sin(x / 34 + i * 2) * 5;
+      x === cx - gw / 2 + 28 ? ctx.moveTo(x, yy) : ctx.lineTo(x, yy);
+    }
+    ctx.stroke();
+  }
+  ctx.fillStyle = '#3d3a36';
+  for (let i = 0; i < 11; i++) {
+    const x = cx - gw / 2 + 30 + i * ((gw - 60) / 10);
+    ctx.fillRect(x - 7, top + 10, 14, gh - 10);
+  }
+  ctx.fillRect(cx - gw / 2, top + 128, gw, 18);
+  ctx.fillRect(cx - gw / 2, top + 300, gw, 18);
+  // Chain sagging across the gate, three giant padlocks on it
+  ctx.strokeStyle = '#2e2b28'; ctx.lineWidth = 11;
+  ctx.beginPath();
+  ctx.moveTo(cx - gw / 2 - 14, top + 168);
+  ctx.quadraticCurveTo(cx, top + 248, cx + gw / 2 + 14, top + 168);
+  ctx.stroke();
+  drawCoverPadlock(ctx, cx - 148, top + 212, 118, true);
+  drawCoverPadlock(ctx, cx, top + 226, 118, true);
+  drawCoverPadlock(ctx, cx + 148, top + 212, 118, false);
+
+  // Shelf marks 4-1-9-2, huge plaques on the shelf ends
+  [['4', 155, 208], ['1', 155, 388], ['9', W - 155, 208], ['2', W - 155, 388]]
+    .forEach(([mark, x, y]) => {
+      ctx.fillStyle = PAPER;
+      rr(ctx, x - 48, y - 60, 96, 120, 10); ctx.fill();
+      ctx.strokeStyle = BRASS_D; ctx.lineWidth = 6; ctx.stroke();
+      text(ctx, mark, x, y + 4, 86, RED, 'center', '900');
+    });
+
+  drawCoverMara(ctx);
+
+  // Floodwater at her waist, across the whole room
+  const levelY = 688 - Math.min(140, state.waterLevelCm) * WATER_PX_PER_CM;
+  const wgrad = ctx.createLinearGradient(0, levelY, 0, 688);
+  wgrad.addColorStop(0, 'rgba(47,168,160,0.58)');
+  wgrad.addColorStop(1, 'rgba(13,84,82,0.9)');
+  ctx.fillStyle = wgrad;
+  ctx.beginPath();
+  ctx.moveTo(0, 688);
+  for (let x = 0; x <= W; x += 16) ctx.lineTo(x, levelY + Math.sin(x / 46) * 4);
+  ctx.lineTo(W, 688);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(225,255,250,0.98)'; ctx.lineWidth = 6;
+  ctx.beginPath();
+  for (let x = 0; x <= W; x += 16) {
+    const y = levelY + Math.sin(x / 46) * 4;
+    x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,220,150,0.55)'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+  for (let i = 0; i < 30; i++) {
+    const x = 36 + i * 42 + (i % 3) * 9;
+    const y = levelY + 26 + (i % 3) * 24;
+    if (y > 620) continue;
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 24, y); ctx.stroke();
+  }
+  ctx.fillStyle = 'rgba(253,246,227,0.92)';
+  [[560, 44], [760, 66], [1010, 50]].forEach(([x, dy], i) => {
+    ctx.save(); ctx.translate(x, levelY + dy); ctx.rotate((i - 1) * 0.16);
+    ctx.fillRect(-28, -8, 56, 16); ctx.restore();
+  });
+  // Foam ring where the waterline crosses Mara's waist
+  ctx.strokeStyle = 'rgba(240,255,252,0.95)'; ctx.lineWidth = 5;
+  ctx.beginPath(); ctx.ellipse(305, levelY + 3, 104, 14, 0, 0.08 * Math.PI, 0.92 * Math.PI); ctx.stroke();
+
+  // Sluice valve as a room object: a steel pipe runs from the gate frame
+  // (behind the keypad) to a big red wheel mounted on the right shelves,
+  // clear of the 2 plaque above and the price strip below. The wheel's
+  // lower rim dips into the floodwater, foam at the crossing.
+  const vx = 1205, vy = 505, vr = 52;
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = '#37474b'; ctx.lineWidth = 38;
+  ctx.beginPath(); ctx.moveTo(928, vy); ctx.lineTo(vx, vy); ctx.stroke();
+  ctx.strokeStyle = '#5f767c'; ctx.lineWidth = 28;
+  ctx.beginPath(); ctx.moveTo(928, vy); ctx.lineTo(vx, vy); ctx.stroke();
+  ctx.strokeStyle = 'rgba(253,246,227,0.35)'; ctx.lineWidth = 7;
+  ctx.beginPath(); ctx.moveTo(940, vy - 8); ctx.lineTo(vx - 20, vy - 8); ctx.stroke();
+  [982, 1086].forEach((fx) => {           // pipe flanges
+    ctx.fillStyle = '#46585e'; rr(ctx, fx - 9, vy - 24, 18, 48, 5); ctx.fill();
+    ctx.strokeStyle = '#2e3a3e'; ctx.lineWidth = 3; ctx.stroke();
+    ctx.fillStyle = BRASS;
+    [vy - 15, vy + 15].forEach((by) => {
+      ctx.beginPath(); ctx.arc(fx, by, 4, 0, Math.PI * 2); ctx.fill();
+    });
+  });
+  ctx.fillStyle = '#46585e';              // mounting flange behind the wheel
+  ctx.beginPath(); ctx.arc(vx, vy, 30, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#2e3a3e'; ctx.lineWidth = 4; ctx.stroke();
+  ctx.strokeStyle = '#7e1f16'; ctx.lineWidth = 17;   // wheel rim, dark edge
+  ctx.beginPath(); ctx.arc(vx, vy, vr, 0, Math.PI * 2); ctx.stroke();
+  ctx.strokeStyle = RED; ctx.lineWidth = 12;
+  ctx.beginPath(); ctx.arc(vx, vy, vr, 0, Math.PI * 2); ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,190,170,0.55)'; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.arc(vx, vy, vr - 3, Math.PI * 1.08, Math.PI * 1.52); ctx.stroke();
+  for (let i = 0; i < 6; i++) {           // spokes
+    const a = (i / 6) * Math.PI * 2 + 0.26;
+    ctx.strokeStyle = '#7e1f16'; ctx.lineWidth = 14;
+    ctx.beginPath();
+    ctx.moveTo(vx + Math.cos(a) * 12, vy + Math.sin(a) * 12);
+    ctx.lineTo(vx + Math.cos(a) * (vr - 2), vy + Math.sin(a) * (vr - 2));
+    ctx.stroke();
+    ctx.strokeStyle = RED; ctx.lineWidth = 9;
+    ctx.beginPath();
+    ctx.moveTo(vx + Math.cos(a) * 12, vy + Math.sin(a) * 12);
+    ctx.lineTo(vx + Math.cos(a) * (vr - 2), vy + Math.sin(a) * (vr - 2));
+    ctx.stroke();
+  }
+  ctx.fillStyle = BRASS;                  // hub + centre bolt
+  ctx.beginPath(); ctx.arc(vx, vy, 17, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = BRASS_D; ctx.lineWidth = 4; ctx.stroke();
+  ctx.fillStyle = INK;
+  ctx.beginPath(); ctx.arc(vx, vy, 6, 0, Math.PI * 2); ctx.fill();
+  // Floodwater tint over the submerged lower rim + foam ring
+  ctx.fillStyle = 'rgba(23,110,108,0.38)';
+  ctx.beginPath(); ctx.rect(vx - vr - 12, levelY + 2, (vr + 12) * 2, vy + vr + 12 - levelY);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(240,255,252,0.9)'; ctx.lineWidth = 5;
+  ctx.beginPath(); ctx.ellipse(vx, levelY + 3, vr + 8, 11, 0, 0.06 * Math.PI, 0.94 * Math.PI); ctx.stroke();
+  // Nameplate, same style as the keypad's
+  ctx.fillStyle = '#173f3d'; rr(ctx, vx - 76, vy + 68, 152, 30, 8); ctx.fill();
+  ctx.strokeStyle = BRASS; ctx.lineWidth = 3; ctx.stroke();
+  text(ctx, 'SLUICE VALVE', vx, vy + 84, 16, '#fdf6e3', 'center', '900', SANS);
+
+  // Big brass keypad on the gate frame, first two digits of the 3-digit
+  // final gate code 739 entered — one dot left, not two.
+  const kx = 872, ky = 498;
+  ctx.fillStyle = BRASS; rr(ctx, kx - 76, ky - 96, 152, 192, 14); ctx.fill();
+  ctx.strokeStyle = BRASS_D; ctx.lineWidth = 5; ctx.stroke();
+  ctx.fillStyle = '#173f3d'; rr(ctx, kx - 58, ky - 80, 116, 44, 6); ctx.fill();
+  text(ctx, '73·', kx, ky - 57, 34, '#7fe8dc', 'center', '900', 'monospace');
+  for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) {
+    const bx = kx - 44 + c * 44, by = ky - 6 + r * 42;
+    ctx.fillStyle = PAPER;
+    ctx.beginPath(); ctx.arc(bx, by, 17, 0, Math.PI * 2); ctx.fill();
+    text(ctx, String(r * 3 + c + 1), bx, by + 1, 22, INK, 'center', '900', SANS);
+  }
+  // Nameplate under the keypad: this is the last gate lock (739), not the
+  // 4-1-9-2 shelf code on the plaques.
+  ctx.fillStyle = '#173f3d'; rr(ctx, kx - 88, ky + 98, 176, 32, 8); ctx.fill();
+  ctx.strokeStyle = BRASS; ctx.lineWidth = 3; ctx.stroke();
+  text(ctx, 'FINAL GATE LOCK', kx, ky + 115, 17, '#fdf6e3', 'center', '900', SANS);
+
+  // The mechanic as one clean price strip
+  ctx.fillStyle = '#173f3d'; ctx.fillRect(0, 634, W, 54);
+  ctx.fillStyle = BRASS; ctx.fillRect(0, 634, W, 4);
+  text(ctx,
+    `EVERY CLUE COSTS WATER — HINTS +${WATER_PRICES_CM.hint1}/+${WATER_PRICES_CM.hint2} cm · WRONG CODE +${WATER_PRICES_CM.wrongCode} cm · WATER ${Math.round(state.waterLevelCm)} cm AT HER WAIST`,
+    W / 2, 662, 25, '#fdf6e3', 'center', '900', SANS);
 }

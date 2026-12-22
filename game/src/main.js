@@ -2,7 +2,7 @@
 // Normal play: 60:00 flood clock, water rising in real time. ?shot=1..4 freezes the climax.
 
 import { createGameState, spendTime } from './game-state.js';
-import { drawRoomScene, W, H } from './render-scene.js';
+import { drawRoomScene, drawCoverScene, W, H } from './render-scene.js';
 import {
   drawHeader, drawSidePanel, drawInventory, drawClueDesk,
   drawProgressMap, drawDebrief, drawKeypadModal, drawHoverLabel,
@@ -62,8 +62,10 @@ function frame(now) {
     state.shake *= 0.82;
     if (state.shake < 0.4) state.shake = 0;
   }
-  drawHeader(ctx, state);
-  if (state.view === 'room') { drawRoomScene(ctx, state); drawSidePanel(ctx, state); }
+  if (state.cover) drawCoverScene(ctx, state);
+  else drawHeader(ctx, state);
+  if (state.cover) { /* cover draws header + full-frame room itself */ }
+  else if (state.view === 'room') { drawRoomScene(ctx, state); drawSidePanel(ctx, state); }
   else if (state.view === 'clue') drawClueDesk(ctx, state);
   else if (state.view === 'map') drawProgressMap(ctx, state);
   else if (state.view === 'debrief') drawDebrief(ctx, state);
