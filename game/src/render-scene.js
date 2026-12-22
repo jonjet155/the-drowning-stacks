@@ -1339,6 +1339,47 @@ export function drawCoverScene(ctx, state) {
   // Big brass keypad on the gate frame, first two digits of the 3-digit
   // final gate code 739 entered — one dot left, not two.
   const kx = 872, ky = 498;
+  // v95: armoured conduit wiring the keypad to the gate frame —
+  // black cable with highlight, brass glands, wall clips, junction
+  // box on the stone pier. The keypad drives the lock; now it shows.
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = '#241d18'; ctx.lineWidth = 13;
+  ctx.beginPath();
+  ctx.moveTo(kx + 62, ky - 62);
+  ctx.bezierCurveTo(kx + 118, ky - 96, kx + 96, ky - 178, kx + 58, ky - 208);
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,240,210,0.45)'; ctx.lineWidth = 3.4;
+  ctx.beginPath();
+  ctx.moveTo(kx + 58, ky - 66);
+  ctx.bezierCurveTo(kx + 112, ky - 98, kx + 92, ky - 176, kx + 55, ky - 204);
+  ctx.stroke();
+  ctx.strokeStyle = '#3a2f26'; ctx.lineWidth = 4;
+  [0.22, 0.52, 0.82].forEach((t) => {
+    const px = kx + 62 + Math.sin(t * Math.PI) * 44 - t * 6;
+    const py = ky - 62 - t * 146;
+    ctx.beginPath(); ctx.moveTo(px - 9, py + 5); ctx.lineTo(px + 9, py - 5); ctx.stroke();
+  });
+  const gland = (gx, gy) => {
+    const gg = ctx.createRadialGradient(gx - 3, gy - 3, 1, gx, gy, 12);
+    gg.addColorStop(0, '#e3b45c'); gg.addColorStop(1, '#7d5a18');
+    ctx.fillStyle = gg;
+    ctx.beginPath(); ctx.arc(gx, gy, 11, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#4a3408'; ctx.lineWidth = 2.4; ctx.stroke();
+  };
+  gland(kx + 62, ky - 62);
+  // junction box screwed to the pier where the conduit lands
+  ctx.fillStyle = 'rgba(30,24,16,0.35)'; rr(ctx, kx + 34, ky - 240, 58, 46, 7); ctx.fill();
+  const jbGrad = ctx.createLinearGradient(kx + 28, ky - 246, kx + 86, ky - 200);
+  jbGrad.addColorStop(0, '#5d6f73'); jbGrad.addColorStop(1, '#33434a');
+  ctx.fillStyle = jbGrad; rr(ctx, kx + 28, ky - 246, 58, 46, 7); ctx.fill();
+  ctx.strokeStyle = '#22303a'; ctx.lineWidth = 3; ctx.stroke();
+  [[kx + 38, ky - 236], [kx + 76, ky - 236], [kx + 38, ky - 210], [kx + 76, ky - 210]].forEach(([sx, sy]) => {
+    ctx.fillStyle = BRASS;
+    ctx.beginPath(); ctx.arc(sx, sy, 3.6, 0, Math.PI * 2); ctx.fill();
+  });
+  ctx.fillStyle = '#7fe8dc';
+  ctx.beginPath(); ctx.arc(kx + 57, ky - 223, 4.6, 0, Math.PI * 2); ctx.fill();
+  gland(kx + 57, ky - 202);
   ctx.fillStyle = 'rgba(20,40,38,0.35)'; rr(ctx, kx - 70, ky - 88, 152, 192, 14); ctx.fill();
   const kpGrad = ctx.createLinearGradient(kx - 76, ky - 96, kx + 76, ky + 96);
   kpGrad.addColorStop(0, '#e3b45c'); kpGrad.addColorStop(0.5, BRASS); kpGrad.addColorStop(1, '#8a6420');
