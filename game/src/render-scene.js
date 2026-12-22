@@ -838,10 +838,12 @@ export function drawCoverScene(ctx, state) {
       ctx.beginPath(); ctx.arc(x + 40, y - 52, 17, 0, Math.PI * 2); ctx.fill();
       text(ctx, order, x + 40, y - 51, 13, '#fff7e8', 'center', '900', SANS);
     });
-  // Name the shelf-mark code so it does not compete with the gate lock
-  [['MAP VAULT CODE', 163], ['SHELF MARKS', W - 155]].forEach(([label, x]) => {
-    ctx.fillStyle = RED; rr(ctx, x - 80, 276, 160, 30, 8); ctx.fill();
-    text(ctx, label, x, 292, 15, '#fff7e8', 'center', '900', SANS);
+  // Name the shelf-mark code so it does not compete with the gate lock.
+  // v54: the left tag reads OPENED in green — 4-1-9-2 is spent, the
+  // only live code on the cover is 73· on the final gate keypad.
+  [['MAP VAULT ✓ OPENED', 163, '#1d7a4f'], ['SHELF MARKS', W - 155, RED]].forEach(([label, x, fill]) => {
+    ctx.fillStyle = fill; rr(ctx, x - 80, 276, 160, 30, 8); ctx.fill();
+    text(ctx, label, x, 292, 14, '#fff7e8', 'center', '900', SANS);
   });
 
   drawCoverMara(ctx);
