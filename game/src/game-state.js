@@ -1,46 +1,38 @@
-// Game state: one object, created fresh for a normal run or a staged screenshot.
-// Identity mechanic: EVERY CLUE COSTS WATER. Priced actions (hints, wrong codes,
-// valve choices) cost minutes AND raise the waterline by a stated number of cm.
-// waterLevelCm is the live level in Mara's room and drives the rendered waterline;
-// waterPaidCm is the running bill for the debrief, split by what bought the water.
+// Game state: one object, fresh for a normal run or a staged screenshot.
+// Identity mechanic: EVERY LIGHT COSTS OIL. oilLitres is the reserve
+// left; oilPaid is the running bill, split by what bought the light.
+// The lamp's rendered brightness is a direct function of oilLitres:
+// as the reserve drains, the room visibly dims.
 
-import { ROOMS } from './room-data.js';
-
-export const ROOM_WATER_START_CM = {
-  'reading-hall': 24, 'map-vault': 4, 'microfilm-crypt': 2,
-  'pump-gallery': 30, 'sluice-gate': 36, 'directors-strongroom': 0,
-};
+import { OIL_START_L } from './room-data.js';
 
 export function createGameState() {
   return {
     view: 'room',            // room | clue | map | debrief
-    roomIndex: 0,
-    timeLeft: 3600,          // 60:00 on the flood clock
-    waterLevelCm: ROOM_WATER_START_CM['reading-hall'],
-    roomWaterCm: { ...ROOM_WATER_START_CM },
-    waterPaidCm: 0,          // cm of water Mara paid for in her own rooms
-    waterPaidBreakdown: { hints: 0, wrongCodes: 0, valve: 0 },
-    valveDisplacedCm: 0,     // cm a fast drain shoved into another room
+    cover: false,
+    timeLeft: 30 * 60,       // 30:00 until the ship reaches the rocks
+    oilLitres: OIL_START_L,  // 7.2 L in the reserve
+    oilPaid: 0,              // litres spent on priced actions
+    oilBreakdown: { hints: 0, wrongCodes: 0, fastSpin: 0 },
     inventory: [],
     selectedItem: null,
     flags: new Set(),
-    solvedLocks: new Set(),
+    solvedLocks: new Set(),  // tower-wide, for the progress cutaway
     foundClues: new Set(),
+    doorLocks: { key: false, lens: false, code: false }, // the 3 giant locks
     hintsBought: 0,
-    hintBillSeconds: 0,
     wrongCodes: 0,
-    valveChoice: null,
     keypadOpen: false,
     keypadEntry: '',
-    keypadTarget: 'gate',
-    message: 'Mara Voss, archivist. The river is in the stacks. Find a way out.',
-    radio: 'ELIAS REN (radio): "Mara — water in the Reading Hall."',
-    objective: 'Search the archivist desk.',
+    message: 'Tomas the keeper, locked in the lamp room. A ship is coming at the rocks.',
+    radio: 'SHIP (radio): "Light, keeper — we cannot see the rocks!"',
+    objective: 'Search the desk under the chart.',
     hover: null,
     shake: 0,
-    flash: 0,
-    ended: null,             // 'escaped' | 'drowned'
+    ended: null,             // 'saved' | 'wrecked' | 'dark'
     staged: false,
+    pose: 'crank',           // crank | pour | keypad | wave — keeper animation
+    phase: 0,                // animation phase; frozen for staged shots
     tick: 0,
   };
 }
@@ -50,38 +42,34 @@ export function formatClock(seconds) {
   return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
 }
 
-export function roomsOpen(state) {
-  // Reading Hall starts open; each solved gate opens one more room.
-  let open = 1;
-  for (const flag of ['map-vault-open', 'crypt-open', 'pump-open', 'sluice-open', 'strongroom-open']) {
-    if (state.flags.has(flag)) open += 1;
-  }
-  return Math.min(6, open);
+export function oilText(litres) {
+  return `${litres.toFixed(1)} L`;
 }
 
-// Spend flood-clock seconds. A priced action passes its exact water price in cm
-// (3 cm per minute: hint 1 -2:00 = +6 cm, hint 2 -5:00 = +15 cm, wrong code
-// -3:00 = +9 cm, slow drain -6:00 = +18 cm); that water is billed to
-// waterPaidCm under `bill`. Unpriced time (the river itself, ticking) raises
-// the level slowly and is never billed as paid water.
-export function spendTime(state, seconds, why, waterCm = null, bill = null) {
-  state.timeLeft = Math.max(0, state.timeLeft - seconds);
-  const riseCm = waterCm === null ? seconds * 0.02 : waterCm;
-  raiseWater(state, riseCm);
-  if (waterCm !== null && bill) {
-    state.waterPaidCm += waterCm;
-    state.waterPaidBreakdown[bill] += waterCm;
-  }
+// 0.25 (a dying wick) .. 1 (full reserve). Drives lens glow, beam
+// strength and the warm wash over the whole room.
+export function lampBrightness(state) {
+  return 0.25 + 0.75 * Math.max(0, Math.min(1, state.oilLitres / OIL_START_L));
+}
+
+export function doorLocksOpen(state) {
+  return Object.values(state.doorLocks).filter(Boolean).length;
+}
+
+// Charge a priced action. `bill` is a key of oilBreakdown.
+export function spendOil(state, litres, bill, why) {
+  state.oilLitres = Math.max(0, Math.round((state.oilLitres - litres) * 10) / 10);
+  state.oilPaid = Math.round((state.oilPaid + litres) * 10) / 10;
+  if (bill) state.oilBreakdown[bill] = Math.round((state.oilBreakdown[bill] + litres) * 10) / 10;
   if (why) state.message = why;
-  if (state.timeLeft <= 0 && !state.ended) state.ended = 'drowned';
+  if (state.oilLitres <= 0 && !state.ended) state.ended = 'dark';
 }
 
-export function raiseWater(state, cm, roomId = null) {
-  if (roomId) {
-    state.roomWaterCm[roomId] = Math.min(140, (state.roomWaterCm[roomId] ?? 0) + cm);
-    return;
-  }
-  state.waterLevelCm = Math.min(140, state.waterLevelCm + cm);
-  const here = ROOMS[state.roomIndex]?.id;
-  if (here) state.roomWaterCm[here] = Math.max(state.roomWaterCm[here] ?? 0, state.waterLevelCm);
+// Unpriced time: the ship closes on the rocks and the lamp sips oil
+// (0.1 L per minute) just to stay lit. Never billed to oilPaid.
+export function spendTime(state, seconds) {
+  state.timeLeft = Math.max(0, state.timeLeft - seconds);
+  state.oilLitres = Math.max(0, state.oilLitres - seconds * (0.1 / 60));
+  if (state.timeLeft <= 0 && !state.ended) state.ended = 'wrecked';
+  if (state.oilLitres <= 0 && !state.ended) state.ended = 'dark';
 }

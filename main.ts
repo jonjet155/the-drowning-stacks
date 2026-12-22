@@ -1,4 +1,4 @@
-// The Drowning Stacks (Node 22, standard library only).
+// THE LAST LIGHT (Node 22, standard library only).
 // Copies game/ and screenshots/ from beside this file to /output (or
 // MAKEFUN_OUTPUT_DIR outside the grader) and writes dossier.json with
 // buildDossier from the vendored make.fun library, unchanged from the kit.

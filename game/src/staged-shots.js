@@ -1,95 +1,83 @@
 // Staged screenshot states (?shot=1..4): the climax, in clock order.
-// Shot 2 (clue desk, before the drain) 14:42 → shot 3 (progress, after
-// the drain) 09:42 → cover/debrief 07:42, clock stopped. The gaps are
-// the priced story: 14:42 − wrong code 3:00 − fast drain 1:00 − 1:00 of
-// travel = 09:42; 09:42 − 2:00 opening the last gate lock = 07:42.
-// Water bill, consistent across all four shots: hint 1 (-2:00, +6 cm) and
-// hint 2 (-5:00, +15 cm) = hint bill -07:00, +21 cm; one wrong code
-// (-3:00, +9 cm); total paid water here 21 + 9 = +30 cm. The fast drain
-// separately shoved +40 cm into the Map Vault and drowned its folios.
-// Lock story, consistent across all four shots: the cover's three giant
-// padlocks are the sluice-gate locks (two open, one left — the last,
-// 739, being entered on the keypad as 73· at 07:42), matching shots
-// 2-3, which have one gate lock left — 739.
-// The 30 archive locks are separate: 20 solved, 10 left drowned or
-// bypassed. Mara escapes through the sluice gate, not by opening all 30.
+// Oil story, consistent across all four shots:
+//   start 7.2 L
+//   shot 2 (logbook POV) 14:42 — hints bought 0.6 + 1.5 = 2.1 paid,
+//     oil 5.1 L left, pouring oil into the lamp.
+//   shot 3 (tower cutaway) 11:42 — one wrong code burned 0.9 L,
+//     oil 4.2 L left, door 2 of 3 open, code lock left.
+//   shot 1 (cover) 09:42 — entering 738· on the keypad, oil 4.2 L.
+//   shot 4 (debrief) 07:42 — code opened, fast spin burned 0.4 L,
+//     oil 3.8 L left, paid 3.4 L total, ship turned.
+//   7.2 - 0.6 - 1.5 - 0.9 - 0.4 = 3.8. The arithmetic closes.
+// Tower story: 20/30 locks open, 18/24 clues found, spread per floor
+// [2,5,4,4,3,2] locks and [3,4,3,3,3,2] clues (lamp room last lock
+// is the code lock; the other floors' locks fell on the way up).
 
-import { ROOMS, WATER_PRICES_CM, FAST_DRAIN_DISPLACED_CM } from './room-data.js';
+import { FLOORS, OIL_PRICES_L } from './room-data.js';
 
 export function applyStagedShot(state, shot) {
   state.staged = true;
-  state.timeLeft = 7 * 60 + 42;   // 07:42
-  state.waterLevelCm = 92;        // waist-high on Mara
-  state.roomWaterCm = {
-    'reading-hall': 74, 'map-vault': 84, 'microfilm-crypt': 12,
-    'pump-gallery': 68, 'sluice-gate': 92, 'directors-strongroom': 0,
-  };
-  state.waterPaidBreakdown = {
-    hints: WATER_PRICES_CM.hint1 + WATER_PRICES_CM.hint2,   // 6 + 15 = 21
-    wrongCodes: WATER_PRICES_CM.wrongCode,                  // 9
-    valve: 0,
-  };
-  state.waterPaidCm = state.waterPaidBreakdown.hints
-    + state.waterPaidBreakdown.wrongCodes;                  // 21 + 9 = 30
-  state.valveDisplacedCm = FAST_DRAIN_DISPLACED_CM;         // Map Vault +40
-  state.inventory = ['brass-key', 'valve-handle', 'microfilm-reel', 'flood-chart', 'wrench', 'seal-ring'];
-  state.flags = new Set([
-    'shelf-marks-read', 'chain-open', 'map-vault-open', 'crypt-open', 'pump-open',
-    'sluice-open', 'frame-7', 'impeller-freed', 'rivets-counted', 'folios-lost',
-  ]); // 5 of 6 rooms open; one gate lock (739) left, strongroom bypassed
-  state.valveChoice = 'fast';
+  state.phase = 2.35; // frozen animation phase: crank mid-turn, beam on ship
+  state.inventory = ['brass-key', 'oil-can', 'wick', 'matches', 'logbook', 'telescope'];
+  state.flags = new Set(['desk-searched', 'crate-open']);
+  state.doorLocks = { key: true, lens: true, code: false };
   state.hintsBought = 2;
-  state.hintBillSeconds = 7 * 60; // hint 1 (-2:00) + hint 2 (-5:00) = -7:00
   state.wrongCodes = 1;
-  state.objective = 'Final gate lock: 7 (frame) - 3 (gauge) - 9 (rivets).';
-  state.radio = 'ELIAS REN (radio): "Mara — sluice gate in seven minutes."';
-  state.message = 'One gate lock left (739). Ten archive locks stay drowned or bypassed.';
-  // Solved locks and found clues, spread honestly across the rooms she has cleared.
-  const solvedPerRoom = [5, 4, 4, 4, 3, 0];
-  const cluesPerRoom = [4, 4, 3, 4, 3, 0];
-  ROOMS.forEach((room, i) => {
-    room.locks.slice(0, solvedPerRoom[i]).forEach((lock) => state.solvedLocks.add(lock.id));
-    room.clues.slice(0, cluesPerRoom[i]).forEach((clue) => state.foundClues.add(clue.id));
+  state.oilBreakdown = {
+    hints: OIL_PRICES_L.hint1 + OIL_PRICES_L.hint2, // 2.1
+    wrongCodes: OIL_PRICES_L.wrongCode,             // 0.9
+    fastSpin: 0,
+  };
+  state.oilPaid = 3.0;
+  state.oilLitres = 4.2;
+  state.timeLeft = 9 * 60 + 42;
+  state.objective = 'Final lock: code 7-3-8-1.';
+  state.message = '';
+  const solvedPerFloor = [2, 5, 4, 4, 3, 2]; // 20
+  const cluesPerFloor = [3, 4, 3, 3, 3, 2];  // 18
+  FLOORS.forEach((floor, i) => {
+    floor.locks.slice(0, solvedPerFloor[i]).forEach((lock) => state.solvedLocks.add(lock.id));
+    if (i === 0) { // lamp room: key + lens locks open, code lock still shut
+      state.solvedLocks.delete('lamp-room-lock-2');
+      state.solvedLocks.add('lamp-room-lock-3');
+    }
+    floor.clues.slice(0, cluesPerFloor[i]).forEach((clue) => state.foundClues.add(clue.id));
   });
+
   if (shot === 1) {
-    state.view = 'room'; state.roomIndex = 0; state.cover = true;
-    // Cover moment: at the gate at 09:42 entering 73·; opening the last
-    // gate lock costs the final 2:00, stopping the clock at 07:42.
-    state.timeLeft = 9 * 60 + 42;
+    state.view = 'room'; state.cover = true;
+    state.pose = 'crank'; // turning the lens, brass key raised
+    state.keypadEntry = '738';
     state.selectedItem = 'brass-key';
-    // No radio caption under the cover: it disagreed with the 09:42
-    // clock, and its line now feeds the enlarged price strip and
-    // inventory labels — the thumbnail hierarchy is the caption.
-    state.message = '';
   }
   if (shot === 2) {
-    state.view = 'clue'; state.roomIndex = 3;
-    state.timeLeft = 14 * 60 + 42;  // 14:42, before the drain decision
-    state.clockLabel = 'BEFORE THE DRAIN';
-    state.selectedItem = 'flood-chart';
-    // No caption under the clue desk: the enlarged mantra strip is the
-    // one bottom line, and the chain + drain cards say the rest.
-    state.message = '';
+    state.view = 'clue';
+    state.timeLeft = 14 * 60 + 42;
+    state.oilLitres = 5.1;               // 7.2 - 2.1 hints
+    state.oilPaid = 2.1;
+    state.oilBreakdown.wrongCodes = 0;  // wrong code not yet burned
+    state.wrongCodes = 0;
+    state.doorLocks = { key: true, lens: false, code: false };
+    state.pose = 'pour';
+    state.selectedItem = 'logbook';
   }
   if (shot === 3) {
-    state.view = 'map'; state.roomIndex = 0;
-    state.timeLeft = 9 * 60 + 42;   // 09:42, after the drain
-    state.clockLabel = 'AFTER THE DRAIN';
-    state.selectedItem = 'valve-handle';
-    // No caption under the map: the clock-arithmetic strip is the one
-    // bottom line, and the gate-lock badge + subtitle already say the rest.
-    state.message = '';
+    state.view = 'map';
+    state.timeLeft = 11 * 60 + 42;
+    state.pose = 'crank';
+    state.selectedItem = 'oil-can';
   }
   if (shot === 4) {
     state.view = 'debrief';
-    state.ended = 'escaped';
-    // Out through the sluice gate: the strongroom and its charter stay
-    // behind with the other bypassed locks — 20/30 archive locks solved.
-    state.selectedItem = 'wrench';
-    // No caption under the debrief: WHAT HAPPENED and the bill say it
-    // all, and the clock-arithmetic strip is the one bottom line.
-    state.message = '';
-    state.radio = 'ELIAS REN (radio): "Mara? Mara — I can see daylight on you."';
+    state.ended = 'saved';
+    state.timeLeft = 7 * 60 + 42;
+    state.doorLocks = { key: true, lens: true, code: true };
+    state.solvedLocks.add('lamp-room-lock-2'); // 21/30 after the code lock
+    state.oilBreakdown.fastSpin = OIL_PRICES_L.fastSpin; // 0.4
+    state.oilPaid = 3.4;
+    state.oilLitres = 3.8;               // 7.2 - 3.4
+    state.pose = 'wave';
+    state.selectedItem = 'telescope';
   }
   return state;
 }

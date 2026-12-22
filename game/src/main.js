@@ -1,10 +1,11 @@
-// The Drowning Stacks — entry point. Canvas game, no network, no libraries.
-// Normal play: 60:00 flood clock, water rising in real time. ?shot=1..4 freezes the climax.
+// THE LAST LIGHT — entry point. Canvas game, no network, no libraries.
+// Normal play: 30:00 ship clock, lamp sipping oil in real time.
+// ?shot=1..4 freezes the climax for screenshots.
 
 import { createGameState, spendTime } from './game-state.js';
 import { drawRoomScene, drawCoverScene, W, H } from './render-scene.js';
 import {
-  drawHeader, drawSidePanel, drawInventory, drawClueDesk,
+  drawPriceStrip, drawInventory, drawClueDesk,
   drawProgressMap, drawDebrief, drawKeypadModal, drawHoverLabel,
 } from './render-panels.js';
 import { hotspotAt, handleClick, handleKey } from './input-hotspots.js';
@@ -47,13 +48,15 @@ function frame(now) {
   const dt = Math.min(0.1, (now - lastTime) / 1000);
   lastTime = now;
   state.tick += 1;
+  if (!state.staged) state.phase += dt; // keeper/lens/sea animation
   if (!state.staged && !state.ended) {
-    // The flood clock is real: 60:00, and the water climbs with it.
-    const leakRate = state.flags.has('seal-leaking') ? 1.4 : 1;
-    spendTime(state, dt * leakRate);
-    if (state.ended === 'drowned') {
+    // The ship closes on the rocks; the lamp sips oil to stay lit.
+    spendTime(state, dt);
+    if (state.ended) {
       state.view = 'debrief';
-      state.message = 'The stacks drowned. The charter is pulp. Press R to try again.';
+      state.message = state.ended === 'dark'
+        ? 'The lamp died. Press R to try again.'
+        : 'The ship struck the rocks. Press R to try again.';
     }
   }
   ctx.save();
@@ -63,12 +66,11 @@ function frame(now) {
     if (state.shake < 0.4) state.shake = 0;
   }
   if (state.cover) drawCoverScene(ctx, state);
-  else drawHeader(ctx, state);
-  if (state.cover) { /* cover draws header + full-frame room itself */ }
-  else if (state.view === 'room') { drawRoomScene(ctx, state); drawSidePanel(ctx, state); }
+  else if (state.view === 'room') drawRoomScene(ctx, state);
   else if (state.view === 'clue') drawClueDesk(ctx, state);
   else if (state.view === 'map') drawProgressMap(ctx, state);
   else if (state.view === 'debrief') drawDebrief(ctx, state);
+  drawPriceStrip(ctx, state);
   drawInventory(ctx, state);
   if (state.keypadOpen) drawKeypadModal(ctx, state);
   drawHoverLabel(ctx, state);
@@ -78,4 +80,4 @@ function frame(now) {
 requestAnimationFrame(frame);
 
 // Exposed for headless play tests.
-window.__drowningStacks = { get state() { return state; }, handleClick, restart };
+window.__lastLight = { get state() { return state; }, handleClick, restart };

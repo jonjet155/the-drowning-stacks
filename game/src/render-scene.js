@@ -1,1587 +1,746 @@
-// Scene rendering: one room in a single frame, drawn with canvas shapes.
-// Warm cream paper, brass, warm wood, teal floodwater, one red valve wheel.
+// Scene rendering: ONE lamp room in a single frame, code-drawn Canvas 2D.
+// Warm lamp light vs blue storm: Fresnel lens with a sweeping beam, rain
+// on the arched window, ship + rocks + foam outside, spiral stair, iron
+// door with three giant padlocks, chart 7-3-8-1 in plain sight, and
+// Tomas the keeper large in a yellow raincoat, animated (crank / pour /
+// wave poses, breathing bob, rim light). Lamp brightness comes from the
+// oil reserve: as oil drains, glow, beam and warm wash all dim.
 
-import { ROOMS, WATER_PRICES_CM } from './room-data.js';
+import { OIL_PRICES_L } from './room-data.js';
+import { formatClock, oilText, lampBrightness, doorLocksOpen } from './game-state.js';
 
 export const W = 1280, H = 800;
-export const SCENE = { x: 0, y: 88, w: 1016, h: 600 };
-export const PANEL_X = 1016;
+export const SCENE_BOTTOM = 612; // price strip 612-696, inventory 696-800
 
-const CREAM = '#f7ecd4', PAPER = '#fdf6e3', WOOD = '#7a4a2a', WOOD_D = '#5d3620';
-const BRASS = '#c9973f', BRASS_D = '#9a7227', TEAL = '#177e78', TEAL_L = '#2fa8a0';
-const INK = '#33241a', RED = '#c23b2e';
-// Deterministic pseudo-random for scene detail (same render every time).
-const det = (i) => { const v = Math.sin(i * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
+export const INK = '#17222e';
+export const CREAM = '#fff3d6';
+export const BRASS = '#c9973f';
+export const AMBER = '#ffb43a';
+export const TEAL_DARK = '#0d2b3a';
 
 export function rr(ctx, x, y, w, h, r) {
   ctx.beginPath();
-  ctx.roundRect(x, y, w, h, r);
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
 }
-export function text(ctx, str, x, y, size, color = INK, align = 'left', weight = '700', font = 'Georgia, serif') {
+
+export function text(ctx, str, x, y, size, color = CREAM, align = 'left', weight = '800', font = 'Helvetica, Arial, sans-serif') {
   ctx.fillStyle = color;
   ctx.font = `${weight} ${size}px ${font}`;
   ctx.textAlign = align;
   ctx.textBaseline = 'middle';
   ctx.fillText(str, x, y);
 }
-export function wrapText(ctx, str, x, y, maxWidth, lineHeight, size, color = INK, weight = '400', font = 'Helvetica, Arial, sans-serif') {
-  ctx.font = `${weight} ${size}px ${font}`;
+
+export function wrapText(ctx, str, x, y, maxWidth, lineHeight, size, color = CREAM, weight = '600') {
+  ctx.font = `${weight} ${size}px Helvetica, Arial, sans-serif`;
   const words = str.split(' ');
   let line = '', yy = y;
   for (const word of words) {
     const test = line ? `${line} ${word}` : word;
     if (ctx.measureText(test).width > maxWidth && line) {
-      text(ctx, line, x, yy, size, color, 'left', weight, font);
+      text(ctx, line, x, yy, size, color, 'left', weight);
       line = word; yy += lineHeight;
     } else line = test;
   }
-  if (line) text(ctx, line, x, yy, size, color, 'left', weight, font);
-  return yy + lineHeight;
+  if (line) text(ctx, line, x, yy, size, color, 'left', weight);
+  return yy;
 }
 
-function drawShelfWall(ctx, side, room) {
-  // Perspective document shelves filling the left and right of the frame.
-  const top = SCENE.y, bottom = SCENE.y + SCENE.h;
-  const outerX = side === 'left' ? 0 : SCENE.w;
-  const innerX = side === 'left' ? 300 : SCENE.w - 300;
-  ctx.fillStyle = WOOD_D;
-  ctx.beginPath();
-  ctx.moveTo(outerX, top); ctx.lineTo(innerX, top + 70);
-  ctx.lineTo(innerX, bottom - 90); ctx.lineTo(outerX, bottom);
+function grad(ctx, x0, y0, x1, y1, stops) {
+  const g = ctx.createLinearGradient(x0, y0, x1, y1);
+  for (const [o, c] of stops) g.addColorStop(o, c);
+  return g;
+}
+function radial(ctx, x, y, r, stops) {
+  const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+  for (const [o, c] of stops) g.addColorStop(o, c);
+  return g;
+}
+function circle(ctx, x, y, r, fill) {
+  ctx.fillStyle = fill; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+}
+function poly(ctx, pts, fill) {
+  ctx.fillStyle = fill; ctx.beginPath();
+  ctx.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
   ctx.closePath(); ctx.fill();
-  const spineColors = ['#a85b3a', '#7d8a4a', '#4a6d8a', '#b08a3e', '#8a4a5a', '#5a7a6d', '#c2a15a'];
-  for (let row = 0; row < 6; row++) {
-    const t0 = row / 6, t1 = (row + 1) / 6;
-    const yOuter0 = top + 18 + t0 * (SCENE.h - 40);
-    const yInner0 = top + 88 + t0 * (SCENE.h - 180);
-    const yOuter1 = top + 18 + t1 * (SCENE.h - 40);
-    const yInner1 = top + 88 + t1 * (SCENE.h - 180);
-    for (let i = 0; i < 9; i++) {
-      const u0 = i / 9, u1 = (i + 1) / 9 - 0.012;
-      const x = (u) => outerX + (innerX - outerX) * u;
-      const yTop = (u) => yOuter0 + (yInner0 - yOuter0) * u;
-      const yBot = (u) => yOuter1 + (yInner1 - yOuter1) * u;
-      ctx.fillStyle = spineColors[(row * 3 + i * 2 + (side === 'left' ? 0 : 1)) % spineColors.length];
-      ctx.beginPath();
-      ctx.moveTo(x(u0), yTop(u0) + 4); ctx.lineTo(x(u1), yTop(u1) + 4);
-      ctx.lineTo(x(u1), yBot(u1) - 8); ctx.lineTo(x(u0), yBot(u0) - 8);
-      ctx.closePath(); ctx.fill();
-      ctx.fillStyle = 'rgba(253,246,227,0.85)';
-      const lx = x((u0 + u1) / 2), ly = (yTop(u0) + yBot(u0)) / 2;
-      ctx.fillRect(lx - 3, ly - 12, 6, 24);
-    }
-    ctx.fillStyle = WOOD;
-    ctx.beginPath();
-    ctx.moveTo(outerX, yOuter1 - 8); ctx.lineTo(innerX, yInner1 - 8);
-    ctx.lineTo(innerX, yInner1); ctx.lineTo(outerX, yOuter1);
-    ctx.closePath(); ctx.fill();
-  }
-  // Shelf-end marks: the clue hidden in plain sight, huge on the shelf ends.
-  const marks = side === 'left' ? ['4', '1'] : ['9', '2'];
-  marks.forEach((mark, i) => {
-    // The lower-right mark sits clear of the brass keypad so all four digits read.
-    const x = side === 'left' ? 286 : (i === 0 ? SCENE.w - 286 : SCENE.w - 196);
-    const y = SCENE.y + 150 + i * 176;
-    ctx.fillStyle = PAPER;
-    rr(ctx, x - 30, y - 38, 60, 76, 6); ctx.fill();
-    ctx.strokeStyle = BRASS_D; ctx.lineWidth = 4; ctx.stroke();
-    text(ctx, mark, x, y + 2, 56, RED, 'center', '900');
-  });
-  void room;
 }
+// Deterministic pseudo-random for rain/drops/stars so frames are stable.
+function rnd(seed) { const v = Math.sin(seed * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); }
 
-function drawSluiceGate(ctx, state) {
-  const cx = SCENE.w / 2, top = SCENE.y + 66, gw = 330, gh = 400;
-  // Stone arch
-  ctx.fillStyle = '#b8a888';
-  rr(ctx, cx - gw / 2 - 26, top - 26, gw + 52, gh + 30, 90); ctx.fill();
-  ctx.fillStyle = '#8f8168';
-  rr(ctx, cx - gw / 2 - 10, top - 10, gw + 20, gh + 14, 76); ctx.fill();
-  // Teal river behind the bars
-  const grad = ctx.createLinearGradient(0, top, 0, top + gh);
-  grad.addColorStop(0, '#3fb3aa'); grad.addColorStop(1, '#0f5f5c');
-  ctx.fillStyle = grad;
-  rr(ctx, cx - gw / 2, top, gw, gh, 64); ctx.fill();
-  // Light ripples behind bars
-  ctx.strokeStyle = 'rgba(253,246,227,0.5)'; ctx.lineWidth = 3;
+// ---------- sea, ship, rocks (seen through window / in debrief) ----------
+export function drawStormSea(ctx, x, y, w, h, phase, opts = {}) {
+  const dawn = opts.dawn || 0; // 0 storm night .. 1 dawn calm
+  ctx.save();
+  ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+  // Sky gradient
+  ctx.fillStyle = grad(ctx, x, y, x, y + h * 0.62, dawn > 0.5
+    ? [[0, '#7fb2d9'], [0.55, '#f2c48d'], [1, '#ffd9a0']]
+    : [[0, '#0a1e38'], [0.55, '#173d63'], [1, '#2b6a8a']]);
+  ctx.fillRect(x, y, w, h * 0.62);
+  // Moon / low sun glow
+  const mx = x + w * 0.82, my = y + h * 0.16;
+  circle(ctx, mx, my, h * 0.16, dawn > 0.5 ? 'rgba(255,214,140,0.35)' : 'rgba(210,230,255,0.18)');
+  circle(ctx, mx, my, h * 0.055, dawn > 0.5 ? '#ffe3ae' : '#e8f2ff');
+  if (!dawn) { circle(ctx, mx - h * 0.025, my - h * 0.012, h * 0.045, '#122c4e'); } // crescent bite
+  // Storm clouds: layered dark ellipses drifting with phase
   for (let i = 0; i < 7; i++) {
-    const y = top + 60 + i * 48 + (state.staged ? 0 : Math.sin(state.tick / 18 + i) * 4);
-    ctx.beginPath();
-    for (let x = cx - gw / 2 + 24; x <= cx + gw / 2 - 24; x += 18) {
-      const yy = y + Math.sin(x / 34 + i * 2) * 5;
-      x === cx - gw / 2 + 24 ? ctx.moveTo(x, yy) : ctx.lineTo(x, yy);
+    const cx = x + ((rnd(i + 3) * 1.2 + phase * 0.004 * (i % 3 + 1)) % 1.2 - 0.1) * w;
+    const cy = y + h * (0.05 + rnd(i + 20) * 0.2);
+    ctx.fillStyle = dawn > 0.5 ? 'rgba(255,240,220,0.75)' : `rgba(10,24,46,${0.55 + rnd(i) * 0.3})`;
+    for (let j = 0; j < 4; j++) {
+      ctx.beginPath();
+      ctx.ellipse(cx + (j - 1.5) * w * 0.07, cy + Math.sin(j * 2 + i) * h * 0.015,
+        w * (0.09 - Math.abs(j - 1.5) * 0.018), h * 0.045, 0, 0, Math.PI * 2);
+      ctx.fill();
     }
-    ctx.stroke();
   }
-  // Iron bars
-  ctx.fillStyle = '#3d3a36';
-  for (let i = 0; i < 9; i++) {
-    const x = cx - gw / 2 + 26 + i * ((gw - 52) / 8);
-    ctx.fillRect(x - 6, top + 8, 12, gh - 8);
+  // Sea
+  const seaY = y + h * 0.6;
+  ctx.fillStyle = grad(ctx, x, seaY, x, y + h, dawn > 0.5
+    ? [[0, '#3f7ea6'], [1, '#1d4e6e']]
+    : [[0, '#14506e'], [1, '#082a44']]);
+  ctx.fillRect(x, seaY, w, h * 0.4);
+  // Wave layers with foam crests
+  for (let layer = 0; layer < 4; layer++) {
+    const baseY = seaY + h * (0.05 + layer * 0.09);
+    const amp = h * (0.018 + layer * 0.008);
+    ctx.beginPath(); ctx.moveTo(x, y + h);
+    for (let px = 0; px <= w; px += 8) {
+      const wy = baseY + Math.sin(px / (46 + layer * 14) + phase * (0.7 + layer * 0.22) + layer * 2) * amp;
+      ctx.lineTo(x + px, wy);
+    }
+    ctx.lineTo(x + w, y + h); ctx.closePath();
+    ctx.fillStyle = `rgba(${10 + layer * 8},${52 + layer * 14},${84 + layer * 16},${0.55 + layer * 0.13})`;
+    ctx.fill();
+    // foam dashes on crests
+    ctx.strokeStyle = `rgba(235,248,255,${0.35 + layer * 0.16})`;
+    ctx.lineWidth = 2 + layer;
+    ctx.lineCap = 'round';
+    for (let px = 10; px < w; px += 34 + layer * 10) {
+      const wy = baseY + Math.sin(px / (46 + layer * 14) + phase * (0.7 + layer * 0.22) + layer * 2) * amp;
+      ctx.beginPath(); ctx.moveTo(x + px, wy); ctx.lineTo(x + px + 16 + layer * 4, wy - 1); ctx.stroke();
+    }
   }
-  ctx.fillRect(cx - gw / 2, top + 120, gw, 16);
-  ctx.fillRect(cx - gw / 2, top + 270, gw, 16);
-  // Chain + padlock across the gate
-  ctx.strokeStyle = '#2e2b28'; ctx.lineWidth = 9;
+  ctx.restore();
+  return seaY;
+}
+
+export function drawRocks(ctx, x, y, s, phase) {
+  // Jagged black rocks with foam bursting at the base.
+  const pts = [[0, 0], [0.18, -0.55], [0.34, -0.3], [0.5, -0.85], [0.66, -0.42], [0.84, -0.62], [1, 0]]
+    .map(([px, py]) => [x + px * s, y + py * s * 0.62]);
+  poly(ctx, pts, '#101c28');
+  poly(ctx, pts.map(([px, py], i) => [px, py + (i % 2 ? 6 : 2)]).slice(1, 6), 'rgba(120,170,205,0.25)');
+  ctx.strokeStyle = 'rgba(240,250,255,0.9)'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+  for (let i = 0; i < 6; i++) {
+    const fx = x + s * (0.08 + i * 0.16);
+    const fy = y - 2 - Math.abs(Math.sin(phase * 1.6 + i * 1.7)) * s * 0.1;
+    ctx.beginPath(); ctx.moveTo(fx, y + 4); ctx.quadraticCurveTo(fx + 8, fy, fx + 20, y + 2); ctx.stroke();
+    circle(ctx, fx + 10, fy - 4, 3.2, 'rgba(240,250,255,0.85)');
+  }
+}
+
+export function drawShip(ctx, x, y, s, phase, opts = {}) {
+  // Steamship silhouette, lit portholes, funnel smoke, wake. s = hull length.
+  const bob = Math.sin(phase * 0.9) * s * 0.012;
+  const tilt = Math.sin(phase * 0.9 + 0.6) * 0.02;
+  ctx.save(); ctx.translate(x, y + bob); ctx.rotate(tilt);
+  const u = s / 100;
+  // wake
+  ctx.strokeStyle = 'rgba(230,246,255,0.55)'; ctx.lineWidth = 3 * u; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(-52 * u, 12 * u); ctx.quadraticCurveTo(-78 * u, 16 * u, -104 * u, 13 * u); ctx.stroke();
+  // hull
+  poly(ctx, [[-50, -2], [38, -2], [52, 6], [40, 13], [-38, 13], [-50, 5]].map(([px, py]) => [px * u, py * u]), '#0d1826');
+  ctx.fillStyle = '#7e2f26'; ctx.fillRect(-46 * u, 8 * u, 88 * u, 3.4 * u); // waterline stripe
+  // superstructure + funnel + masts
+  ctx.fillStyle = '#16263a';
+  ctx.fillRect(-26 * u, -14 * u, 40 * u, 12 * u);
+  ctx.fillRect(-18 * u, -22 * u, 24 * u, 9 * u);
+  ctx.fillStyle = '#0d1826'; ctx.fillRect(10 * u, -30 * u, 8 * u, 18 * u);
+  ctx.fillStyle = '#c9973f'; ctx.fillRect(10 * u, -30 * u, 8 * u, 3.4 * u);
+  ctx.strokeStyle = '#0d1826'; ctx.lineWidth = 2.4 * u;
+  ctx.beginPath(); ctx.moveTo(-40 * u, -2 * u); ctx.lineTo(-40 * u, -34 * u); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(34 * u, -2 * u); ctx.lineTo(34 * u, -30 * u); ctx.stroke();
+  ctx.lineWidth = 1.1 * u; ctx.strokeStyle = 'rgba(13,24,38,0.8)';
+  ctx.beginPath(); ctx.moveTo(-40 * u, -34 * u); ctx.lineTo(14 * u, -28 * u); ctx.lineTo(34 * u, -30 * u); ctx.stroke();
+  // lit windows + portholes
+  for (let i = 0; i < 6; i++) circle(ctx, (-40 + i * 15) * u, 4.5 * u, 1.9 * u, '#ffd98a');
+  for (let i = 0; i < 5; i++) ctx.fillStyle = '#ffe9b0', ctx.fillRect((-22 + i * 8) * u, -11 * u, 4.4 * u, 4.4 * u);
+  circle(ctx, -40 * u, -36 * u, 2.4 * u, '#ff5a4a'); // mast light
+  // smoke puffs drifting
+  for (let i = 0; i < 5; i++) {
+    const t = (phase * 0.14 + i / 5) % 1;
+    circle(ctx, (14 - t * 34) * u, (-32 - t * 16) * u, (3 + t * 7) * u, `rgba(200,215,230,${0.34 * (1 - t)})`);
+  }
+  ctx.restore();
+  if (opts.label) {
+    ctx.fillStyle = '#2e9e5b'; rr(ctx, x - 62, y - s * 0.42 - 17, 124, 34, 17); ctx.fill();
+    text(ctx, opts.label, x, y - s * 0.42 + 1, 19, '#ffffff', 'center', '900');
+  }
+}
+
+// ---------- Fresnel lens ----------
+export function drawLens(ctx, cx, cy, r, brightness, phase) {
+  // Halo
+  circle(ctx, cx, cy, r * 2.05, radial(ctx, cx, cy, r * 2.05, [
+    [0, `rgba(255,190,80,${0.5 * brightness})`],
+    [0.45, `rgba(255,160,50,${0.2 * brightness})`],
+    [1, 'rgba(255,150,40,0)'],
+  ]));
+  // Brass frame + prism rings
+  circle(ctx, cx, cy, r + 10, '#6e4f1e');
+  circle(ctx, cx, cy, r + 4, BRASS);
+  const rings = 6;
+  for (let i = rings; i >= 1; i--) {
+    const rr2 = (r * i) / rings;
+    const warm = 0.55 + 0.45 * brightness;
+    ctx.fillStyle = i % 2
+      ? `rgba(${Math.round(255 * warm)},${Math.round(196 * warm)},92,1)`
+      : `rgba(${Math.round(244 * warm)},${Math.round(158 * warm)},58,1)`;
+    ctx.beginPath(); ctx.arc(cx, cy, rr2, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(140,88,24,0.5)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(cx, cy, rr2, 0, Math.PI * 2); ctx.stroke();
+  }
+  // Vertical prism facets
+  ctx.strokeStyle = 'rgba(120,72,20,0.4)'; ctx.lineWidth = 2;
+  for (let i = -3; i <= 3; i++) {
+    if (!i) continue;
+    const dx = (i / 4) * r;
+    const dy = Math.sqrt(Math.max(0, r * r - dx * dx));
+    ctx.beginPath(); ctx.moveTo(cx + dx, cy - dy); ctx.lineTo(cx + dx, cy + dy); ctx.stroke();
+  }
+  // Burning core + flame flicker
+  const flick = 1 + Math.sin(phase * 9) * 0.05 + Math.sin(phase * 23) * 0.03;
+  circle(ctx, cx, cy, r * 0.34 * flick, radial(ctx, cx, cy, r * 0.34 * flick, [
+    [0, '#fffbe8'], [0.5, '#ffe9a8'], [1, 'rgba(255,180,60,0)'],
+  ]));
+  // Glass highlight sweep
+  ctx.save();
+  ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.clip();
+  ctx.fillStyle = 'rgba(255,255,255,0.20)';
+  ctx.beginPath(); ctx.ellipse(cx - r * 0.42, cy - r * 0.45, r * 0.42, r * 0.2, -0.7, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+  // Frame bolts
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    circle(ctx, cx + Math.cos(a) * (r + 7), cy + Math.sin(a) * (r + 7), 3, '#4a3512');
+  }
+}
+
+export function drawBeam(ctx, x, y, tx, ty, spread, brightness) {
+  const ang = Math.atan2(ty - y, tx - x);
+  const len = Math.hypot(tx - x, ty - y);
+  ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
+  const g = grad(ctx, 0, 0, len, 0, [
+    [0, `rgba(255,224,150,${0.85 * brightness})`],
+    [0.6, `rgba(255,200,100,${0.45 * brightness})`],
+    [1, 'rgba(255,190,90,0)'],
+  ]);
+  poly(ctx, [[0, -6], [len, -spread], [len, spread], [0, 6]], g);
+  poly(ctx, [[0, -2.5], [len, -spread * 0.42], [len, spread * 0.42], [0, 2.5]],
+    `rgba(255,246,210,${0.55 * brightness})`);
+  ctx.restore();
+}
+
+// ---------- keeper ----------
+export function drawKeeper(ctx, x, feetY, hgt, pose, phase, opts = {}) {
+  const u = hgt / 100; // design units: 100 tall
+  const bob = Math.sin(phase * 2.1) * 0.9 * u; // breathing
+  const sway = Math.sin(phase * 1.05) * 0.012;
+  ctx.save(); ctx.translate(x, feetY + bob); ctx.rotate(sway);
+  // shadow
+  ctx.fillStyle = 'rgba(0,0,0,0.35)';
+  ctx.beginPath(); ctx.ellipse(0, 1.5 * u, 20 * u, 3.4 * u, 0, 0, Math.PI * 2); ctx.fill();
+  // boots + legs
+  ctx.fillStyle = '#1c2733';
+  rr(ctx, -13 * u, -16 * u, 9 * u, 15 * u, 2 * u); ctx.fill();
+  rr(ctx, 4 * u, -16 * u, 9 * u, 15 * u, 2 * u); ctx.fill();
+  ctx.fillStyle = '#0f1720';
+  rr(ctx, -15 * u, -4.5 * u, 13 * u, 4.5 * u, 2 * u); ctx.fill();
+  rr(ctx, 3 * u, -4.5 * u, 13 * u, 4.5 * u, 2 * u); ctx.fill();
+  // raincoat body: flared trapezoid with warm/cool shading
+  const coat = grad(ctx, -20 * u, 0, 20 * u, 0, [
+    [0, '#c47f12'], [0.32, '#f2b01e'], [0.62, '#ffc93c'], [1, '#d98e10'],
+  ]);
   ctx.beginPath();
-  ctx.moveTo(cx - gw / 2 - 6, top + 176);
-  ctx.quadraticCurveTo(cx, top + 232, cx + gw / 2 + 6, top + 176);
-  ctx.stroke();
-  drawPadlock(ctx, cx, top + 216, 54);
-  // Brass keypad on the gate frame
-  const kx = cx + gw / 2 + 44, ky = top + 210;
-  ctx.fillStyle = BRASS; rr(ctx, kx - 42, ky - 62, 84, 124, 10); ctx.fill();
-  ctx.strokeStyle = BRASS_D; ctx.lineWidth = 4; ctx.stroke();
-  ctx.fillStyle = '#173f3d'; rr(ctx, kx - 30, ky - 50, 60, 30, 4); ctx.fill();
-  text(ctx, state.keypadOpen ? (state.keypadEntry || '····') : '····', kx, ky - 34, 22, '#7fe8dc', 'center', '900', 'monospace');
-  for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) {
-    ctx.fillStyle = PAPER;
-    ctx.beginPath(); ctx.arc(kx - 24 + c * 24, ky + 2 + r * 24, 9, 0, Math.PI * 2); ctx.fill();
-    text(ctx, String(r * 3 + c + 1), kx - 24 + c * 24, ky + 3 + r * 24, 13, INK, 'center', '900', 'Helvetica, Arial, sans-serif');
+  ctx.moveTo(-13 * u, -72 * u);
+  ctx.quadraticCurveTo(-19 * u, -40 * u, -20 * u, -13 * u);
+  ctx.quadraticCurveTo(0, -8.5 * u, 20 * u, -13 * u);
+  ctx.quadraticCurveTo(19 * u, -40 * u, 13 * u, -72 * u);
+  ctx.quadraticCurveTo(0, -77 * u, -13 * u, -72 * u);
+  ctx.closePath(); ctx.fillStyle = coat; ctx.fill();
+  ctx.strokeStyle = 'rgba(90,52,4,0.55)'; ctx.lineWidth = 1.4 * u; ctx.stroke();
+  // coat shading folds
+  ctx.strokeStyle = 'rgba(146,90,8,0.5)'; ctx.lineWidth = 1.6 * u; ctx.lineCap = 'round';
+  for (const fx of [-11, -4, 5, 12]) {
+    ctx.beginPath(); ctx.moveTo(fx * u, -46 * u);
+    ctx.quadraticCurveTo((fx + 1.5) * u, -30 * u, (fx + 2.5) * u, -15 * u); ctx.stroke();
   }
-}
+  // red scarf at the neck
+  ctx.fillStyle = '#b3311f';
+  rr(ctx, -11 * u, -74 * u, 22 * u, 6 * u, 3 * u); ctx.fill();
+  poly(ctx, [[4 * u, -69 * u], [11 * u, -69 * u], [9 * u, -54 * u], [3 * u, -56 * u]], '#9c2a1a');
+  // belt + buttons + pocket
+  ctx.fillStyle = '#5d3c10'; ctx.fillRect(-16.5 * u, -38 * u, 33 * u, 4.6 * u);
+  ctx.fillStyle = BRASS; rr(ctx, -3.4 * u, -38.6 * u, 6.8 * u, 5.8 * u, 1.2 * u); ctx.fill();
+  ctx.fillStyle = '#3a2a12';
+  for (let i = 0; i < 3; i++) circle(ctx, 0, (-66 + i * 8) * u, 1.5 * u, '#3a2a12');
+  ctx.strokeStyle = 'rgba(90,52,4,0.7)'; ctx.lineWidth = 1.3 * u;
+  rr(ctx, -15 * u, -30 * u, 9 * u, 8 * u, 1.5 * u); ctx.stroke();
+  // rim light: warm edge on lamp side (left), cool storm edge right
+  ctx.strokeStyle = 'rgba(255,220,140,0.95)'; ctx.lineWidth = 2.2 * u;
+  ctx.beginPath(); ctx.moveTo(-13 * u, -71 * u);
+  ctx.quadraticCurveTo(-19 * u, -40 * u, -20 * u, -14 * u); ctx.stroke();
+  ctx.strokeStyle = 'rgba(150,200,240,0.75)';
+  ctx.beginPath(); ctx.moveTo(13 * u, -71 * u);
+  ctx.quadraticCurveTo(19 * u, -40 * u, 20 * u, -14 * u); ctx.stroke();
 
-export function drawPadlock(ctx, x, y, s) {
-  ctx.strokeStyle = '#4a4642'; ctx.lineWidth = s * 0.16;
-  ctx.beginPath(); ctx.arc(x, y - s * 0.28, s * 0.3, Math.PI, 0); ctx.stroke();
-  ctx.fillStyle = BRASS; rr(ctx, x - s / 2, y - s * 0.28, s, s * 0.78, 8); ctx.fill();
-  ctx.strokeStyle = BRASS_D; ctx.lineWidth = 3; ctx.stroke();
-  ctx.fillStyle = INK;
-  ctx.beginPath(); ctx.arc(x, y + s * 0.08, s * 0.11, 0, Math.PI * 2); ctx.fill();
-  ctx.fillRect(x - s * 0.05, y + s * 0.08, s * 0.1, s * 0.24);
-}
-
-function drawWallClock(ctx, state) {
-  const x = 368, y = SCENE.y + 134;
-  ctx.fillStyle = PAPER; ctx.beginPath(); ctx.arc(x, y, 46, 0, Math.PI * 2); ctx.fill();
-  ctx.strokeStyle = WOOD_D; ctx.lineWidth = 7; ctx.stroke();
-  // Hands stopped at 4:19, second hand on 2 — the clock agrees with the shelf marks.
-  const hand = (angle, len, width, color) => {
-    ctx.strokeStyle = color; ctx.lineWidth = width;
-    ctx.beginPath(); ctx.moveTo(x, y);
-    ctx.lineTo(x + Math.sin(angle) * len, y - Math.cos(angle) * len); ctx.stroke();
+  // arms by pose (sleeve = thick round line, hand = skin circle)
+  const sleeve = (x0, y0, x1, y1, x2, y2) => {
+    ctx.strokeStyle = '#eaa51a'; ctx.lineWidth = 8.5 * u; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(x0 * u, y0 * u);
+    ctx.quadraticCurveTo(x1 * u, y1 * u, x2 * u, y2 * u); ctx.stroke();
+    ctx.strokeStyle = 'rgba(146,90,8,0.55)'; ctx.lineWidth = 2 * u;
+    ctx.beginPath(); ctx.moveTo(x0 * u, (y0 + 3) * u);
+    ctx.quadraticCurveTo(x1 * u, (y1 + 3) * u, x2 * u, (y2 + 2) * u); ctx.stroke();
+    circle(ctx, x2 * u, y2 * u, 3.6 * u, '#e8b08a');
   };
-  hand((4.32 / 12) * Math.PI * 2, 24, 7, INK);
-  hand((19 / 60) * Math.PI * 2, 36, 5, INK);
-  hand((2 / 12) * Math.PI * 2, 38, 3, RED);
-  void state;
-}
+  if (pose === 'crank') {
+    // right arm up holding the brass key; left arm circling the crank
+    sleeve(12, -68, 24, -80, 28, -94);
+    drawKeyIcon(ctx, 28 * u, -99 * u, 11 * u, '#ffd98a');
+    const a = phase * 2.6;
+    sleeve(-12, -68, -26, -62, -40 + Math.cos(a) * 4.5, -36 + Math.sin(a) * 4.5);
+  } else if (pose === 'pour') {
+    sleeve(-12, -68, -22, -58, -16, -46);
+    sleeve(12, -68, 24, -64, 27, -54);
+    // tilted oil can in right hand + oil stream
+    ctx.save(); ctx.translate(30 * u, -57 * u); ctx.rotate(-0.75);
+    ctx.fillStyle = '#c9973f'; rr(ctx, -6.5 * u, -9 * u, 13 * u, 18 * u, 2.5 * u); ctx.fill();
+    ctx.strokeStyle = '#5d3c10'; ctx.lineWidth = 1.4 * u; ctx.stroke();
+    ctx.fillStyle = '#8a5a20'; ctx.fillRect(-2 * u, -13.5 * u, 4 * u, 5 * u);
+    text(ctx, 'OIL', 0, 0.5 * u, 5.2 * u, '#3a2a12', 'center', '900');
+    ctx.restore();
+    ctx.strokeStyle = 'rgba(255,196,80,0.98)'; ctx.lineWidth = 2.6 * u;
+    ctx.beginPath(); ctx.moveTo(33 * u, -63 * u);
+    ctx.quadraticCurveTo(38 * u, -52 * u, 37 * u, -40 * u); ctx.stroke();
+  } else if (pose === 'wave') {
+    const wv = Math.sin(phase * 5.2) * 4;
+    sleeve(12, -68, 24, -82, 26 + wv, -96);
+    sleeve(-12, -68, -21, -54, -19, -40);
+  } else { // keypad: right arm reaching forward, left arm down
+    sleeve(12, -68, 26, -66, 34, -60 + Math.sin(phase * 3.4) * 1.6);
+    sleeve(-12, -68, -21, -54, -18, -41);
+  }
 
-function drawDeskAndProps(ctx, state) {
-  const baseY = SCENE.y + SCENE.h;
-  // Archivist desk, foreground centre-left
-  ctx.fillStyle = WOOD_D; rr(ctx, 300, baseY - 168, 330, 26, 6); ctx.fill();
-  ctx.fillStyle = WOOD; rr(ctx, 318, baseY - 142, 294, 92, 6); ctx.fill();
-  ctx.fillStyle = WOOD_D;
-  rr(ctx, 336, baseY - 128, 112, 30, 4); ctx.fill();
-  rr(ctx, 482, baseY - 128, 112, 30, 4); ctx.fill();
-  ctx.fillStyle = BRASS;
-  ctx.beginPath(); ctx.arc(392, baseY - 113, 7, 0, Math.PI * 2); ctx.arc(538, baseY - 113, 7, 0, Math.PI * 2); ctx.fill();
-  // Papers + lamp on the desk (the shelf-marks sign hangs clear of the water)
-  ctx.fillStyle = PAPER; rr(ctx, 356, baseY - 196, 130, 30, 3); ctx.fill();
-  ctx.strokeStyle = '#b8a888'; ctx.lineWidth = 2; ctx.stroke();
-  ctx.strokeStyle = '#b8a888';
-  for (let i = 0; i < 3; i++) {
-    ctx.beginPath(); ctx.moveTo(368, baseY - 188 + i * 8); ctx.lineTo(474, baseY - 188 + i * 8); ctx.stroke();
+  // head: face, grey beard, sou'wester hat
+  const hy = -84 * u;
+  circle(ctx, 0, hy, 10.5 * u, '#eec39c');
+  // beard
+  ctx.fillStyle = '#cfd6dd';
+  ctx.beginPath();
+  ctx.moveTo(-9.5 * u, hy + 1 * u);
+  ctx.quadraticCurveTo(-10 * u, hy + 13 * u, 0, hy + 16.5 * u);
+  ctx.quadraticCurveTo(10 * u, hy + 13 * u, 9.5 * u, hy + 1 * u);
+  ctx.quadraticCurveTo(4 * u, hy + 6.5 * u, 0, hy + 6.5 * u);
+  ctx.quadraticCurveTo(-4 * u, hy + 6.5 * u, -9.5 * u, hy + 1 * u);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(120,135,150,0.7)'; ctx.lineWidth = 1.1 * u;
+  for (const fx of [-6, -2.5, 1, 4.5, 7.5]) {
+    ctx.beginPath(); ctx.moveTo(fx * u, hy + 6 * u);
+    ctx.quadraticCurveTo((fx + 0.8) * u, hy + 11 * u, fx * u, hy + 14.5 * u); ctx.stroke();
   }
-  ctx.strokeStyle = BRASS_D; ctx.lineWidth = 6;
-  ctx.beginPath(); ctx.moveTo(586, baseY - 168); ctx.lineTo(566, baseY - 236); ctx.stroke();
-  ctx.fillStyle = '#2e7d6b';
-  ctx.beginPath(); ctx.moveTo(528, baseY - 236); ctx.lineTo(604, baseY - 236); ctx.lineTo(586, baseY - 268); ctx.lineTo(546, baseY - 268); ctx.closePath(); ctx.fill();
-  const glow = ctx.createRadialGradient(566, baseY - 230, 8, 566, baseY - 230, 130);
-  glow.addColorStop(0, 'rgba(255,214,120,0.55)'); glow.addColorStop(1, 'rgba(255,214,120,0)');
-  ctx.fillStyle = glow; ctx.fillRect(420, baseY - 370, 300, 280);
-  // The brass key glows on the desk until Mara takes it (staged: in her hand)
-  if (!state.inventory.includes('brass-key')) {
-    drawKeyIcon(ctx, 470, baseY - 212, 34, BRASS);
+  // nose + cheeks + worried eyes looking right (toward ship/door)
+  circle(ctx, 2.2 * u, hy + 1.5 * u, 2.3 * u, '#e0a878');
+  circle(ctx, -6.4 * u, hy + 2.6 * u, 2.6 * u, 'rgba(232,130,110,0.5)');
+  circle(ctx, 7.6 * u, hy + 2.6 * u, 2.6 * u, 'rgba(232,130,110,0.45)');
+  for (const ex of [-3.6, 4.6]) {
+    circle(ctx, ex * u, hy - 2.2 * u, 2.15 * u, '#ffffff');
+    circle(ctx, (ex + 0.9) * u, hy - 2.2 * u, 1.15 * u, INK);
   }
-  // Microfilm safe, foreground left, with padlock
-  ctx.fillStyle = '#4a5a5e'; rr(ctx, 66, baseY - 196, 168, 150, 12); ctx.fill();
-  ctx.strokeStyle = '#2e3a3e'; ctx.lineWidth = 5; ctx.stroke();
-  ctx.fillStyle = '#5d7076'; rr(ctx, 84, baseY - 178, 132, 114, 8); ctx.fill();
-  ctx.strokeStyle = BRASS; ctx.lineWidth = 7;
-  ctx.beginPath(); ctx.arc(150, baseY - 122, 30, 0, Math.PI * 2); ctx.stroke();
-  for (let i = 0; i < 3; i++) {
-    const a = i * Math.PI * 2 / 3 + 0.5;
-    ctx.beginPath(); ctx.moveTo(150, baseY - 122);
-    ctx.lineTo(150 + Math.cos(a) * 30, baseY - 122 + Math.sin(a) * 30); ctx.stroke();
+  ctx.strokeStyle = '#8a949e'; ctx.lineWidth = 1.7 * u; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(-6.2 * u, hy - 6.4 * u); ctx.lineTo(-1.2 * u, hy - 5 * u); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(7.4 * u, hy - 6.4 * u); ctx.lineTo(2.6 * u, hy - 5 * u); ctx.stroke();
+  // sou'wester: dome + wide brim, longer at back
+  ctx.fillStyle = grad(ctx, -14 * u, hy - 16 * u, 14 * u, hy, [[0, '#f7bc26'], [1, '#d98e10']]);
+  ctx.beginPath(); ctx.arc(0, hy - 5.5 * u, 10.8 * u, Math.PI, 0); ctx.closePath(); ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(0, hy - 5.2 * u, 16.5 * u, 3.6 * u, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = 'rgba(90,52,4,0.6)'; ctx.lineWidth = 1.2 * u;
+  ctx.beginPath(); ctx.ellipse(0, hy - 5.2 * u, 16.5 * u, 3.6 * u, 0, 0, Math.PI * 2); ctx.stroke();
+  ctx.fillStyle = '#5d3c10'; ctx.fillRect(-10.8 * u, hy - 8.6 * u, 21.6 * u, 2.6 * u);
+  // chin strap + rain drips off brim
+  ctx.strokeStyle = 'rgba(93,60,16,0.85)'; ctx.lineWidth = 1.2 * u;
+  ctx.beginPath(); ctx.moveTo(-11 * u, hy - 4 * u); ctx.quadraticCurveTo(-8 * u, hy + 7 * u, -3 * u, hy + 8.5 * u); ctx.stroke();
+  ctx.strokeStyle = 'rgba(180,220,250,0.85)'; ctx.lineWidth = 1.4 * u;
+  for (const dx of [-15, 14.5]) {
+    const drip = ((phase * 0.7 + (dx > 0 ? 0.4 : 0)) % 1) * 7;
+    ctx.beginPath(); ctx.moveTo(dx * u, hy - 3 * u + drip * u); ctx.lineTo(dx * u, hy + 1 * u + drip * u); ctx.stroke();
   }
-  drawPadlock(ctx, 216, baseY - 176, 40);
-  // Map cabinet, foreground right, with padlock
-  ctx.fillStyle = WOOD; rr(ctx, 756, baseY - 210, 196, 164, 10); ctx.fill();
-  ctx.strokeStyle = WOOD_D; ctx.lineWidth = 5; ctx.stroke();
-  for (let i = 0; i < 3; i++) {
-    ctx.fillStyle = '#8a5a33'; rr(ctx, 772, baseY - 194 + i * 52, 164, 40, 5); ctx.fill();
-    ctx.fillStyle = PAPER; rr(ctx, 812, baseY - 186 + i * 52, 84, 22, 3); ctx.fill();
-    text(ctx, ['MAPS', 'FOLIOS', 'CHARTS'][i], 854, baseY - 174 + i * 52, 16, INK, 'center', '900', 'Helvetica, Arial, sans-serif');
-  }
-  drawPadlock(ctx, 912, baseY - 196, 40);
-  // Red valve wheel on a pipe, clear of the keypad, above the map cabinet
-  const vx = 884, vy = SCENE.y + 222;
-  ctx.strokeStyle = '#6d7a7d'; ctx.lineWidth = 20;
-  ctx.beginPath(); ctx.moveTo(vx, vy); ctx.lineTo(vx, baseY - 210); ctx.stroke();
-  drawValveWheel(ctx, vx, vy, 56);
-}
-
-export function tag(ctx, str, x, y) {
-  ctx.font = '900 16px Helvetica, Arial, sans-serif';
-  const w = ctx.measureText(str).width + 20;
-  ctx.fillStyle = 'rgba(253,246,227,0.95)';
-  rr(ctx, x - w / 2, y - 15, w, 30, 15); ctx.fill();
-  ctx.strokeStyle = BRASS_D; ctx.lineWidth = 2; ctx.stroke();
-  text(ctx, str, x, y + 1, 16, INK, 'center', '900', 'Helvetica, Arial, sans-serif');
+  ctx.restore();
 }
 
 export function drawKeyIcon(ctx, x, y, s, color = BRASS) {
-  ctx.strokeStyle = color; ctx.lineWidth = s * 0.18;
-  ctx.beginPath(); ctx.arc(x - s * 0.55, y, s * 0.42, 0, Math.PI * 2); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(x - s * 0.15, y); ctx.lineTo(x + s * 0.95, y); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(x + s * 0.6, y); ctx.lineTo(x + s * 0.6, y + s * 0.42);
-  ctx.moveTo(x + s * 0.92, y); ctx.lineTo(x + s * 0.92, y + s * 0.5); ctx.stroke();
-}
-
-export function drawValveWheel(ctx, x, y, r) {
-  // Cast-iron wheel: shadowed rim, lit upper arc, tapered spokes with
-  // highlight, brass hub with centre bolt and grease sheen.
-  ctx.lineCap = 'round';
-  ctx.strokeStyle = '#7e1f16'; ctx.lineWidth = r * 0.24;
-  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.stroke();
-  ctx.strokeStyle = RED; ctx.lineWidth = r * 0.17;
-  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.stroke();
-  ctx.strokeStyle = 'rgba(255,190,170,0.65)'; ctx.lineWidth = r * 0.06;
-  ctx.beginPath(); ctx.arc(x, y, r - r * 0.03, Math.PI * 1.08, Math.PI * 1.62); ctx.stroke();
-  ctx.strokeStyle = 'rgba(90,16,10,0.55)';
-  ctx.beginPath(); ctx.arc(x, y, r + r * 0.03, Math.PI * 0.12, Math.PI * 0.62); ctx.stroke();
-  for (let i = 0; i < 4; i++) {
-    const a = i * Math.PI / 4 + 0.4;
-    ctx.strokeStyle = '#7e1f16'; ctx.lineWidth = r * 0.17;
-    ctx.beginPath();
-    ctx.moveTo(x - Math.cos(a) * r, y - Math.sin(a) * r);
-    ctx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r);
-    ctx.stroke();
-    ctx.strokeStyle = RED; ctx.lineWidth = r * 0.11;
-    ctx.beginPath();
-    ctx.moveTo(x - Math.cos(a) * r, y - Math.sin(a) * r - r * 0.02);
-    ctx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r - r * 0.02);
-    ctx.stroke();
-  }
-  const hubGrad = ctx.createRadialGradient(x - r * 0.08, y - r * 0.08, r * 0.04, x, y, r * 0.26);
-  hubGrad.addColorStop(0, '#e3b45c'); hubGrad.addColorStop(1, '#8a6420');
-  ctx.fillStyle = hubGrad; ctx.beginPath(); ctx.arc(x, y, r * 0.24, 0, Math.PI * 2); ctx.fill();
-  ctx.strokeStyle = BRASS_D; ctx.lineWidth = Math.max(2, r * 0.05); ctx.stroke();
-  ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(x, y, r * 0.08, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = 'rgba(255,240,200,0.85)';
-  ctx.beginPath(); ctx.arc(x - r * 0.09, y - r * 0.1, r * 0.045, 0, Math.PI * 2); ctx.fill();
-}
-
-function drawMara(ctx, state) {
-  // Mara Voss, big in the foreground: yellow raincoat, brass key raised toward
-  // the sluice gate, flood chart in her other hand, head turned to the lock.
-  // Waist (belt) sits at y=541, exactly the staged 92 cm waterline.
-  const x = 555, feetY = SCENE.y + SCENE.h - 16;
-  // v108: breathing bob + arm sway; staged freezes mid-motion.
-  const phase = state.staged ? 1.15 : state.tick / 26;
-  const bob = Math.sin(phase * 2) * 3;
-  const sway = Math.sin(phase) * 7;
-  const y = feetY + bob;              // 672 staged
-  const waistY = y - 131;             // 541 staged
-  const shoulderY = y - 218;          // 454
-  // Torch beam from her raised hand toward the gate padlock
-  const beam = ctx.createLinearGradient(x + 92, y - 226, x + 30, y - 330);
-  beam.addColorStop(0, 'rgba(255,226,150,0.45)'); beam.addColorStop(1, 'rgba(255,226,150,0)');
-  ctx.fillStyle = beam;
-  ctx.beginPath();
-  ctx.moveTo(x + 92, y - 226); ctx.lineTo(x - 120, y - 356); ctx.lineTo(x + 96, y - 356);
-  ctx.closePath(); ctx.fill();
-  // Raincoat body
-  ctx.fillStyle = '#e8a91c';
-  ctx.beginPath();
-  ctx.moveTo(x - 72, y); ctx.lineTo(x - 54, shoulderY); ctx.lineTo(x + 54, shoulderY);
-  ctx.lineTo(x + 72, y); ctx.closePath(); ctx.fill();
-  ctx.fillStyle = '#d1940f';
-  ctx.beginPath();
-  ctx.moveTo(x + 54, shoulderY); ctx.lineTo(x + 72, y); ctx.lineTo(x + 30, y);
-  ctx.lineTo(x + 22, shoulderY); ctx.closePath(); ctx.fill();
-  // Collar, placket, buttons, belt at the waterline
-  ctx.fillStyle = '#c98a12';
-  ctx.beginPath();
-  ctx.moveTo(x - 30, shoulderY - 4); ctx.lineTo(x + 30, shoulderY - 4);
-  ctx.lineTo(x, shoulderY + 42); ctx.closePath(); ctx.fill();
-  ctx.strokeStyle = '#a86f08'; ctx.lineWidth = 4;
-  ctx.beginPath(); ctx.moveTo(x, shoulderY + 42); ctx.lineTo(x, y - 8); ctx.stroke();
-  ctx.fillStyle = WOOD_D;
-  [58, 84].forEach((dy) => {
-    ctx.beginPath(); ctx.arc(x + 14, shoulderY + dy, 5, 0, Math.PI * 2); ctx.fill();
-  });
-  ctx.fillStyle = '#8a5a12'; ctx.fillRect(x - 62, waistY - 10, 124, 18);
-  ctx.fillStyle = BRASS; rr(ctx, x - 14, waistY - 8, 28, 14, 3); ctx.fill();
-  // Left arm forward, holding the flood chart clear of the water
-  ctx.strokeStyle = '#e8a91c'; ctx.lineWidth = 26; ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.moveTo(x - 48, shoulderY + 18); ctx.lineTo(x - 96, waistY - 34); ctx.stroke();
-  ctx.fillStyle = '#f2c49b';
-  ctx.beginPath(); ctx.arc(x - 98, waistY - 36, 13, 0, Math.PI * 2); ctx.fill();
-  ctx.save();
-  ctx.translate(x - 118, waistY - 62); ctx.rotate(-0.14);
-  ctx.fillStyle = PAPER; rr(ctx, -44, -34, 88, 68, 4); ctx.fill();
-  ctx.strokeStyle = BRASS_D; ctx.lineWidth = 3; ctx.stroke();
-  ctx.strokeStyle = TEAL; ctx.lineWidth = 4;
-  ctx.beginPath();
-  for (let i = 0; i <= 4; i++) {
-    const px = -34 + i * 17, py = 18 - i * 9;
-    i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
-  }
-  ctx.stroke();
-  ctx.fillStyle = RED; ctx.beginPath(); ctx.arc(34, -18, 6, 0, Math.PI * 2); ctx.fill();
-  text(ctx, 'CHART', 0, -20, 15, WOOD_D, 'center', '900', 'Helvetica, Arial, sans-serif');
+  ctx.save(); ctx.translate(x, y); ctx.rotate(-0.5);
+  ctx.strokeStyle = color; ctx.lineWidth = s * 0.16; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.arc(-s * 0.32, 0, s * 0.3, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-s * 0.05, 0); ctx.lineTo(s * 0.62, 0); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(s * 0.42, 0); ctx.lineTo(s * 0.42, s * 0.3); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(s * 0.62, 0); ctx.lineTo(s * 0.62, s * 0.38); ctx.stroke();
   ctx.restore();
-  // Right arm raised, brass key up toward the gate
-  ctx.strokeStyle = '#e8a91c'; ctx.lineWidth = 26;
-  ctx.beginPath(); ctx.moveTo(x + 48, shoulderY + 18); ctx.lineTo(x + 86 + sway, shoulderY - 52); ctx.stroke();
-  ctx.fillStyle = '#f2c49b';
-  ctx.beginPath(); ctx.arc(x + 88 + sway, shoulderY - 56, 13, 0, Math.PI * 2); ctx.fill();
-  drawKeyIcon(ctx, x + 92 + sway, shoulderY - 86, 36, BRASS);
-  // Head, turned toward the gate: bun, side hair, determined face
-  const hx = x + 6, hy = shoulderY - 52;
-  ctx.fillStyle = '#4a2e1c';
-  ctx.beginPath(); ctx.arc(hx - 30, hy - 30, 17, 0, Math.PI * 2); ctx.fill();   // bun
-  ctx.fillRect(hx - 40, hy - 34, 16, 78);                                       // back hair
-  ctx.fillStyle = '#f2c49b';
-  ctx.beginPath(); ctx.arc(hx, hy, 37, 0, Math.PI * 2); ctx.fill();             // face
-  ctx.fillStyle = '#4a2e1c';
-  ctx.beginPath(); ctx.arc(hx - 6, hy - 18, 37, Math.PI * 0.95, Math.PI * 1.95); ctx.fill();
-  ctx.fillRect(hx - 42, hy - 16, 15, 58);
-  ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.moveTo(hx + 2, hy - 14); ctx.lineTo(hx + 16, hy - 10); ctx.stroke();  // brow
-  ctx.beginPath(); ctx.moveTo(hx + 22, hy - 12); ctx.lineTo(hx + 33, hy - 14); ctx.stroke();
-  ctx.fillStyle = INK;
-  ctx.beginPath(); ctx.arc(hx + 11, hy - 2, 4, 0, Math.PI * 2); ctx.fill();
-  ctx.beginPath(); ctx.arc(hx + 28, hy - 3, 3.6, 0, Math.PI * 2); ctx.fill();
-  ctx.strokeStyle = '#c98a5e'; ctx.lineWidth = 3;
-  ctx.beginPath(); ctx.moveTo(hx + 24, hy + 4); ctx.lineTo(hx + 20, hy + 13); ctx.stroke();  // nose
-  ctx.strokeStyle = INK; ctx.lineWidth = 3.6;
-  ctx.beginPath(); ctx.arc(hx + 16, hy + 24, 10, 0.1 * Math.PI, 0.75 * Math.PI); ctx.stroke(); // set mouth
-  ctx.fillStyle = 'rgba(220,120,90,0.45)';
-  ctx.beginPath(); ctx.arc(hx - 2, hy + 14, 9, 0, Math.PI * 2); ctx.fill();     // cheek
 }
 
-// The rendered waterline is the state: 1.6 px per cm of waterLevelCm, so a
-// priced action visibly lifts the line (hint 2 = +15 cm = +24 px).
-export const WATER_PX_PER_CM = 1.6;
-export function waterlineY(state) {
-  return SCENE.y + SCENE.h - Math.min(140, state.waterLevelCm) * WATER_PX_PER_CM;
-}
-
-function drawWater(ctx, state) {
-  const bottom = SCENE.y + SCENE.h;
-  const levelY = waterlineY(state);
-  const wave = (x) => levelY + Math.sin(x / 46 + (state.staged ? 0 : state.tick / 16)) * 4;
-  const grad = ctx.createLinearGradient(0, levelY, 0, bottom);
-  grad.addColorStop(0, 'rgba(47,168,160,0.58)');
-  grad.addColorStop(1, 'rgba(13,84,82,0.88)');
-  ctx.fillStyle = grad;
+export function drawPadlock(ctx, x, y, s, open, label) {
+  // Giant padlock centred at x,y; s = body width.
+  const bw = s, bh = s * 0.82;
+  // shackle
+  ctx.strokeStyle = '#aeb9c4'; ctx.lineWidth = s * 0.17; ctx.lineCap = 'round';
   ctx.beginPath();
-  ctx.moveTo(0, bottom);
-  for (let x = 0; x <= SCENE.w; x += 16) ctx.lineTo(x, wave(x));
-  ctx.lineTo(SCENE.w, bottom);
-  ctx.closePath(); ctx.fill();
-  // Hard bright waterline across the whole room, plus a foam line under it
-  ctx.strokeStyle = 'rgba(225,255,250,0.98)'; ctx.lineWidth = 6;
-  ctx.beginPath();
-  for (let x = 0; x <= SCENE.w; x += 16) x === 0 ? ctx.moveTo(x, wave(x)) : ctx.lineTo(x, wave(x));
+  if (open) ctx.arc(x - s * 0.18, y - bh * 0.52, s * 0.3, Math.PI * 1.05, Math.PI * 2.15);
+  else ctx.arc(x, y - bh * 0.5, s * 0.3, Math.PI, 0);
   ctx.stroke();
-  ctx.strokeStyle = 'rgba(160,240,230,0.55)'; ctx.lineWidth = 3;
+  ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = s * 0.05;
   ctx.beginPath();
-  for (let x = 0; x <= SCENE.w; x += 16) {
-    const y = wave(x) + 11;
-    x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
-  }
+  if (open) ctx.arc(x - s * 0.18, y - bh * 0.52, s * 0.3, Math.PI * 1.15, Math.PI * 1.7);
+  else ctx.arc(x, y - bh * 0.5, s * 0.3, Math.PI * 1.08, Math.PI * 1.62);
   ctx.stroke();
-  // Warm reflections and ripple rings on the surface
-  ctx.strokeStyle = 'rgba(255,220,150,0.55)'; ctx.lineWidth = 5; ctx.lineCap = 'round';
-  for (let i = 0; i < 26; i++) {
-    const x = 40 + i * 38 + (i % 3) * 9;
-    const y = levelY + 24 + (i % 5) * 26;
-    if (y > bottom - 14) continue;
-    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 22, y); ctx.stroke();
+  // body
+  const body = grad(ctx, x - bw / 2, y - bh / 2, x + bw / 2, y + bh / 2,
+    open ? [[0, '#e8c56a'], [0.5, '#c9973f'], [1, '#9a6f24']]
+         : [[0, '#f0cd72'], [0.5, '#d9a83e'], [1, '#a8781f']]);
+  rr(ctx, x - bw / 2, y - bh / 2, bw, bh, s * 0.14); ctx.fillStyle = body; ctx.fill();
+  ctx.strokeStyle = '#6e4f1e'; ctx.lineWidth = 3; ctx.stroke();
+  rr(ctx, x - bw / 2 + 6, y - bh / 2 + 6, bw - 12, bh - 12, s * 0.1);
+  ctx.strokeStyle = 'rgba(110,79,30,0.55)'; ctx.lineWidth = 2; ctx.stroke();
+  // keyhole
+  circle(ctx, x, y - bh * 0.08, s * 0.13, '#2a1d08');
+  poly(ctx, [[x - s * 0.07, y], [x + s * 0.07, y], [x + s * 0.11, y + bh * 0.3], [x - s * 0.11, y + bh * 0.3]], '#2a1d08');
+  for (const [rx, ry] of [[-0.38, -0.32], [0.38, -0.32], [-0.38, 0.32], [0.38, 0.32]]) {
+    circle(ctx, x + rx * bw, y + ry * bh, 3.4, '#6e4f1e');
   }
-  ctx.strokeStyle = 'rgba(225,255,250,0.5)'; ctx.lineWidth = 3;
-  [[180, 34], [392, 58], [812, 40], [918, 76]].forEach(([x, dy]) => {
-    ctx.beginPath(); ctx.ellipse(x, levelY + dy, 44, 9, 0, 0, Math.PI * 2); ctx.stroke();
-    ctx.beginPath(); ctx.ellipse(x, levelY + dy, 24, 5, 0, 0, Math.PI * 2); ctx.stroke();
-  });
-  // Floating paper
-  ctx.fillStyle = 'rgba(253,246,227,0.92)';
-  [[210, 52], [430, 84], [760, 62], [900, 104]].forEach(([x, dy], i) => {
-    if (levelY + dy > bottom - 16) return;
-    ctx.save(); ctx.translate(x, levelY + dy); ctx.rotate((i - 1.5) * 0.16);
-    ctx.fillRect(-26, -8, 52, 16); ctx.restore();
-  });
-  return levelY;
-}
-
-function drawMantraBanner(ctx, room) {
-  // The identity mechanic as a hung sign over the room: readable at thumbnail.
-  ctx.fillStyle = '#173f3d'; ctx.fillRect(0, SCENE.y, SCENE.w, 78);
-  ctx.fillStyle = BRASS; ctx.fillRect(0, SCENE.y + 78, SCENE.w, 5);
-  ctx.strokeStyle = BRASS; ctx.lineWidth = 3;
-  [70, SCENE.w - 70].forEach((x) => {
-    ctx.beginPath(); ctx.moveTo(x, SCENE.y); ctx.lineTo(x, SCENE.y + 14); ctx.stroke();
-    ctx.fillStyle = BRASS; ctx.beginPath(); ctx.arc(x, SCENE.y + 18, 5, 0, Math.PI * 2); ctx.fill();
-  });
-  text(ctx, 'EVERY CLUE COSTS WATER', SCENE.w / 2, SCENE.y + 34, 45, '#fdf6e3', 'center', '900');
-  text(ctx, room.name, SCENE.w / 2, SCENE.y + 66, 16, '#7fe8dc', 'center', '900',
-    'Helvetica, Arial, sans-serif');
-}
-
-function drawWaterGauge(ctx, state, levelY) {
-  // Vertical gauge on the scene edge: the live level, the paid water, and
-  // where the next hint would push the line.
-  const gx = 972, gw = 30, top = 214, bottom = 652, maxCm = 120;
-  const yFor = (cm) => bottom - (Math.min(maxCm, cm) / maxCm) * (bottom - top);
-  ctx.fillStyle = 'rgba(253,246,227,0.96)';
-  rr(ctx, gx - 34, top - 34, gw + 46, bottom - top + 52, 12); ctx.fill();
-  ctx.strokeStyle = BRASS_D; ctx.lineWidth = 3; ctx.stroke();
-  text(ctx, 'cm', gx + gw / 2, top - 18, 17, WOOD_D, 'center', '900', 'Helvetica, Arial, sans-serif');
-  ctx.fillStyle = '#d8e8e2'; rr(ctx, gx, top, gw, bottom - top, 6); ctx.fill();
-  const fillTop = yFor(state.waterLevelCm);
-  const grad = ctx.createLinearGradient(0, fillTop, 0, bottom);
-  grad.addColorStop(0, TEAL_L); grad.addColorStop(1, '#0f5f5c');
-  ctx.fillStyle = grad; rr(ctx, gx, fillTop, gw, bottom - fillTop, 6); ctx.fill();
-  // Paid water shown as the red band at the top of the fill
-  if (state.waterPaidCm > 0) {
-    ctx.fillStyle = 'rgba(194,59,46,0.85)';
-    const paidBottom = yFor(state.waterLevelCm - state.waterPaidCm);
-    ctx.fillRect(gx, fillTop, gw, Math.max(4, paidBottom - fillTop));
-    if (paidBottom - fillTop > 44) {
-      ctx.save();
-      ctx.translate(gx + gw / 2, (fillTop + paidBottom) / 2);
-      ctx.rotate(-Math.PI / 2);
-      text(ctx, `paid +${state.waterPaidCm}`, 0, 0, 14, '#ffffff', 'center', '900',
-        'Helvetica, Arial, sans-serif');
-      ctx.restore();
-    }
-  }
-  ctx.strokeStyle = WOOD_D; ctx.lineWidth = 2; rr(ctx, gx, top, gw, bottom - top, 6); ctx.stroke();
-  [0, 30, 60, 90, 120].forEach((cm) => {
-    const y = yFor(cm);
-    ctx.strokeStyle = WOOD_D; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(gx - 8, y); ctx.lineTo(gx, y); ctx.stroke();
-    text(ctx, String(cm), gx - 12, y, 15, WOOD_D, 'right', '900', 'Helvetica, Arial, sans-serif');
-  });
-  // Now-marker, level with the room waterline story: 92 cm at her waist
-  ctx.fillStyle = RED;
-  ctx.beginPath();
-  ctx.moveTo(gx - 30, fillTop); ctx.lineTo(gx - 14, fillTop - 9); ctx.lineTo(gx - 14, fillTop + 9);
-  ctx.closePath(); ctx.fill();
-  void levelY;
-}
-
-export function drawRoomScene(ctx, state) {
-  const room = ROOMS[state.roomIndex];
-  // Back wall, warm plaster with wainscot
-  ctx.fillStyle = '#e9d9b8'; ctx.fillRect(0, SCENE.y, SCENE.w, SCENE.h);
-  drawShelfWall(ctx, 'left', room);
-  drawShelfWall(ctx, 'right', room);
-  drawSluiceGate(ctx, state);
-  drawWallClock(ctx, state);
-  drawDeskAndProps(ctx, state);
-  drawMara(ctx, state);
-  const levelY = drawWater(ctx, state);
-  // Foam ring where the waterline crosses Mara's waist
-  ctx.strokeStyle = 'rgba(240,255,252,0.95)'; ctx.lineWidth = 5;
-  ctx.beginPath(); ctx.ellipse(555, levelY + 3, 92, 13, 0, 0.08 * Math.PI, 0.92 * Math.PI); ctx.stroke();
-  ctx.strokeStyle = 'rgba(240,255,252,0.55)'; ctx.lineWidth = 3;
-  ctx.beginPath(); ctx.ellipse(555, levelY + 12, 118, 16, 0, 0.1 * Math.PI, 0.9 * Math.PI); ctx.stroke();
-  // Shelf-marks sign, hung clear above the waterline
-  ctx.fillStyle = PAPER; rr(ctx, 22, 446, 272, 48, 10); ctx.fill();
-  ctx.strokeStyle = RED; ctx.lineWidth = 4; ctx.stroke();
-  text(ctx, 'SHELF MARKS 4-1-9-2', 158, 471, 25, RED, 'center', '900',
-    'Helvetica, Arial, sans-serif');
-  // Waterline pill: the level, in cm, where the eye lands
-  ctx.fillStyle = TEAL; rr(ctx, 22, levelY - 44, 252, 36, 18); ctx.fill();
-  text(ctx, `\u25B2 ${Math.round(state.waterLevelCm)} cm \u2014 AT HER WAIST`, 148, levelY - 25, 19,
-    '#eafffb', 'center', '900', 'Helvetica, Arial, sans-serif');
-  drawWaterGauge(ctx, state, levelY);
-  drawMantraBanner(ctx, room);
-  void CREAM;
-}
-
-// ---------------------------------------------------------------------------
-// Cover (staged shot 1 only): ONE room filling the whole frame. Three giant
-// padlocks on the sluice gate (two open, one locked — the last, 739,
-// being entered on the keypad), the 4-1-9-2 shelf
-// marks huge on the shelf ends, a big brass keypad, Mara waist-deep facing
-// the player, and the water prices as a single strip. No side panel, no
-// gauge, no progress claims — those live on shots 2 and 3.
-// ---------------------------------------------------------------------------
-
-function drawCoverShelf(ctx, side) {
-  const top = 88, bottom = 688;
-  const outerX = side === 'left' ? 0 : W;
-  const innerX = side === 'left' ? 310 : W - 310;
-  ctx.fillStyle = WOOD_D;
-  ctx.beginPath();
-  ctx.moveTo(outerX, top); ctx.lineTo(innerX, top + 62);
-  ctx.lineTo(innerX, bottom - 54); ctx.lineTo(outerX, bottom);
-  ctx.closePath(); ctx.fill();
-  const spineColors = ['#a85b3a', '#7d8a4a', '#4a6d8a', '#b08a3e', '#8a4a5a', '#5a7a6d', '#c2a15a'];
-  for (let row = 0; row < 5; row++) {
-    const t0 = row / 5, t1 = (row + 1) / 5;
-    const yOuter0 = top + 16 + t0 * (bottom - top - 32);
-    const yInner0 = top + 78 + t0 * (bottom - top - 148);
-    const yOuter1 = top + 16 + t1 * (bottom - top - 32);
-    const yInner1 = top + 78 + t1 * (bottom - top - 148);
-    for (let i = 0; i < 8; i++) {
-      const u0 = i / 8, u1 = (i + 1) / 8 - 0.014;
-      const x = (u) => outerX + (innerX - outerX) * u;
-      const yTop = (u) => yOuter0 + (yInner0 - yOuter0) * u;
-      const yBot = (u) => yOuter1 + (yInner1 - yOuter1) * u;
-      const seed = row * 31 + i * 7 + (side === 'left' ? 3 : 101);
-      const lean = det(seed) > 0.82 ? (side === 'left' ? 7 : -7) : 0;  // occasional leaning volume
-      const drop = det(seed + 1) * 7;                                   // uneven heights
-      ctx.fillStyle = spineColors[(row * 3 + i * 2 + (side === 'left' ? 0 : 1)) % spineColors.length];
-      ctx.beginPath();
-      ctx.moveTo(x(u0) + lean, yTop(u0) + 5 + drop); ctx.lineTo(x(u1) + lean, yTop(u1) + 5 + drop);
-      ctx.lineTo(x(u1), yBot(u1) - 10); ctx.lineTo(x(u0), yBot(u0) - 10);
-      ctx.closePath(); ctx.fill();
-      // Spine shading: dark hinge edge, lit centre ridge
-      ctx.fillStyle = 'rgba(30,16,8,0.35)';
-      ctx.beginPath();
-      ctx.moveTo(x(u0) + lean, yTop(u0) + 5 + drop); ctx.lineTo(x(u0) + 4 + lean * 0.8, yTop(u0) + 5 + drop);
-      ctx.lineTo(x(u0) + 4, yBot(u0) - 10); ctx.lineTo(x(u0), yBot(u0) - 10);
-      ctx.closePath(); ctx.fill();
-      ctx.fillStyle = 'rgba(255,244,214,0.20)';
-      const mx = x((u0 + u1) / 2);
-      ctx.fillRect(mx - 2 + lean * 0.5, (yTop(u0) + yTop(u1)) / 2 + 8 + drop, 4,
-        (yBot(u0) - yTop(u0)) - 26 - drop);
-      // Raised bands across the spine
-      ctx.fillStyle = 'rgba(30,16,8,0.30)';
-      [0.2, 0.78].forEach((f) => {
-        const by = yTop(u0) + (yBot(u0) - yTop(u0)) * f;
-        ctx.beginPath();
-        ctx.moveTo(x(u0) + lean * (1 - f), by); ctx.lineTo(x(u1) + lean * (1 - f), by + (yTop(u1) - yTop(u0)));
-        ctx.lineTo(x(u1) + lean * (1 - f), by + (yTop(u1) - yTop(u0)) + 3); ctx.lineTo(x(u0) + lean * (1 - f), by + 3);
-        ctx.closePath(); ctx.fill();
-      });
-      // Gilt label plate with title lines
-      ctx.fillStyle = 'rgba(253,246,227,0.88)';
-      const lx = x((u0 + u1) / 2) + lean * 0.5, ly = (yTop(u0) + yBot(u0)) / 2;
-      ctx.fillRect(lx - 8, ly - 15, 16, 30);
-      ctx.fillStyle = 'rgba(90,58,28,0.8)';
-      ctx.fillRect(lx - 5, ly - 9, 10, 2.4); ctx.fillRect(lx - 5, ly - 2, 10, 2.4);
-      ctx.fillRect(lx - 3, ly + 5, 6, 2.4);
-    }
-    ctx.fillStyle = WOOD;
-    ctx.beginPath();
-    ctx.moveTo(outerX, yOuter1 - 10); ctx.lineTo(innerX, yInner1 - 10);
-    ctx.lineTo(innerX, yInner1); ctx.lineTo(outerX, yOuter1);
-    ctx.closePath(); ctx.fill();
-    // Wood grain streaks + lit top edge of the board
-    ctx.strokeStyle = 'rgba(46,26,12,0.55)'; ctx.lineWidth = 1.6;
-    for (let g = 0; g < 4; g++) {
-      const gy = -8 + g * 2.4, wob = det(row * 13 + g + (side === 'left' ? 0 : 50)) * 2;
-      ctx.beginPath();
-      ctx.moveTo(outerX, yOuter1 + gy);
-      ctx.quadraticCurveTo((outerX + innerX) / 2, (yOuter1 + yInner1) / 2 + gy + wob, innerX, yInner1 + gy);
-      ctx.stroke();
-    }
-    ctx.strokeStyle = 'rgba(255,220,160,0.35)'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(outerX, yOuter1 - 10); ctx.lineTo(innerX, yInner1 - 10); ctx.stroke();
-  }
-}
-
-function drawCoverPadlock(ctx, x, y, s, open) {
-  // Giant padlock, body centred on (x, y). Open: shackle swung up + green
-  // check badge. Locked: shackle closed, keyhole big and dark.
-  // Shackle in pale steel with a dark outline, so it reads against the bars.
-  const shackle = () => {
-    if (open) {
-      ctx.beginPath();
-      ctx.arc(x - s * 0.3, y - s * 0.52, s * 0.3, Math.PI * 0.95, Math.PI * 2.05);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(x + s * 0.02, y - s * 0.78); ctx.lineTo(x + s * 0.16, y - s * 0.52);
-      ctx.stroke();
-    } else {
-      ctx.beginPath(); ctx.arc(x, y - s * 0.42, s * 0.3, Math.PI, 0); ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(x - s * 0.3, y - s * 0.42); ctx.lineTo(x - s * 0.3, y - s * 0.3);
-      ctx.moveTo(x + s * 0.3, y - s * 0.42); ctx.lineTo(x + s * 0.3, y - s * 0.3);
-      ctx.stroke();
-    }
-  };
-  ctx.lineCap = 'round';
-  // Steel shackle: dark outline, mid-grey body, offset specular core,
-  // rust flecks at the hinge — metal, not a white glove.
-  ctx.strokeStyle = '#232120'; ctx.lineWidth = s * 0.22; shackle();
-  ctx.strokeStyle = '#8d979c'; ctx.lineWidth = s * 0.145; shackle();
-  ctx.save(); ctx.translate(-s * 0.022, -s * 0.022);
-  ctx.strokeStyle = '#c9d2d6'; ctx.lineWidth = s * 0.075; shackle();
-  ctx.restore();
-  ctx.save(); ctx.translate(-s * 0.038, -s * 0.04);
-  ctx.strokeStyle = 'rgba(245,250,252,0.9)'; ctx.lineWidth = s * 0.028; shackle();
-  ctx.restore();
-  ctx.fillStyle = 'rgba(150,80,34,0.8)';
-  [[-0.3, -0.36], [0.28, -0.62], [-0.12, -0.72]].forEach(([dx, dy]) => {
-    ctx.beginPath(); ctx.arc(x + dx * s, y + dy * s, s * 0.022, 0, Math.PI * 2); ctx.fill();
-  });
-  const brassGrad = ctx.createLinearGradient(x - s / 2, y - s * 0.38, x + s / 2, y + s * 0.44);
-  brassGrad.addColorStop(0, '#e3b45c'); brassGrad.addColorStop(0.45, BRASS);
-  brassGrad.addColorStop(1, '#8a6420');
-  ctx.fillStyle = brassGrad; rr(ctx, x - s / 2, y - s * 0.38, s, s * 0.82, 14); ctx.fill();
-  ctx.strokeStyle = BRASS_D; ctx.lineWidth = 5; ctx.stroke();
-  ctx.fillStyle = 'rgba(253,246,227,0.35)';
-  rr(ctx, x - s / 2 + 10, y - s * 0.38 + 10, s - 20, 16, 8); ctx.fill();
-  // Brushed-metal streaks, corner rivets, wear scratches
-  ctx.strokeStyle = 'rgba(90,58,14,0.28)'; ctx.lineWidth = 1.6;
-  for (let i = 0; i < 7; i++) {
-    const sy = y - s * 0.3 + i * s * 0.1 + det(x + i) * 4;
-    ctx.beginPath(); ctx.moveTo(x - s * 0.42, sy); ctx.lineTo(x + s * 0.42, sy + det(i + x) * 3); ctx.stroke();
-  }
-  [[-0.4, -0.28], [0.4, -0.28], [-0.4, 0.34], [0.4, 0.34]].forEach(([dx, dy]) => {
-    ctx.fillStyle = '#7a5518';
-    ctx.beginPath(); ctx.arc(x + dx * s, y + dy * s, s * 0.045, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = 'rgba(255,240,200,0.8)';
-    ctx.beginPath(); ctx.arc(x + dx * s - 1.5, y + dy * s - 1.5, s * 0.018, 0, Math.PI * 2); ctx.fill();
-  });
-  ctx.strokeStyle = 'rgba(255,244,205,0.5)'; ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.moveTo(x - s * 0.34, y + s * 0.2); ctx.lineTo(x - s * 0.16, y + s * 0.3); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(x + s * 0.2, y - s * 0.2); ctx.lineTo(x + s * 0.36, y - s * 0.1); ctx.stroke();
-  ctx.fillStyle = INK;
-  ctx.beginPath(); ctx.arc(x, y - s * 0.02, s * 0.13, 0, Math.PI * 2); ctx.fill();
-  ctx.fillRect(x - s * 0.055, y - s * 0.02, s * 0.11, s * 0.3);
   if (open) {
-    ctx.fillStyle = '#1e8a5a';
-    ctx.beginPath(); ctx.arc(x + s * 0.42, y + s * 0.34, s * 0.21, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = s * 0.07;
+    circle(ctx, x + bw * 0.34, y + bh * 0.34, s * 0.21, '#2e9e5b');
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = s * 0.09; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     ctx.beginPath();
-    ctx.moveTo(x + s * 0.32, y + s * 0.34);
-    ctx.lineTo(x + s * 0.4, y + s * 0.43);
-    ctx.lineTo(x + s * 0.54, y + s * 0.24);
+    ctx.moveTo(x + bw * 0.34 - s * 0.11, y + bh * 0.34);
+    ctx.lineTo(x + bw * 0.34 - s * 0.03, y + bh * 0.34 + s * 0.09);
+    ctx.lineTo(x + bw * 0.34 + s * 0.13, y + bh * 0.34 - s * 0.11);
     ctx.stroke();
   }
+  if (label) text(ctx, label, x, y + bh / 2 + 17, 17, CREAM, 'center', '800');
 }
 
-function drawCoverMara(ctx, state) {
-  // Mara big in the foreground, leaning into the incoming current toward
-  // the gate, head turned to the player with a tense face, brass key held
-  // high in her raised right hand, flood chart clutched in her left.
-  // Her belt stays at y=541, where the slanted waterline crosses her waist.
-  // v108 animation: wading cycle — breathing bob, lean sway against the
-  // current, splash droplets kicked up at her waist. Live play runs on
-  // state.tick; the staged screenshot freezes a mid-stride phase so the
-  // motion reads in a still frame.
-  const phase = state && !state.staged ? state.tick / 26 : 1.15;
-  const bob = Math.sin(phase * 2) * 4;
-  const lean = Math.sin(phase) * 0.014;
-  ctx.save();
-  ctx.translate(322, 541); ctx.rotate(lean); ctx.translate(-322, -541 + bob);
-  const waistY = 541, shoulderY = 428, feetY = 722;
-  const wx = 322, sx = 340;             // waist centre, shoulder centre (lean)
-  // Back hair, wet strands swept back by the current
-  ctx.fillStyle = '#4a2e1c';
-  ctx.beginPath();
-  ctx.moveTo(352, 292);
-  ctx.quadraticCurveTo(282, 292, 274, 360);
-  ctx.quadraticCurveTo(252, 420, 238, 470);
-  ctx.quadraticCurveTo(272, 452, 282, 428);
-  ctx.quadraticCurveTo(278, 486, 300, 512);
-  ctx.quadraticCurveTo(318, 462, 330, 430);
-  ctx.lineTo(398, 430);
-  ctx.quadraticCurveTo(420, 372, 404, 322);
-  ctx.quadraticCurveTo(390, 292, 352, 292);
-  ctx.closePath(); ctx.fill();
-  ctx.beginPath(); ctx.arc(290, 298, 25, 0, Math.PI * 2); ctx.fill();   // bun
-  ctx.strokeStyle = 'rgba(253,246,227,0.35)'; ctx.lineWidth = 5; ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.arc(290, 298, 16, Math.PI * 1.05, Math.PI * 1.55); ctx.stroke();
-  // Raincoat body, skirt flaring and trailing left in the current.
-  // Cylindrical shading: lit left flank, warm core, shaded right side.
-  const coatGrad = ctx.createLinearGradient(wx - 134, 0, wx + 128, 0);
-  coatGrad.addColorStop(0, '#f5c33c');
-  coatGrad.addColorStop(0.38, '#e8a91c');
-  coatGrad.addColorStop(0.78, '#cf8f10');
-  coatGrad.addColorStop(1, '#a86f08');
-  ctx.fillStyle = coatGrad;
-  ctx.beginPath();
-  ctx.moveTo(wx - 134, feetY);
-  ctx.quadraticCurveTo(wx - 118, 610, sx - 84, shoulderY);
-  ctx.lineTo(sx + 84, shoulderY);
-  ctx.quadraticCurveTo(wx + 116, 600, wx + 128, feetY);
-  ctx.closePath(); ctx.fill();
-  ctx.fillStyle = '#d1940f';
-  ctx.beginPath();
-  ctx.moveTo(sx + 84, shoulderY);
-  ctx.quadraticCurveTo(wx + 116, 600, wx + 128, feetY);
-  ctx.lineTo(wx + 52, feetY);
-  ctx.quadraticCurveTo(wx + 44, 580, sx + 34, shoulderY);
-  ctx.closePath(); ctx.fill();
-  // Wet band below the waist, fold lines swept by the flow
-  ctx.fillStyle = 'rgba(146,96,10,0.55)';
-  ctx.beginPath();
-  ctx.moveTo(wx - 108, waistY + 34);
-  ctx.quadraticCurveTo(wx, waistY + 58, wx + 106, waistY + 22);
-  ctx.lineTo(wx + 128, feetY); ctx.lineTo(wx - 134, feetY);
-  ctx.closePath(); ctx.fill();
-  ctx.strokeStyle = 'rgba(168,111,8,0.8)'; ctx.lineWidth = 5;
-  [[-64, 560, -92, 690], [-18, 566, -34, 700], [58, 556, 76, 692]].forEach(([dx1, y1, dx2, y2]) => {
-    ctx.beginPath(); ctx.moveTo(wx + dx1, y1);
-    ctx.quadraticCurveTo(wx + dx1 - 14, (y1 + y2) / 2, wx + dx2, y2); ctx.stroke();
-  });
-  // Collar, one flap flying, placket and buttons
-  ctx.fillStyle = '#c98a12';
-  ctx.beginPath();
-  ctx.moveTo(sx - 46, shoulderY - 8); ctx.lineTo(sx + 46, shoulderY - 8);
-  ctx.lineTo(sx + 4, shoulderY + 66); ctx.closePath(); ctx.fill();
-  ctx.beginPath();
-  ctx.moveTo(sx - 46, shoulderY - 8); ctx.lineTo(sx - 82, shoulderY + 16);
-  ctx.lineTo(sx - 38, shoulderY + 44); ctx.closePath(); ctx.fill();
-  ctx.strokeStyle = '#a86f08'; ctx.lineWidth = 5;
-  ctx.beginPath(); ctx.moveTo(sx + 4, shoulderY + 66); ctx.lineTo(wx + 2, feetY - 12); ctx.stroke();
-  ctx.fillStyle = WOOD_D;
-  [88, 118].forEach((dy) => {
-    ctx.beginPath(); ctx.arc(sx + 24, shoulderY + dy, 7, 0, Math.PI * 2); ctx.fill();
-  });
-  // Belt exactly where the waterline crosses her waist
-  ctx.fillStyle = '#8a5a12'; ctx.fillRect(wx - 100, waistY - 20, 200, 24);
-  ctx.fillStyle = BRASS; rr(ctx, wx - 20, waistY - 18, 40, 20, 4); ctx.fill();
-  ctx.strokeStyle = BRASS_D; ctx.lineWidth = 3; ctx.stroke();
-  // Left arm forward, flood chart clutched clear of the water, tilted
-  ctx.strokeStyle = '#c98a12'; ctx.lineWidth = 44; ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.moveTo(sx - 70, shoulderY + 30);
-  ctx.quadraticCurveTo(238, 480, 222, 506); ctx.stroke();
-  ctx.strokeStyle = '#f0b52a'; ctx.lineWidth = 34;
-  ctx.beginPath(); ctx.moveTo(sx - 72, shoulderY + 24);
-  ctx.quadraticCurveTo(236, 474, 220, 500); ctx.stroke();
-  ctx.save();
-  ctx.translate(188, 506); ctx.rotate(-0.16);
-  ctx.fillStyle = PAPER; rr(ctx, -60, -45, 120, 90, 5); ctx.fill();
-  ctx.strokeStyle = BRASS_D; ctx.lineWidth = 4; ctx.stroke();
-  ctx.strokeStyle = TEAL; ctx.lineWidth = 5;
-  ctx.beginPath();
-  for (let i = 0; i <= 4; i++) {
-    const px = -45 + i * 22, py = 26 - i * 12;
-    i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
-  }
-  ctx.stroke();
-  ctx.fillStyle = RED; ctx.beginPath(); ctx.arc(45, -22, 7, 0, Math.PI * 2); ctx.fill();
-  text(ctx, 'CHART', 0, -26, 19, WOOD_D, 'center', '900', 'Helvetica, Arial, sans-serif');
-  ctx.restore();
-  ctx.fillStyle = '#f2c49b';
-  ctx.beginPath(); ctx.arc(232, 500, 17, 0, Math.PI * 2); ctx.fill();
-  // Right arm raised and bent, hand high beside the first padlock
-  ctx.strokeStyle = '#c98a12'; ctx.lineWidth = 44;
-  ctx.beginPath(); ctx.moveTo(sx + 72, shoulderY + 28);
-  ctx.quadraticCurveTo(454, 404, 442, 332); ctx.stroke();
-  ctx.strokeStyle = '#f0b52a'; ctx.lineWidth = 34;
-  ctx.beginPath(); ctx.moveTo(sx + 68, shoulderY + 22);
-  ctx.quadraticCurveTo(450, 398, 438, 328); ctx.stroke();
-  ctx.strokeStyle = '#c98a12'; ctx.lineWidth = 16;
-  ctx.beginPath(); ctx.moveTo(443, 356); ctx.lineTo(440, 334); ctx.stroke();  // cuff
-  // Brass key held high: bow ring in her fist, long shaft up past the
-  // padlock shackle, teeth at the tip against the gate bars
-  ctx.lineCap = 'round';
-  ctx.strokeStyle = '#5d3a08'; ctx.lineWidth = 15;
-  ctx.beginPath(); ctx.arc(438, 312, 20, 0, Math.PI * 2); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(444, 296); ctx.lineTo(468, 212); ctx.stroke();
-  ctx.beginPath();
-  ctx.moveTo(468, 212); ctx.lineTo(496, 220);
-  ctx.moveTo(462, 238); ctx.lineTo(486, 246);
-  ctx.stroke();
-  ctx.strokeStyle = '#d9a441'; ctx.lineWidth = 8;
-  ctx.beginPath(); ctx.arc(438, 312, 20, 0, Math.PI * 2); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(444, 296); ctx.lineTo(468, 212); ctx.stroke();
-  ctx.beginPath();
-  ctx.moveTo(468, 212); ctx.lineTo(496, 220);
-  ctx.moveTo(462, 238); ctx.lineTo(486, 246);
-  ctx.stroke();
-  // Fist gripping the key shaft
-  ctx.fillStyle = '#f2c49b';
-  ctx.beginPath(); ctx.arc(440, 330, 18, 0, Math.PI * 2); ctx.fill();
-  ctx.strokeStyle = '#c98a5e'; ctx.lineWidth = 3.5;
-  [-8, 0, 8].forEach((dy) => {
-    ctx.beginPath(); ctx.arc(440, 330 + dy, 12, -0.4 * Math.PI, 0.55 * Math.PI); ctx.stroke();
-  });
-  // v53: daylight glint bursting off the brass key's teeth — the one
-  // object that opens the last lock catches the light first.
-  const glint = (gx, gy, r) => {
-    ctx.fillStyle = 'rgba(255,246,200,0.95)';
-    ctx.beginPath();
-    ctx.moveTo(gx, gy - r); ctx.quadraticCurveTo(gx, gy, gx + r, gy);
-    ctx.quadraticCurveTo(gx, gy, gx, gy + r); ctx.quadraticCurveTo(gx, gy, gx - r, gy);
-    ctx.quadraticCurveTo(gx, gy, gx, gy - r); ctx.fill();
-  };
-  glint(500, 214, 26); glint(470, 252, 13); glint(524, 240, 10);
-  // Head turned to the player: big, tense, wet strands on her forehead
-  const hx = 348, hy = 354;
-  ctx.fillStyle = '#e8b088'; ctx.fillRect(hx - 16, hy + 44, 32, 34);          // neck
-  ctx.fillStyle = '#f2c49b';
-  ctx.beginPath(); ctx.arc(hx - 58, hy + 6, 13, 0, Math.PI * 2); ctx.fill();   // ears
-  ctx.beginPath(); ctx.arc(hx + 58, hy + 6, 13, 0, Math.PI * 2); ctx.fill();
-  ctx.beginPath(); ctx.ellipse(hx, hy, 60, 64, 0, 0, Math.PI * 2); ctx.fill(); // face
-  ctx.fillStyle = '#4a2e1c';
-  ctx.beginPath(); ctx.ellipse(hx - 4, hy - 34, 62, 42, -0.12, Math.PI * 0.98, Math.PI * 2.02); ctx.fill();
-  ctx.beginPath();
-  ctx.moveTo(hx - 60, hy - 28); ctx.quadraticCurveTo(hx - 66, hy + 44, hx - 48, hy + 78);
-  ctx.quadraticCurveTo(hx - 36, hy + 30, hx - 40, hy - 20); ctx.closePath(); ctx.fill();
-  ctx.beginPath();
-  ctx.moveTo(hx + 58, hy - 30); ctx.quadraticCurveTo(hx + 66, hy + 36, hx + 50, hy + 70);
-  ctx.quadraticCurveTo(hx + 38, hy + 24, hx + 42, hy - 22); ctx.closePath(); ctx.fill();
-  ctx.strokeStyle = '#4a2e1c'; ctx.lineWidth = 6;
-  [[-34, -52, -22, -26], [-6, -58, 2, -30], [24, -54, 28, -28]].forEach(([dx1, dy1, dx2, dy2]) => {
-    ctx.beginPath(); ctx.moveTo(hx + dx1, hy + dy1);
-    ctx.quadraticCurveTo(hx + dx1 + 8, hy + (dy1 + dy2) / 2, hx + dx2, hy + dy2); ctx.stroke();
-  });
-  // Raised, pinched brows; wide eyes glancing out at the player
-  ctx.strokeStyle = INK; ctx.lineWidth = 6; ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.moveTo(hx - 38, hy - 22); ctx.quadraticCurveTo(hx - 22, hy - 34, hx - 7, hy - 26); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(hx + 38, hy - 22); ctx.quadraticCurveTo(hx + 22, hy - 34, hx + 7, hy - 26); ctx.stroke();
-  [-23, 23].forEach((dx) => {
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath(); ctx.ellipse(hx + dx, hy - 6, 13, 15, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = INK;
-    ctx.beginPath(); ctx.arc(hx + dx - 2, hy - 4, 6, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath(); ctx.arc(hx + dx - 4, hy - 7, 2.2, 0, Math.PI * 2); ctx.fill();
-  });
-  ctx.strokeStyle = '#c98a5e'; ctx.lineWidth = 4;
-  ctx.beginPath(); ctx.moveTo(hx + 2, hy + 6); ctx.lineTo(hx - 4, hy + 22); ctx.stroke();   // nose
-  // Tense open mouth, teeth showing
-  ctx.fillStyle = '#7a2e22';
-  ctx.beginPath(); ctx.ellipse(hx, hy + 40, 15, 11, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#ffffff'; ctx.fillRect(hx - 12, hy + 30, 24, 7);
-  ctx.strokeStyle = INK; ctx.lineWidth = 3.5;
-  ctx.beginPath(); ctx.ellipse(hx, hy + 40, 15, 11, 0, 0, Math.PI * 2); ctx.stroke();
-  ctx.fillStyle = 'rgba(220,120,90,0.5)';
-  ctx.beginPath(); ctx.arc(hx - 38, hy + 24, 12, 0, Math.PI * 2); ctx.fill();
-  ctx.beginPath(); ctx.arc(hx + 38, hy + 24, 12, 0, Math.PI * 2); ctx.fill();
-  // Realism pass: soft face shading, wet hair strands, coat folds and
-  // sheen, rain droplets beading on hair and shoulders.
-  const faceShade = ctx.createLinearGradient(hx - 60, hy, hx + 60, hy);
-  faceShade.addColorStop(0, 'rgba(160,90,50,0)');
-  faceShade.addColorStop(1, 'rgba(160,90,50,0.20)');
-  ctx.fillStyle = faceShade;
-  ctx.beginPath(); ctx.ellipse(hx, hy, 60, 64, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.strokeStyle = 'rgba(122,78,44,0.75)'; ctx.lineWidth = 2.4; ctx.lineCap = 'round';
-  for (let i = 0; i < 9; i++) {
-    const sx0 = hx - 52 + i * 13, sy0 = hy - 66 + det(i * 3) * 10;
-    ctx.beginPath(); ctx.moveTo(sx0, sy0);
-    ctx.quadraticCurveTo(sx0 + 6, sy0 + 26, sx0 + 2 + det(i) * 8, sy0 + 48);
-    ctx.stroke();
-  }
-  ctx.strokeStyle = 'rgba(120,72,6,0.65)'; ctx.lineWidth = 3.4;
-  [[-96, 452, -112, 540], [-40, 470, -52, 545], [96, 458, 108, 545], [44, 478, 52, 548]]
-    .forEach(([dx1, y1, dx2, y2]) => {
-      ctx.beginPath(); ctx.moveTo(sx + dx1, y1);
-      ctx.quadraticCurveTo(sx + dx1 - 8, (y1 + y2) / 2, wx + dx2, y2); ctx.stroke();
-    });
-  ctx.strokeStyle = 'rgba(255,226,150,0.55)'; ctx.lineWidth = 5;
-  [[-70, 446, -84, 528], [70, 446, 84, 528]].forEach(([dx1, y1, dx2, y2]) => {
-    ctx.beginPath(); ctx.moveTo(sx + dx1, y1);
-    ctx.quadraticCurveTo(sx + dx1 - 6, (y1 + y2) / 2, wx + dx2, y2); ctx.stroke();
-  });
-  // Fine realism: iris + lashes, nose shading, wet hair clumps,
-  // coat stitching, pocket flaps, belt holes.
-  [-23, 23].forEach((dx) => {
-    ctx.fillStyle = '#5a3a1e';
-    ctx.beginPath(); ctx.arc(hx + dx - 2, hy - 4, 6.4, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = INK;
-    ctx.beginPath(); ctx.arc(hx + dx - 2, hy - 4, 3.4, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath(); ctx.arc(hx + dx - 4.4, hy - 6.6, 1.9, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = INK; ctx.lineWidth = 2.6; ctx.lineCap = 'round';
-    [-9, -3, 3, 9].forEach((lx) => {
-      ctx.beginPath();
-      ctx.moveTo(hx + dx + lx, hy - 19);
-      ctx.lineTo(hx + dx + lx * 1.25, hy - 25);
-      ctx.stroke();
-    });
-  });
-  ctx.strokeStyle = 'rgba(190,120,74,0.8)'; ctx.lineWidth = 3;
-  ctx.beginPath(); ctx.moveTo(hx - 6, hy + 24);
-  ctx.quadraticCurveTo(hx, hy + 28, hx + 7, hy + 24); ctx.stroke();
-  ctx.strokeStyle = 'rgba(46,26,14,0.85)'; ctx.lineWidth = 4;
-  [[-58, -18, -64, 40], [56, -20, 62, 36], [-40, -56, -48, -6], [38, -58, 44, -8]]
-    .forEach(([dx1, dy1, dx2, dy2]) => {
-      ctx.beginPath(); ctx.moveTo(hx + dx1, hy + dy1);
-      ctx.quadraticCurveTo(hx + dx1 - 4, hy + (dy1 + dy2) / 2, hx + dx2, hy + dy2);
-      ctx.stroke();
-    });
-  ctx.strokeStyle = 'rgba(146,96,10,0.9)'; ctx.lineWidth = 2.4; ctx.setLineDash([6, 5]);
-  ctx.beginPath(); ctx.moveTo(sx - 78, shoulderY + 34);
-  ctx.quadraticCurveTo(wx - 104, 560, wx - 118, 700); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(sx + 78, shoulderY + 34);
-  ctx.quadraticCurveTo(wx + 104, 560, wx + 112, 700); ctx.stroke();
-  ctx.setLineDash([]);
-  [[-88, 486], [62, 486]].forEach(([dx, py]) => {
-    ctx.fillStyle = '#d1940f'; rr(ctx, wx + dx, py, 52, 20, 5); ctx.fill();
-    ctx.strokeStyle = '#a86f08'; ctx.lineWidth = 3; ctx.stroke();
-    ctx.fillStyle = WOOD_D;
-    ctx.beginPath(); ctx.arc(wx + dx + 26, py + 10, 4.5, 0, Math.PI * 2); ctx.fill();
-  });
-  ctx.fillStyle = 'rgba(40,24,8,0.85)';
-  [-72, -52, 52, 72].forEach((dx) => {
-    ctx.beginPath(); ctx.arc(wx + dx, waistY - 8, 3.2, 0, Math.PI * 2); ctx.fill();
-  });
-  ctx.fillStyle = 'rgba(235,255,252,0.9)';
-  for (let i = 0; i < 26; i++) {
-    const dx = -110 + det(i * 7 + 2) * 220, dy = 300 + det(i * 11 + 5) * 230;
-    if (dy > 512 && dy < 548) continue;              // keep the belt clean
-    ctx.beginPath(); ctx.arc(wx + dx, dy, 1.8 + det(i) * 2.2, 0, Math.PI * 2); ctx.fill();
-  }
-  // v108: wading splashes — droplets on ballistic arcs off her waist,
-  // positions driven by the same phase so live play cycles and the
-  // staged frame catches them mid-air. Plus two motion arcs trailing
-  // the raised key arm.
-  ctx.fillStyle = 'rgba(235,255,252,0.95)';
-  for (let i = 0; i < 22; i++) {
-    const side = i % 2 ? 1 : -1;
-    const t = (det(i * 13 + 3) + phase * 0.22) % 1;
-    const dx = side * (86 + t * 92);
-    const dy = waistY - 6 - Math.sin(t * Math.PI) * (34 + det(i * 7) * 30);
-    ctx.beginPath(); ctx.arc(wx + dx, dy, 2.4 + det(i * 3) * 3.4, 0, Math.PI * 2); ctx.fill();
-  }
-  ctx.strokeStyle = 'rgba(255,240,200,0.75)'; ctx.lineWidth = 5; ctx.lineCap = 'round';
-  [0, 1].forEach((k) => {
-    ctx.beginPath();
-    ctx.arc(430, 360, 74 + k * 26, Math.PI * (1.18 + 0.05 * Math.sin(phase + k)),
-      Math.PI * (1.52 + 0.05 * Math.sin(phase + k)));
-    ctx.stroke();
-  });
-  ctx.restore();
-}
+// ---------- the lamp room (cover + playable room) ----------
+// Layout: chart top-left, Fresnel lens left, arched storm window centre,
+// keeper centre, iron door with 3 giant padlocks + keypad right.
+export const LAYOUT = {
+  lens: { x: 196, y: 356, r: 118 },
+  door: { x: 934, y: 128, w: 322, h: SCENE_BOTTOM - 128 },
+  keypad: { x: 1012, y: 420, w: 166, h: 154 },
+  chart: { x: 24, y: 98, w: 344, h: 134 },
+  keeper: { x: 618, feet: SCENE_BOTTOM - 4, h: 392 },
+  window: { x: 386, y: 104, w: 528, h: 372 },
+};
 
-export function drawCoverScene(ctx, state) {
-  const SANS = 'Helvetica, Arial, sans-serif';
-  // Header: title + flood clock only, plank wood with grain and screws
-  const headGrad = ctx.createLinearGradient(0, 0, 0, 88);
-  headGrad.addColorStop(0, '#6d4023'); headGrad.addColorStop(1, WOOD_D);
-  ctx.fillStyle = headGrad; ctx.fillRect(0, 0, W, 88);
-  ctx.strokeStyle = 'rgba(30,16,8,0.45)'; ctx.lineWidth = 2;
-  [300, 640, 980].forEach((x) => { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 84); ctx.stroke(); });
-  ctx.strokeStyle = 'rgba(46,26,12,0.5)'; ctx.lineWidth = 1.6;
-  for (let g = 0; g < 5; g++) {
-    ctx.beginPath();
-    ctx.moveTo(0, 12 + g * 17);
-    ctx.quadraticCurveTo(640, 10 + g * 17 + det(g + 70) * 4, W, 12 + g * 17);
-    ctx.stroke();
-  }
-  ctx.fillStyle = BRASS;
-  [16, 1264].forEach((x) => [14, 72].forEach((y) => {
-    ctx.beginPath(); ctx.arc(x, y, 4.5, 0, Math.PI * 2); ctx.fill();
-  }));
-  ctx.fillStyle = BRASS; ctx.fillRect(0, 84, W, 4);
-  text(ctx, 'THE DROWNING STACKS', 28, 36, 52, PAPER, 'left', '900');
-  // The title itself is drowning: a teal waterline eats the letter
-  // bottoms and drips fall toward the subtitle.
-  ctx.save();
-  ctx.beginPath(); ctx.rect(24, 44, 660, 20); ctx.clip();
-  text(ctx, 'THE DROWNING STACKS', 28, 36, 52, '#57c4ba', 'left', '900');
-  ctx.restore();
-  ctx.fillStyle = '#57c4ba';
-  [[92, 10], [238, 14], [386, 9], [512, 13], [634, 10]].forEach(([dx, len]) => {
-    ctx.beginPath();
-    ctx.moveTo(dx, 52); ctx.quadraticCurveTo(dx + 5, 52 + len * 0.6, dx, 52 + len);
-    ctx.quadraticCurveTo(dx - 5, 52 + len * 0.6, dx, 52);
-    ctx.fill();
-  });
-  text(ctx, 'MARA VOSS, ARCHIVIST  •  THE RIVER IS COMING IN', 30, 70, 17, '#e8cf9e', 'left', '700', SANS);
-  const mm = String(Math.floor(state.timeLeft / 60)).padStart(2, '0');
-  const ss = String(Math.floor(state.timeLeft % 60)).padStart(2, '0');
-  text(ctx, 'UNTIL THE STACKS DROWN', 958, 45, 15, '#e8cf9e', 'right', '900', SANS);
-  ctx.fillStyle = 'rgba(20,10,4,0.45)'; rr(ctx, 990, 13, 266, 72, 12); ctx.fill();
-  const clockGrad = ctx.createLinearGradient(0, 8, 0, 80);
-  clockGrad.addColorStop(0, '#d94f3d'); clockGrad.addColorStop(1, '#a02c1e');
-  ctx.fillStyle = clockGrad; rr(ctx, 986, 8, 266, 72, 12); ctx.fill();
-  ctx.strokeStyle = 'rgba(255,220,190,0.5)'; ctx.lineWidth = 2.4; ctx.stroke();
-  text(ctx, `${mm}:${ss}`, 1119, 46, 60, '#fff7e8', 'center', '900', SANS);
-
-  // One room, full frame
-  ctx.fillStyle = '#e9d9b8'; ctx.fillRect(0, 88, W, 600);
-  drawCoverShelf(ctx, 'left');
-  drawCoverShelf(ctx, 'right');
-
-  // Sluice gate, centre, river behind the bars
-  const cx = 640, top = 150, gw = 500, gh = 430;
-  ctx.fillStyle = '#b8a888';
-  rr(ctx, cx - gw / 2 - 30, top - 30, gw + 60, gh + 34, 100); ctx.fill();
-  ctx.fillStyle = '#8f8168';
-  rr(ctx, cx - gw / 2 - 12, top - 12, gw + 24, gh + 16, 84); ctx.fill();
-  const grad = ctx.createLinearGradient(0, top, 0, top + gh);
-  grad.addColorStop(0, '#3fb3aa'); grad.addColorStop(1, '#0f5f5c');
-  ctx.fillStyle = grad;
-  rr(ctx, cx - gw / 2, top, gw, gh, 72); ctx.fill();
-  ctx.strokeStyle = 'rgba(253,246,227,0.5)'; ctx.lineWidth = 3;
-  for (let i = 0; i < 8; i++) {
-    const y = top + 64 + i * 50;
-    ctx.beginPath();
-    for (let x = cx - gw / 2 + 28; x <= cx + gw / 2 - 28; x += 18) {
-      const yy = y + Math.sin(x / 34 + i * 2) * 5;
-      x === cx - gw / 2 + 28 ? ctx.moveTo(x, yy) : ctx.lineTo(x, yy);
+function drawWall(ctx, brightness) {
+  ctx.fillStyle = grad(ctx, 0, 0, 0, SCENE_BOTTOM, [[0, '#274b5e'], [0.6, '#1b3a4c'], [1, '#122b3a']]);
+  ctx.fillRect(0, 0, W, SCENE_BOTTOM);
+  // stone courses
+  ctx.strokeStyle = 'rgba(0,0,0,0.22)'; ctx.lineWidth = 2;
+  for (let y = 64; y < SCENE_BOTTOM; y += 54) {
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+    for (let x = (y / 54 % 2) * 70; x < W; x += 140) {
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + 54); ctx.stroke();
     }
-    ctx.stroke();
   }
-  // Daylight shafts slanting through the gate bars: the way out glows
+  // warm wash from the lamp, scaled by oil
+  ctx.fillStyle = radial(ctx, LAYOUT.lens.x, LAYOUT.lens.y, 760, [
+    [0, `rgba(255,186,84,${0.34 * brightness})`],
+    [0.55, `rgba(255,160,60,${0.13 * brightness})`],
+    [1, 'rgba(255,150,50,0)'],
+  ]);
+  ctx.fillRect(0, 0, W, SCENE_BOTTOM);
+  // floor planks + warm pool
+  ctx.fillStyle = grad(ctx, 0, 540, 0, SCENE_BOTTOM, [[0, '#4a3423'], [1, '#33241a']]);
+  ctx.fillRect(0, 540, W, SCENE_BOTTOM - 540);
+  ctx.strokeStyle = 'rgba(0,0,0,0.35)'; ctx.lineWidth = 2;
+  for (let x = 0; x < W; x += 92) { ctx.beginPath(); ctx.moveTo(x, 540); ctx.lineTo(x - 26, SCENE_BOTTOM); ctx.stroke(); }
+  ctx.beginPath(); ctx.moveTo(0, 574); ctx.lineTo(W, 574); ctx.stroke();
+  ctx.fillStyle = radial(ctx, 300, 592, 420, [
+    [0, `rgba(255,190,90,${0.3 * brightness})`], [1, 'rgba(255,180,80,0)'],
+  ]);
+  ctx.save(); ctx.translate(300, 592); ctx.scale(1, 0.24);
+  ctx.beginPath(); ctx.arc(0, 0, 420, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+}
+
+function drawWindow(ctx, state, brightness) {
+  const { x, y, w, h } = LAYOUT.window;
+  const phase = state.phase;
   ctx.save();
-  rr(ctx, cx - gw / 2, top, gw, gh, 72); ctx.clip();
-  ctx.fillStyle = 'rgba(253,240,190,0.20)';
-  for (let i = 0; i < 4; i++) {
-    const rx = cx - gw / 2 + 60 + i * 118;
-    ctx.beginPath();
-    ctx.moveTo(rx, top); ctx.lineTo(rx + 54, top);
-    ctx.lineTo(rx - 66, top + gh); ctx.lineTo(rx - 150, top + gh);
-    ctx.closePath(); ctx.fill();
-  }
-  const glow = ctx.createRadialGradient(cx, top + 120, 30, cx, top + 120, 330);
-  glow.addColorStop(0, 'rgba(255,244,196,0.42)');
-  glow.addColorStop(1, 'rgba(255,244,196,0)');
-  ctx.fillStyle = glow; ctx.fillRect(cx - gw / 2, top, gw, gh);
-  ctx.restore();
-  // River life behind the bars: rising bubbles, drifting debris,
-  // foam collars where the current squeezes through.
-  ctx.save();
-  rr(ctx, cx - gw / 2, top, gw, gh, 72); ctx.clip();
-  ctx.strokeStyle = 'rgba(235,255,252,0.65)'; ctx.lineWidth = 2.2;
+  // arched clip
+  ctx.beginPath();
+  ctx.moveTo(x, y + h); ctx.lineTo(x, y + 120);
+  ctx.quadraticCurveTo(x, y, x + w / 2, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + 120);
+  ctx.lineTo(x + w, y + h); ctx.closePath(); ctx.clip();
+  drawStormSea(ctx, x, y, w, h, phase);
+  // beam sweeping out to the ship
+  const sweep = Math.sin(phase * 0.55) * 26;
+  drawBeam(ctx, LAYOUT.lens.x + 60, LAYOUT.lens.y - 30, x + w * 0.8, y + h * 0.55 + sweep, 74, Math.min(1, brightness + 0.25));
+  drawRocks(ctx, x + w * 0.68, y + h * 0.88, 165, phase);
+  drawShip(ctx, x + w * 0.78, y + h * 0.64, 205, phase);
+  // rain streaks outside
+  ctx.strokeStyle = 'rgba(190,225,255,0.5)'; ctx.lineWidth = 2; ctx.lineCap = 'round';
   for (let i = 0; i < 46; i++) {
-    const bx = cx - gw / 2 + 24 + det(i * 13 + 7) * (gw - 48);
-    const by = top + 30 + det(i * 17 + 3) * (gh - 70);
-    ctx.beginPath(); ctx.arc(bx, by, 2 + det(i) * 5, 0, Math.PI * 2); ctx.stroke();
-    ctx.fillStyle = 'rgba(255,255,255,0.7)';
-    ctx.beginPath(); ctx.arc(bx - 1.6, by - 1.6, 1.2, 0, Math.PI * 2); ctx.fill();
+    const rx = x + rnd(i * 3 + 1) * w;
+    const ry = y + ((rnd(i * 7 + 2) + phase * 0.55) % 1) * h;
+    ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx - 7, ry + 22); ctx.stroke();
   }
-  for (let i = 0; i < 12; i++) {
-    const dx = cx - gw / 2 + 40 + det(i * 19 + 5) * (gw - 80);
-    const dy = top + 60 + det(i * 23 + 9) * (gh - 130);
-    ctx.save(); ctx.translate(dx, dy); ctx.rotate((det(i * 3) - 0.5) * 0.9);
-    ctx.fillStyle = i % 3 ? 'rgba(253,246,227,0.75)' : 'rgba(122,84,44,0.8)';
-    ctx.fillRect(-13, -3.5, 26, 7);
-    ctx.restore();
-  }
-  ctx.strokeStyle = 'rgba(240,255,252,0.8)'; ctx.lineWidth = 3.4;
-  for (let i = 0; i < 11; i++) {
-    const x = cx - gw / 2 + 30 + i * ((gw - 60) / 10);
-    ctx.beginPath();
-    ctx.ellipse(x, top + gh - 16 - det(i * 7) * 12, 21, 6, 0, 0.06 * Math.PI, 0.94 * Math.PI);
-    ctx.stroke();
-  }
-  ctx.restore();
-  ctx.fillStyle = '#3d3a36';
-  for (let i = 0; i < 11; i++) {
-    const x = cx - gw / 2 + 30 + i * ((gw - 60) / 10);
-    ctx.fillRect(x - 7, top + 10, 14, gh - 10);
-  }
-  ctx.fillRect(cx - gw / 2, top + 128, gw, 18);
-  ctx.fillRect(cx - gw / 2, top + 300, gw, 18);
-  // Realism pass: stone block seams + cracks on the arch, bar speculars,
-  // crossbar rivets, side hinges, rust weeping from the ironwork.
-  ctx.strokeStyle = 'rgba(84,72,52,0.55)'; ctx.lineWidth = 2.4;
-  for (let i = 0; i < 9; i++) {
-    const ax = cx - gw / 2 - 24 + i * ((gw + 48) / 8);
-    ctx.beginPath(); ctx.moveTo(ax, top - 26); ctx.lineTo(ax + (det(i) - 0.5) * 14, top + 6); ctx.stroke();
-  }
-  [[cx - 268, top + 40], [cx + 262, top + 90], [cx - 250, top + 330], [cx + 268, top + 380]]
-    .forEach(([px, py], ci) => {
-      ctx.strokeStyle = 'rgba(70,58,40,0.7)'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(px, py);
-      for (let k = 1; k <= 4; k++) ctx.lineTo(px + (det(ci * 9 + k) - 0.5) * 26, py + k * 22);
-      ctx.stroke();
-    });
-  ctx.fillStyle = 'rgba(220,232,235,0.35)';
-  for (let i = 0; i < 11; i++) {
-    const x = cx - gw / 2 + 30 + i * ((gw - 60) / 10);
-    ctx.fillRect(x - 5, top + 14, 3, gh - 20);
-  }
-  [top + 137, top + 309].forEach((ry) => {
-    for (let i = 0; i < 13; i++) {
-      const rx = cx - gw / 2 + 22 + i * ((gw - 44) / 12);
-      ctx.fillStyle = '#232120';
-      ctx.beginPath(); ctx.arc(rx, ry, 4.6, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = 'rgba(230,238,240,0.75)';
-      ctx.beginPath(); ctx.arc(rx - 1.4, ry - 1.4, 1.7, 0, Math.PI * 2); ctx.fill();
-    }
-  });
-  [top + 90, top + 380].forEach((hy2) => {
-    [cx - gw / 2 - 26, cx + gw / 2 + 26].forEach((hx2) => {
-      ctx.fillStyle = '#33302c'; rr(ctx, hx2 - 15, hy2 - 26, 30, 52, 6); ctx.fill();
-      ctx.fillStyle = '#57534c'; ctx.fillRect(hx2 - 3, hy2 - 26, 6, 52);
-      ctx.fillStyle = BRASS;
-      [-16, 16].forEach((dy) => {
-        ctx.beginPath(); ctx.arc(hx2, hy2 + dy, 4, 0, Math.PI * 2); ctx.fill();
-      });
-    });
-  });
-  for (let i = 0; i < 11; i++) {
-    const x = cx - gw / 2 + 30 + i * ((gw - 60) / 10);
-    const len = 40 + det(i * 5) * 90;
-    const rust = ctx.createLinearGradient(0, top + 146, 0, top + 146 + len);
-    rust.addColorStop(0, 'rgba(146,74,32,0.4)'); rust.addColorStop(1, 'rgba(146,74,32,0)');
-    ctx.fillStyle = rust; ctx.fillRect(x - 4, top + 146, 8, len);
-  }
-  // Water dripping from the arch stones onto the chain
-  ctx.strokeStyle = 'rgba(190,240,232,0.75)'; ctx.lineWidth = 3; ctx.lineCap = 'round';
-  for (let i = 0; i < 14; i++) {
-    const dx = cx - gw / 2 + 26 + det(i * 11 + 4) * (gw - 52);
-    const dy = top + 6 + det(i * 7) * 26, len = 12 + det(i * 5) * 26;
-    ctx.beginPath(); ctx.moveTo(dx, dy); ctx.lineTo(dx, dy + len); ctx.stroke();
-    ctx.fillStyle = 'rgba(220,255,250,0.9)';
-    ctx.beginPath(); ctx.arc(dx, dy + len + 4, 3, 0, Math.PI * 2); ctx.fill();
-  }
-  // Chain sagging across the gate, three giant padlocks on it.
-  // Individual links follow the sag, alternating twist, rust-flecked.
-  ctx.strokeStyle = '#2e2b28'; ctx.lineWidth = 11;
-  ctx.beginPath();
-  ctx.moveTo(cx - gw / 2 - 14, top + 168);
-  ctx.quadraticCurveTo(cx, top + 248, cx + gw / 2 + 14, top + 168);
-  ctx.stroke();
-  const chainY = (t) => {
-    const y0 = top + 168, yc = top + 248;
-    return (1 - t) * (1 - t) * y0 + 2 * (1 - t) * t * yc + t * t * y0;
-  };
-  for (let i = 0; i <= 30; i++) {
-    const t = i / 30;
-    const lx = cx - gw / 2 - 14 + t * (gw + 28);
-    const ly = chainY(t);
-    const ang = Math.atan2(chainY(Math.min(1, t + 0.02)) - chainY(Math.max(0, t - 0.02)), (gw + 28) * 0.04);
-    ctx.save(); ctx.translate(lx, ly); ctx.rotate(ang);
-    ctx.strokeStyle = i % 2 ? '#45413c' : '#5a554e'; ctx.lineWidth = 4.6;
-    ctx.beginPath();
-    ctx.ellipse(0, 0, 10.5, i % 2 ? 5.4 : 7.6, 0, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.strokeStyle = 'rgba(230,238,240,0.5)'; ctx.lineWidth = 1.8;
-    ctx.beginPath(); ctx.ellipse(-1, -2, 8, 4.4, 0, Math.PI * 1.05, Math.PI * 1.6); ctx.stroke();
-    if (det(i * 3 + 1) > 0.62) {
-      ctx.fillStyle = 'rgba(160,84,36,0.75)';
-      ctx.beginPath(); ctx.arc(5, 3, 2.2, 0, Math.PI * 2); ctx.fill();
-    }
-    ctx.restore();
-  }
-  drawCoverPadlock(ctx, cx - 148, top + 212, 118, true);
-  drawCoverPadlock(ctx, cx, top + 226, 118, true);
-  drawCoverPadlock(ctx, cx + 148, top + 212, 118, false);
-  // v60: dashed red target ring on the last locked keyhole — the one
-  // lock still shut is the cover's focal point, distinct from the two
-  // green-checked open locks.
-  ctx.strokeStyle = RED; ctx.lineWidth = 6; ctx.setLineDash([14, 10]); ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.arc(cx + 148, top + 222, 40, 0, Math.PI * 2); ctx.stroke();
-  ctx.setLineDash([]);
-  // v61: name the ring — a small red tag hanging on the last shackle.
-  ctx.fillStyle = RED; rr(ctx, cx + 148 - 66, top + 104, 132, 30, 15); ctx.fill();
-  ctx.strokeStyle = '#fff7e8'; ctx.lineWidth = 3; ctx.stroke();
-  text(ctx, '1 LOCK LEFT', cx + 148, top + 120, 16, '#fff7e8', 'center', '900', SANS);
-
-  // Shelf marks 4-1-9-2, huge plaques on the shelf ends
-  [['4', 155, 208, '1st'], ['1', 155, 388, '2nd'], ['9', W - 155, 208, '3rd'], ['2', W - 155, 388, '4th']]
-    .forEach(([mark, x, y, order]) => {
-      ctx.fillStyle = PAPER;
-      rr(ctx, x - 48, y - 60, 96, 120, 10); ctx.fill();
-      ctx.strokeStyle = BRASS_D; ctx.lineWidth = 6; ctx.stroke();
-      text(ctx, mark, x, y + 4, 86, RED, 'center', '900');
-      ctx.fillStyle = RED;
-      ctx.beginPath(); ctx.arc(x + 41, y - 54, 21, 0, Math.PI * 2); ctx.fill();
-      text(ctx, order, x + 41, y - 53, 16, '#fff7e8', 'center', '900', SANS);
-    });
-  // Name the shelf-mark code so it does not compete with the gate lock.
-  // v54: the left tag reads OPENED in green — 4-1-9-2 is spent, the
-  // only live code on the cover is 73· on the final gate keypad.
-  // Thumbnail pass: plates widened to 216x34 with 18px type (the old
-  // 14px text touched both edges of its 160px plate); the left plate
-  // shifts to x=150 so its right edge clears Mara's bun at x=265.
-  [['MAP VAULT ✓ OPENED', 150, '#1d7a4f'], ['SHELF MARKS', W - 155, RED]].forEach(([label, x, fill]) => {
-    ctx.fillStyle = fill; rr(ctx, x - 108, 278, 216, 34, 9); ctx.fill();
-    text(ctx, label, x, 296, 18, '#fff7e8', 'center', '900', SANS);
-  });
-
-  drawCoverMara(ctx, state);
-
-  // Floodwater surging in from the gate: the surface slants down away
-  // from the sluice (higher at the right), crests and foam caps ride it,
-  // and it breaks in splashes around Mara's waist. The slant still
-  // crosses her belt at the 92 cm line.
-  const levelAt = (x) => 554 - 0.036 * x;
-  const wavePhase = state && !state.staged ? state.tick / 14 : 2.2;
-  const surfAt = (x) => levelAt(x) + Math.sin(x / 38 + wavePhase) * 6 + Math.sin(x / 17 + 1.3 + wavePhase * 1.6) * 2.5;
-  const levelY = levelAt(322);
-  const wgrad = ctx.createLinearGradient(0, 508, 0, 688);
-  wgrad.addColorStop(0, 'rgba(64,186,176,0.52)');
-  wgrad.addColorStop(0.45, 'rgba(28,128,124,0.72)');
-  wgrad.addColorStop(1, 'rgba(8,58,60,0.94)');
-  ctx.fillStyle = wgrad;
-  ctx.beginPath();
-  ctx.moveTo(0, 688);
-  for (let x = 0; x <= W; x += 10) ctx.lineTo(x, surfAt(x));
-  ctx.lineTo(W, 688);
-  ctx.closePath(); ctx.fill();
-  // Caustic light dancing in the flood body + drowned shelf silhouettes
-  ctx.save();
-  ctx.beginPath();
-  ctx.moveTo(0, 688);
-  for (let x = 0; x <= W; x += 10) ctx.lineTo(x, surfAt(x));
-  ctx.lineTo(W, 688);
-  ctx.closePath(); ctx.clip();
-  ctx.fillStyle = 'rgba(6,44,46,0.35)';
-  [[36, 596, 150, 92], [1096, 590, 150, 98]].forEach(([sx, sy, sw, sh]) => {
-    ctx.fillRect(sx, sy, sw, sh);
-    for (let r2 = 0; r2 < 3; r2++) ctx.fillRect(sx + 8, sy + 12 + r2 * 28, sw - 16, 7);
-  });
-  ctx.strokeStyle = 'rgba(190,250,240,0.28)'; ctx.lineWidth = 2.6; ctx.lineCap = 'round';
-  for (let i = 0; i < 42; i++) {
-    const cx2 = 30 + det(i * 17 + 4) * 1220;
-    const cy2 = levelAt(cx2) + 26 + det(i * 23 + 8) * 108;
-    if (cy2 > 676) continue;
-    const r = 12 + det(i * 7) * 26;
-    ctx.beginPath();
-    ctx.ellipse(cx2, cy2, r, r * 0.32, -0.08, Math.PI * 1.08, Math.PI * 1.92);
-    ctx.stroke();
-  }
-  ctx.restore();
-  // Hard bright slanted waterline, foam line under it
-  ctx.strokeStyle = 'rgba(225,255,250,0.98)'; ctx.lineWidth = 6; ctx.lineCap = 'round';
-  ctx.beginPath();
-  for (let x = 0; x <= W; x += 10) x === 0 ? ctx.moveTo(x, surfAt(x)) : ctx.lineTo(x, surfAt(x));
-  ctx.stroke();
-  ctx.strokeStyle = 'rgba(160,240,230,0.55)'; ctx.lineWidth = 3;
-  ctx.beginPath();
-  for (let x = 0; x <= W; x += 10) {
-    const y = surfAt(x) + 12;
-    x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
-  }
-  ctx.stroke();
-  // Foam caps on the crests, bigger toward the gate
-  ctx.strokeStyle = 'rgba(240,255,252,0.75)'; ctx.lineWidth = 4;
-  for (let x = 60; x < W; x += 118) {
-    const y = surfAt(x) - 4, r = 20 + (x / W) * 22;
-    ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.3, -0.06, Math.PI * 1.08, Math.PI * 1.92); ctx.stroke();
-  }
-  // Current streaks racing left and down the slant
-  ctx.lineWidth = 5;
-  for (let i = 0; i < 34; i++) {
-    const x = 70 + i * 37 + (i % 3) * 11;
-    const y = levelAt(x) + 24 + (i % 3) * 26;
-    if (y > 622) continue;
-    ctx.strokeStyle = i % 2 ? 'rgba(225,255,250,0.6)' : 'rgba(255,220,150,0.5)';
-    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 44, y + 7); ctx.stroke();
-  }
-  // Floating paper, tossed and tilted by the flow
-  ctx.fillStyle = 'rgba(253,246,227,0.92)';
-  [[560, 48, -0.34], [760, 72, 0.3], [1010, 56, -0.26], [120, 66, 0.38]].forEach(([x, dy, rot]) => {
-    ctx.save(); ctx.translate(x, levelAt(x) + dy); ctx.rotate(rot);
-    ctx.fillRect(-28, -8, 56, 16); ctx.restore();
-  });
-  // v58: one folio folded into a paper boat riding the current past
-  // Mara — the archive escaping with her, in the empty foreground water.
-  ctx.save(); ctx.translate(664, levelAt(664) + 62); ctx.rotate(-0.05);
-  ctx.fillStyle = '#fdf6e3';
-  ctx.beginPath();
-  ctx.moveTo(-52, 0); ctx.lineTo(52, 0); ctx.lineTo(34, 20); ctx.lineTo(-34, 20);
-  ctx.closePath(); ctx.fill();
-  ctx.strokeStyle = BRASS_D; ctx.lineWidth = 3; ctx.stroke();
-  ctx.fillStyle = '#f3dfae';
-  ctx.beginPath();
-  ctx.moveTo(-30, 0); ctx.lineTo(0, -34); ctx.lineTo(30, 0); ctx.closePath(); ctx.fill();
-  ctx.stroke();
-  ctx.strokeStyle = RED; ctx.lineWidth = 4;
-  ctx.beginPath(); ctx.moveTo(0, -34); ctx.lineTo(0, 0); ctx.stroke();
-  ctx.restore();
-  ctx.strokeStyle = 'rgba(240,255,252,0.7)'; ctx.lineWidth = 4;
-  ctx.beginPath(); ctx.ellipse(664, levelAt(664) + 86, 66, 9, 0, 0.1 * Math.PI, 0.9 * Math.PI); ctx.stroke();
-  // Bow wave breaking against Mara's waist, wake trailing left
-  ctx.strokeStyle = 'rgba(240,255,252,0.98)'; ctx.lineWidth = 7;
-  ctx.beginPath(); ctx.ellipse(330, levelY + 6, 138, 20, -0.05, 0.05 * Math.PI, 0.95 * Math.PI); ctx.stroke();
-  ctx.lineWidth = 5;
-  ctx.beginPath();
-  ctx.moveTo(448, levelY - 6);
-  ctx.quadraticCurveTo(486, levelY - 34, 512, levelY - 8);
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.moveTo(210, levelY + 2);
-  ctx.quadraticCurveTo(168, levelY - 24, 138, levelY + 4);
-  ctx.stroke();
-  ctx.strokeStyle = 'rgba(240,255,252,0.6)'; ctx.lineWidth = 4;
-  ctx.beginPath(); ctx.ellipse(318, levelY + 20, 176, 24, -0.04, 0.12 * Math.PI, 0.88 * Math.PI); ctx.stroke();
-  // Splash droplets arcing off her waist and the gate base
-  ctx.fillStyle = 'rgba(225,255,250,0.95)';
-  [[452, -30, 6], [476, -48, 5], [500, -34, 6], [428, -44, 4.5],
-   [196, -26, 5.5], [168, -42, 4.5], [146, -22, 5],
-   [590, -26, 5], [640, -40, 6], [696, -28, 5], [748, -38, 4.5],
-   [1080, -24, 5], [1136, -36, 4.5]].forEach(([x, dy, r]) => {
-    ctx.beginPath(); ctx.arc(x, levelAt(x) + dy, r, 0, Math.PI * 2); ctx.fill();
-  });
-  ctx.strokeStyle = 'rgba(225,255,250,0.85)'; ctx.lineWidth = 4;
-  [[462, -14, 486, -44], [182, -12, 158, -38]]
-    .forEach(([x1, dy1, x2, dy2]) => {
-      ctx.beginPath(); ctx.moveTo(x1, levelAt(x1) + dy1);
-      ctx.quadraticCurveTo((x1 + x2) / 2, levelAt(x1) + dy2 - 10, x2, levelAt(x2) + dy2);
-      ctx.stroke();
-    });
-
-
-  // Sluice valve as a room object: a steel pipe runs from the gate frame
-  // (behind the keypad) to a big red wheel mounted on the right shelves,
-  // clear of the 2 plaque above and the price strip below. The wheel's
-  // lower rim dips into the floodwater, foam at the crossing.
-  const vx = 1205, vy = 505, vr = 52;
-  ctx.lineCap = 'round';
-  ctx.strokeStyle = '#37474b'; ctx.lineWidth = 38;
-  ctx.beginPath(); ctx.moveTo(928, vy); ctx.lineTo(vx, vy); ctx.stroke();
-  ctx.strokeStyle = '#5f767c'; ctx.lineWidth = 28;
-  ctx.beginPath(); ctx.moveTo(928, vy); ctx.lineTo(vx, vy); ctx.stroke();
-  ctx.strokeStyle = 'rgba(253,246,227,0.35)'; ctx.lineWidth = 7;
-  ctx.beginPath(); ctx.moveTo(940, vy - 8); ctx.lineTo(vx - 20, vy - 8); ctx.stroke();
-  [982, 1086].forEach((fx) => {           // pipe flanges
-    ctx.fillStyle = '#46585e'; rr(ctx, fx - 9, vy - 24, 18, 48, 5); ctx.fill();
-    ctx.strokeStyle = '#2e3a3e'; ctx.lineWidth = 3; ctx.stroke();
-    ctx.fillStyle = BRASS;
-    [vy - 15, vy + 15].forEach((by) => {
-      ctx.beginPath(); ctx.arc(fx, by, 4, 0, Math.PI * 2); ctx.fill();
-    });
-  });
-  ctx.fillStyle = '#46585e';              // mounting flange behind the wheel
-  ctx.beginPath(); ctx.arc(vx, vy, 30, 0, Math.PI * 2); ctx.fill();
-  ctx.strokeStyle = '#2e3a3e'; ctx.lineWidth = 4; ctx.stroke();
-  ctx.strokeStyle = '#7e1f16'; ctx.lineWidth = 17;   // wheel rim, dark edge
-  ctx.beginPath(); ctx.arc(vx, vy, vr, 0, Math.PI * 2); ctx.stroke();
-  ctx.strokeStyle = RED; ctx.lineWidth = 12;
-  ctx.beginPath(); ctx.arc(vx, vy, vr, 0, Math.PI * 2); ctx.stroke();
-  ctx.strokeStyle = 'rgba(255,190,170,0.55)'; ctx.lineWidth = 4;
-  ctx.beginPath(); ctx.arc(vx, vy, vr - 3, Math.PI * 1.08, Math.PI * 1.52); ctx.stroke();
-  const wheelAngle = state && !state.staged ? state.tick / 40 : 0.55;
-  for (let i = 0; i < 6; i++) {           // spokes, slowly turning
-    const a = (i / 6) * Math.PI * 2 + 0.26 + wheelAngle;
-    ctx.strokeStyle = '#7e1f16'; ctx.lineWidth = 14;
-    ctx.beginPath();
-    ctx.moveTo(vx + Math.cos(a) * 12, vy + Math.sin(a) * 12);
-    ctx.lineTo(vx + Math.cos(a) * (vr - 2), vy + Math.sin(a) * (vr - 2));
-    ctx.stroke();
-    ctx.strokeStyle = RED; ctx.lineWidth = 9;
-    ctx.beginPath();
-    ctx.moveTo(vx + Math.cos(a) * 12, vy + Math.sin(a) * 12);
-    ctx.lineTo(vx + Math.cos(a) * (vr - 2), vy + Math.sin(a) * (vr - 2));
-    ctx.stroke();
-  }
-  ctx.fillStyle = BRASS;                  // hub + centre bolt
-  ctx.beginPath(); ctx.arc(vx, vy, 17, 0, Math.PI * 2); ctx.fill();
-  ctx.strokeStyle = BRASS_D; ctx.lineWidth = 4; ctx.stroke();
-  ctx.fillStyle = INK;
-  ctx.beginPath(); ctx.arc(vx, vy, 6, 0, Math.PI * 2); ctx.fill();
-  // Floodwater tint over the submerged lower rim + foam ring
-  ctx.fillStyle = 'rgba(23,110,108,0.38)';
-  ctx.beginPath(); ctx.rect(vx - vr - 12, levelAt(vx) + 2, (vr + 12) * 2, vy + vr + 12 - levelAt(vx));
-  ctx.fill();
-  ctx.strokeStyle = 'rgba(240,255,252,0.9)'; ctx.lineWidth = 5;
-  ctx.beginPath(); ctx.ellipse(vx, levelAt(vx) + 3, vr + 8, 11, 0, 0.06 * Math.PI, 0.94 * Math.PI); ctx.stroke();
-  // Nameplate, same style as the keypad's. Thumbnail pass: 168x38
-  // with 20px type, centred at x=1194 so the wider plate keeps a
-  // margin from the right edge instead of running off it.
-  ctx.fillStyle = '#173f3d'; rr(ctx, 1194 - 84, vy + 65, 168, 38, 9); ctx.fill();
-  ctx.strokeStyle = BRASS; ctx.lineWidth = 3; ctx.stroke();
-  text(ctx, 'SLUICE VALVE', 1194, vy + 85, 20, '#fdf6e3', 'center', '900', SANS);
-
-  // Big brass keypad on the gate frame, first two digits of the 3-digit
-  // final gate code 739 entered — one dot left, not two.
-  const kx = 872, ky = 498;
-  // v95: armoured conduit wiring the keypad to the gate frame —
-  // black cable with highlight, brass glands, wall clips, junction
-  // box on the stone pier. The keypad drives the lock; now it shows.
-  ctx.lineCap = 'round';
-  ctx.strokeStyle = '#241d18'; ctx.lineWidth = 13;
-  ctx.beginPath();
-  ctx.moveTo(kx + 62, ky - 62);
-  ctx.bezierCurveTo(kx + 118, ky - 96, kx + 96, ky - 178, kx + 58, ky - 208);
-  ctx.stroke();
-  ctx.strokeStyle = 'rgba(255,240,210,0.45)'; ctx.lineWidth = 3.4;
-  ctx.beginPath();
-  ctx.moveTo(kx + 58, ky - 66);
-  ctx.bezierCurveTo(kx + 112, ky - 98, kx + 92, ky - 176, kx + 55, ky - 204);
-  ctx.stroke();
-  ctx.strokeStyle = '#3a2f26'; ctx.lineWidth = 4;
-  [0.22, 0.52, 0.82].forEach((t) => {
-    const px = kx + 62 + Math.sin(t * Math.PI) * 44 - t * 6;
-    const py = ky - 62 - t * 146;
-    ctx.beginPath(); ctx.moveTo(px - 9, py + 5); ctx.lineTo(px + 9, py - 5); ctx.stroke();
-  });
-  const gland = (gx, gy) => {
-    const gg = ctx.createRadialGradient(gx - 3, gy - 3, 1, gx, gy, 12);
-    gg.addColorStop(0, '#e3b45c'); gg.addColorStop(1, '#7d5a18');
-    ctx.fillStyle = gg;
-    ctx.beginPath(); ctx.arc(gx, gy, 11, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = '#4a3408'; ctx.lineWidth = 2.4; ctx.stroke();
-  };
-  gland(kx + 62, ky - 62);
-  // junction box screwed to the pier where the conduit lands
-  ctx.fillStyle = 'rgba(30,24,16,0.35)'; rr(ctx, kx + 34, ky - 240, 58, 46, 7); ctx.fill();
-  const jbGrad = ctx.createLinearGradient(kx + 28, ky - 246, kx + 86, ky - 200);
-  jbGrad.addColorStop(0, '#5d6f73'); jbGrad.addColorStop(1, '#33434a');
-  ctx.fillStyle = jbGrad; rr(ctx, kx + 28, ky - 246, 58, 46, 7); ctx.fill();
-  ctx.strokeStyle = '#22303a'; ctx.lineWidth = 3; ctx.stroke();
-  [[kx + 38, ky - 236], [kx + 76, ky - 236], [kx + 38, ky - 210], [kx + 76, ky - 210]].forEach(([sx, sy]) => {
-    ctx.fillStyle = BRASS;
-    ctx.beginPath(); ctx.arc(sx, sy, 3.6, 0, Math.PI * 2); ctx.fill();
-  });
-  ctx.fillStyle = '#7fe8dc';
-  ctx.beginPath(); ctx.arc(kx + 57, ky - 223, 4.6, 0, Math.PI * 2); ctx.fill();
-  gland(kx + 57, ky - 202);
-  ctx.fillStyle = 'rgba(20,40,38,0.35)'; rr(ctx, kx - 70, ky - 88, 152, 192, 14); ctx.fill();
-  const kpGrad = ctx.createLinearGradient(kx - 76, ky - 96, kx + 76, ky + 96);
-  kpGrad.addColorStop(0, '#e3b45c'); kpGrad.addColorStop(0.5, BRASS); kpGrad.addColorStop(1, '#8a6420');
-  ctx.fillStyle = kpGrad; rr(ctx, kx - 76, ky - 96, 152, 192, 14); ctx.fill();
-  ctx.strokeStyle = BRASS_D; ctx.lineWidth = 5; ctx.stroke();
-  ctx.strokeStyle = 'rgba(90,58,14,0.30)'; ctx.lineWidth = 1.6;
-  for (let i = 0; i < 9; i++) {
-    const sy = ky - 84 + i * 21;
-    ctx.beginPath(); ctx.moveTo(kx - 66, sy); ctx.lineTo(kx + 66, sy + det(i + 90) * 3); ctx.stroke();
-  }
-  [[-64, -84], [64, -84], [-64, 84], [64, 84]].forEach(([dx, dy]) => {
-    ctx.fillStyle = '#7a5518';
-    ctx.beginPath(); ctx.arc(kx + dx, ky + dy, 5, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = '#4a3408'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(kx + dx - 3.4, ky + dy); ctx.lineTo(kx + dx + 3.4, ky + dy); ctx.stroke();
-  });
-  ctx.fillStyle = '#173f3d'; rr(ctx, kx - 58, ky - 80, 116, 44, 6); ctx.fill();
-  const dispGlow = ctx.createRadialGradient(kx, ky - 58, 6, kx, ky - 58, 66);
-  dispGlow.addColorStop(0, 'rgba(127,232,220,0.4)');
-  dispGlow.addColorStop(1, 'rgba(127,232,220,0)');
-  ctx.fillStyle = dispGlow; ctx.fillRect(kx - 66, ky - 88, 132, 60);
-  text(ctx, '73·', kx, ky - 57, 34, '#7fe8dc', 'center', '900', 'monospace');
-  const keyRows = [['1', '2', '3'], ['4', '5', '6'], ['7', '8', '9'], ['C', '0', '↵']];
-  keyRows.forEach((row, r) => row.forEach((label, c) => {
-    const bx = kx - 44 + c * 44, by = ky - 20 + r * 34;
-    ctx.fillStyle = 'rgba(60,40,10,0.45)';
-    ctx.beginPath(); ctx.arc(bx + 1.6, by + 2.4, 15, 0, Math.PI * 2); ctx.fill();
-    const keyGrad = ctx.createRadialGradient(bx - 5, by - 6, 3, bx, by, 16);
-    if (label === '↵') { keyGrad.addColorStop(0, '#3fae9f'); keyGrad.addColorStop(1, '#0f5f5c'); }
-    else { keyGrad.addColorStop(0, '#fffdf4'); keyGrad.addColorStop(1, '#e3d3ac'); }
-    ctx.fillStyle = keyGrad;
-    ctx.beginPath(); ctx.arc(bx, by, 15, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = 'rgba(122,84,32,0.55)'; ctx.lineWidth = 2; ctx.stroke();
-    text(ctx, label, bx, by + 1, 20, label === '↵' ? '#ffffff' : INK, 'center', '900', SANS);
-  }));
-  // Nameplate under the keypad: this is the last gate lock (739), not the
-  // 4-1-9-2 shelf code on the plaques.
-  ctx.fillStyle = '#173f3d'; rr(ctx, kx - 104, ky + 96, 208, 36, 9); ctx.fill();
-  ctx.strokeStyle = BRASS; ctx.lineWidth = 3; ctx.stroke();
-  text(ctx, 'FINAL GATE LOCK', kx, ky + 115, 21, '#fdf6e3', 'center', '900', SANS);
-
-  // Realism pass: warm lamp reflections shimmering on the flood,
-  // expanding ripples, fine spray where the current breaks.
-  for (let i = 0; i < 26; i++) {
-    const x = 60 + det(i * 17) * 1160, y = levelAt(x) + 16 + det(i * 23) * 96;
-    if (y > 624) continue;
-    ctx.strokeStyle = `rgba(255,196,110,${0.28 + det(i) * 0.3})`;
-    ctx.lineWidth = 3 + det(i * 3) * 3; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 22 + det(i * 7) * 40, y + 2); ctx.stroke();
-  }
-  ctx.strokeStyle = 'rgba(225,255,250,0.5)'; ctx.lineWidth = 2.6;
-  [[520, 44, 46], [880, 58, 60], [240, 66, 54], [1060, 40, 40], [700, 96, 72]]
-    .forEach(([x, dy, r]) => {
-      [1, 0.62].forEach((f) => {
-        ctx.beginPath();
-        ctx.ellipse(x, levelAt(x) + dy, r * f, r * f * 0.22, 0, 0.08 * Math.PI, 0.92 * Math.PI);
-        ctx.stroke();
-      });
-    });
-  ctx.fillStyle = 'rgba(235,255,252,0.85)';
+  // droplets on the glass
   for (let i = 0; i < 60; i++) {
-    const x = 90 + det(i * 29 + 4) * 1100;
-    const y = levelAt(x) - 6 - det(i * 31) * 46;
-    ctx.beginPath(); ctx.arc(x, y, 1.4 + det(i) * 2.4, 0, Math.PI * 2); ctx.fill();
-  }
-  // Reflections in the flood: shimmering vertical streaks under the
-  // padlocks, keypad, valve wheel and Mara's coat, plus the gate's
-  // daylight column trembling on the surface.
-  const reflect = (rx, color, len, wid) => {
-    for (let i = 0; i < 9; i++) {
-      const y = levelAt(rx) + 10 + i * (len / 9);
-      if (y > 626) break;
-      ctx.strokeStyle = color.replace('A', String(0.34 - i * 0.032));
-      ctx.lineWidth = 4.5 - i * 0.3; ctx.lineCap = 'round';
-      const wob = (det(rx + i * 3) - 0.5) * 16;
-      ctx.beginPath();
-      ctx.moveTo(rx - wid / 2 + wob, y);
-      ctx.lineTo(rx + wid / 2 + wob, y + 2);
-      ctx.stroke();
-    }
-  };
-  reflect(cx - 148, 'rgba(227,180,92,A)', 92, 74);
-  reflect(cx, 'rgba(227,180,92,A)', 100, 80);
-  reflect(cx + 148, 'rgba(227,180,92,A)', 92, 74);
-  reflect(872, 'rgba(127,232,220,A)', 84, 62);
-  reflect(1205, 'rgba(194,59,46,A)', 70, 56);
-  reflect(330, 'rgba(232,169,28,A)', 96, 110);
-  reflect(640, 'rgba(190,245,235,A)', 118, 150);
-  // v96: Mara's broken reflection in the flood — sliced, wobbling
-  // bands of coat yellow, hair brown and skin under her waist line.
-  for (let band = 0; band < 11; band++) {
-    const by = levelAt(330) + 8 + band * 8.4;
-    if (by > 632) break;
-    const wob = Math.sin(band * 1.9) * 13 + (det(band * 7 + 2) - 0.5) * 10;
-    const halfW = 86 - band * 4.6;
-    const alpha = 0.30 - band * 0.024;
-    ctx.fillStyle = `rgba(240,181,42,${alpha})`;
-    ctx.beginPath();
-    ctx.ellipse(330 + wob, by, halfW, 3.6, 0, 0, Math.PI * 2);
-    ctx.fill();
-    if (band < 5) {
-      ctx.fillStyle = `rgba(74,44,26,${alpha + 0.05})`;
-      ctx.beginPath();
-      ctx.ellipse(292 + wob * 1.2, by + 2, 30 - band * 3, 3, 0, 0, Math.PI * 2);
-      ctx.ellipse(368 + wob * 0.8, by + 2, 26 - band * 3, 3, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = `rgba(242,196,155,${alpha + 0.04})`;
-      ctx.beginPath();
-      ctx.ellipse(330 + wob, by + 3, 24 - band * 2.4, 2.8, 0, 0, Math.PI * 2);
-      ctx.fill();
+    const dx = x + rnd(i * 11 + 5) * w, dy = y + rnd(i * 13 + 9) * h;
+    const dr = 2 + rnd(i * 17) * 3.6;
+    circle(ctx, dx, dy, dr, 'rgba(200,232,255,0.4)');
+    circle(ctx, dx - dr * 0.3, dy - dr * 0.3, dr * 0.36, 'rgba(255,255,255,0.85)');
+    if (i % 5 === 0) { // a droplet running down
+      ctx.strokeStyle = 'rgba(200,232,255,0.45)'; ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.moveTo(dx, dy); ctx.lineTo(dx + 2, dy + 26 + rnd(i) * 30); ctx.stroke();
     }
   }
-  // Hanging archive lamps: cords, brass shades, warm light cones
-  // washing the shelf tops (clear of plaques, title and clock).
-  [[96, 118], [1184, 118]].forEach(([lx, ly]) => {
-    const cone = ctx.createLinearGradient(0, ly, 0, ly + 300);
-    cone.addColorStop(0, 'rgba(255,214,140,0.30)');
-    cone.addColorStop(1, 'rgba(255,214,140,0)');
-    ctx.fillStyle = cone;
-    ctx.beginPath();
-    ctx.moveTo(lx - 16, ly + 14); ctx.lineTo(lx + 16, ly + 14);
-    ctx.lineTo(lx + 118, ly + 300); ctx.lineTo(lx - 118, ly + 300);
-    ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = '#2e2b28'; ctx.lineWidth = 4;
-    ctx.beginPath(); ctx.moveTo(lx, 88); ctx.lineTo(lx, ly - 12); ctx.stroke();
-    const shade = ctx.createLinearGradient(lx - 34, ly, lx + 34, ly);
-    shade.addColorStop(0, '#8a6420'); shade.addColorStop(0.5, '#e3b45c'); shade.addColorStop(1, '#8a6420');
-    ctx.fillStyle = shade;
-    ctx.beginPath();
-    ctx.moveTo(lx - 13, ly - 14); ctx.lineTo(lx + 13, ly - 14);
-    ctx.lineTo(lx + 36, ly + 16); ctx.lineTo(lx - 36, ly + 16);
-    ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = BRASS_D; ctx.lineWidth = 3; ctx.stroke();
-    ctx.fillStyle = '#ffe9b0';
-    ctx.beginPath(); ctx.arc(lx, ly + 18, 9, 0, Math.PI * 2); ctx.fill();
-    const bulb = ctx.createRadialGradient(lx, ly + 18, 4, lx, ly + 18, 66);
-    bulb.addColorStop(0, 'rgba(255,233,176,0.55)'); bulb.addColorStop(1, 'rgba(255,233,176,0)');
-    ctx.fillStyle = bulb; ctx.fillRect(lx - 66, ly - 48, 132, 132);
-  });
-  // Ceiling shadow deepening the room's depth at the top of the scene
-  const ceil = ctx.createLinearGradient(0, 88, 0, 210);
-  ceil.addColorStop(0, 'rgba(40,24,10,0.30)'); ceil.addColorStop(1, 'rgba(40,24,10,0)');
-  ctx.fillStyle = ceil; ctx.fillRect(0, 88, W, 122);
-
-  // Soft vignette + warm lamp glow at the top corners (scene only,
-  // drawn under the price strip and clear of every label).
-  const vig = ctx.createRadialGradient(640, 400, 420, 640, 400, 860);
-  vig.addColorStop(0, 'rgba(40,24,10,0)'); vig.addColorStop(1, 'rgba(40,24,10,0.26)');
-  ctx.fillStyle = vig; ctx.fillRect(0, 88, W, 546);
-  [[70, 120], [1210, 120]].forEach(([lx, ly]) => {
-    const lamp = ctx.createRadialGradient(lx, ly, 8, lx, ly, 240);
-    lamp.addColorStop(0, 'rgba(255,205,120,0.30)'); lamp.addColorStop(1, 'rgba(255,205,120,0)');
-    ctx.fillStyle = lamp; ctx.fillRect(lx - 240, 88, 480, 340);
-  });
-
-  // The mechanic as one clean price strip. Thumbnail pass: the old
-  // single 25px line already spanned the full width, so it could not
-  // grow — with the radio caption gone the strip takes its line and
-  // splits in two: the mechanic's name at 42px, the prices at 26px.
-  ctx.fillStyle = '#173f3d'; ctx.fillRect(0, 634, W, 68);
-  ctx.fillStyle = BRASS; ctx.fillRect(0, 634, W, 4);
-  text(ctx, 'EVERY CLUE COSTS WATER', W / 2, 656, 42, '#fdf6e3', 'center', '900', SANS);
-  text(ctx,
-    `HINTS +${WATER_PRICES_CM.hint1}/+${WATER_PRICES_CM.hint2} cm · WRONG CODE +${WATER_PRICES_CM.wrongCode} cm · WATER ${Math.round(state.waterLevelCm)} cm AT HER WAIST`,
-    W / 2, 688, 26, '#fdf6e3', 'center', '900', SANS);
+  ctx.restore();
+  // iron arch frame + mullions + rivets
+  ctx.strokeStyle = '#20313f'; ctx.lineWidth = 16;
+  ctx.beginPath();
+  ctx.moveTo(x, y + h); ctx.lineTo(x, y + 120);
+  ctx.quadraticCurveTo(x, y, x + w / 2, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + 120);
+  ctx.lineTo(x + w, y + h); ctx.stroke();
+  ctx.strokeStyle = 'rgba(160,190,215,0.5)'; ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(x - 6, y + h); ctx.lineTo(x - 6, y + 120);
+  ctx.quadraticCurveTo(x - 6, y - 6, x + w / 2, y - 6);
+  ctx.quadraticCurveTo(x + w + 6, y - 6, x + w + 6, y + 120);
+  ctx.lineTo(x + w + 6, y + h); ctx.stroke();
+  ctx.strokeStyle = 'rgba(32,49,63,0.9)'; ctx.lineWidth = 9;
+  for (const fx of [0.33, 0.66]) {
+    ctx.beginPath(); ctx.moveTo(x + w * fx, y + 26); ctx.lineTo(x + w * fx, y + h); ctx.stroke();
+  }
+  ctx.beginPath(); ctx.moveTo(x, y + h * 0.52); ctx.lineTo(x + w, y + h * 0.52); ctx.stroke();
+  for (let i = 0; i <= 10; i++) {
+    const a = Math.PI - (i / 10) * Math.PI;
+    circle(ctx, x + w / 2 + Math.cos(a) * (w / 2 - 2), y + 118 - Math.sin(a) * 112, 4, '#7d93a8');
+  }
+  // sill + telescope resting on it
+  ctx.fillStyle = '#2c2118'; ctx.fillRect(x - 14, y + h, w + 28, 14);
+  ctx.save(); ctx.translate(x + w - 66, y + h - 8); ctx.rotate(-0.32);
+  ctx.fillStyle = BRASS; rr(ctx, -34, -7, 68, 14, 6); ctx.fill();
+  ctx.fillStyle = '#6e4f1e'; rr(ctx, 22, -9, 14, 18, 4); ctx.fill();
+  ctx.restore();
 }
+
+function drawChart(ctx) {
+  const { x, y, w, h } = LAYOUT.chart;
+  ctx.save(); ctx.translate(x + w / 2, y + h / 2); ctx.rotate(-0.018); ctx.translate(-w / 2, -h / 2);
+  ctx.fillStyle = 'rgba(0,0,0,0.35)'; rr(ctx, 6, 8, w, h, 8); ctx.fill();
+  ctx.fillStyle = grad(ctx, 0, 0, 0, h, [[0, '#fdf3d8'], [1, '#f0dcb2']]);
+  rr(ctx, 0, 0, w, h, 8); ctx.fill();
+  ctx.strokeStyle = '#a97e3f'; ctx.lineWidth = 3; ctx.stroke();
+  text(ctx, 'LOGBOOK CHART', w / 2, 24, 21, '#6e4f1e', 'center', '900');
+  // the code, giant, with its four pictures
+  const digits = ['7', '3', '8', '1'];
+  const labels = ['FLASHES', 'BELLS', 'GULLS', 'ROCK'];
+  digits.forEach((d, i) => {
+    const cx = 48 + i * 84;
+    text(ctx, d, cx, 76, 68, '#b3311f', 'center', '900', 'Georgia, serif');
+    text(ctx, labels[i], cx, 118, 15, '#6e4f1e', 'center', '900');
+    if (i < 3) text(ctx, '-', cx + 42, 74, 40, '#6e4f1e', 'center', '900');
+  });
+  for (const [px, py] of [[14, 14], [w - 14, 14]]) circle(ctx, px, py, 6, '#b3311f');
+  ctx.restore();
+}
+
+function drawLensAssembly(ctx, state, brightness) {
+  const { x, y, r } = LAYOUT.lens;
+  const phase = state.phase;
+  // pedestal cabinet + columns
+  ctx.fillStyle = grad(ctx, x - 92, 0, x + 92, 0, [[0, '#3a2a18'], [0.5, '#5d4226'], [1, '#33241a']]);
+  rr(ctx, x - 92, y + r - 6, 184, SCENE_BOTTOM - (y + r - 6), 8); ctx.fill();
+  ctx.strokeStyle = 'rgba(0,0,0,0.4)'; ctx.lineWidth = 2.5; ctx.stroke();
+  ctx.fillStyle = '#2c2118';
+  ctx.fillRect(x - 70, y + r + 26, 140, 8);
+  // oil gauge on the cabinet: needle + litres, the reserve made visible
+  const gx = x - 44, gy = y + r + 74;
+  circle(ctx, gx, gy, 34, '#fdf3d8');
+  ctx.strokeStyle = BRASS; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(gx, gy, 34, 0, Math.PI * 2); ctx.stroke();
+  for (let i = 0; i <= 4; i++) {
+    const a = Math.PI * 0.75 + (i / 4) * Math.PI * 1.5;
+    ctx.strokeStyle = i === 0 ? '#b3311f' : '#6e4f1e'; ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(gx + Math.cos(a) * 25, gy + Math.sin(a) * 25);
+    ctx.lineTo(gx + Math.cos(a) * 31, gy + Math.sin(a) * 31); ctx.stroke();
+  }
+  const frac = Math.max(0, Math.min(1, state.oilLitres / 7.2));
+  const na = Math.PI * 0.75 + frac * Math.PI * 1.5;
+  ctx.strokeStyle = '#b3311f'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(gx, gy); ctx.lineTo(gx + Math.cos(na) * 27, gy + Math.sin(na) * 27); ctx.stroke();
+  circle(ctx, gx, gy, 4.5, INK);
+  text(ctx, 'OIL', gx, gy + 20, 13, '#6e4f1e', 'center', '900');
+  text(ctx, oilText(state.oilLitres), x + 42, gy - 6, 30, '#ffd98a', 'center', '900');
+  text(ctx, 'LEFT', x + 42, gy + 20, 14, '#e8cf9e', 'center', '800');
+  // drive belt from pedestal to the crank wheel
+  ctx.strokeStyle = 'rgba(58,42,18,0.85)'; ctx.lineWidth = 6;
+  ctx.beginPath(); ctx.moveTo(x + 88, y + 96); ctx.lineTo(x + 262, y + 88); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x + 88, y + 140); ctx.lineTo(x + 262, y + 150); ctx.stroke();
+  // crank wheel the keeper turns
+  const kx = x + 262, ky = y + 118, kr = 42;
+  ctx.strokeStyle = '#8a5a20'; ctx.lineWidth = 9;
+  ctx.beginPath(); ctx.arc(kx, ky, kr, 0, Math.PI * 2); ctx.stroke();
+  ctx.lineWidth = 6;
+  for (let i = 0; i < 4; i++) {
+    const a = phase * 2.6 + (i * Math.PI) / 2;
+    ctx.beginPath(); ctx.moveTo(kx, ky);
+    ctx.lineTo(kx + Math.cos(a) * kr, ky + Math.sin(a) * kr); ctx.stroke();
+  }
+  circle(ctx, kx, ky, 10, BRASS);
+  const ha = phase * 2.6;
+  circle(ctx, kx + Math.cos(ha) * kr, ky + Math.sin(ha) * kr, 9, '#5d3c10');
+  // support arms + lens
+  ctx.strokeStyle = '#4a3512'; ctx.lineWidth = 12; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(x - 60, y + r + 4); ctx.lineTo(x - r + 16, y + 40); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x + 60, y + r + 4); ctx.lineTo(x + r - 16, y + 40); ctx.stroke();
+  drawLens(ctx, x, y, r, brightness, phase);
+}
+
+function drawDoor(ctx, state) {
+  const { x, y, w, h } = LAYOUT.door;
+  // iron door slab
+  ctx.fillStyle = grad(ctx, x, y, x + w, y, [[0, '#31465a'], [0.5, '#3e5a72'], [1, '#26394c']]);
+  rr(ctx, x, y, w, h, 14); ctx.fill();
+  ctx.strokeStyle = '#16242f'; ctx.lineWidth = 6; ctx.stroke();
+  ctx.strokeStyle = 'rgba(170,200,225,0.35)'; ctx.lineWidth = 3;
+  rr(ctx, x + 16, y + 16, w - 32, h - 32, 10); ctx.stroke();
+  // rivets + hinges + cross bars
+  for (let i = 0; i < 7; i++) {
+    circle(ctx, x + 22, y + 34 + i * (h - 68) / 6, 5, '#8fa9bd');
+    circle(ctx, x + w - 22, y + 34 + i * (h - 68) / 6, 5, '#8fa9bd');
+  }
+  ctx.fillStyle = '#1d2f3f';
+  ctx.fillRect(x, y + 150, w, 20); ctx.fillRect(x, y + 252, w, 20);
+  // three giant padlocks in a row
+  const locks = [
+    { open: state.doorLocks.key, label: 'BRASS KEY' },
+    { open: state.doorLocks.lens, label: 'LENS GEAR' },
+    { open: state.doorLocks.code, label: 'CODE 7381' },
+  ];
+  locks.forEach((lock, i) => {
+    drawPadlock(ctx, x + 58 + i * 104, y + 206, 92, lock.open, lock.label);
+  });
+  const left = 3 - doorLocksOpen(state);
+  if (left > 0) {
+    const label = left === 1 ? '1 LOCK LEFT' : `${left} LOCKS LEFT`;
+    ctx.fillStyle = '#b3311f'; rr(ctx, x + w / 2 - 92, y + 52, 184, 42, 21); ctx.fill();
+    ctx.strokeStyle = '#ffd98a'; ctx.lineWidth = 3; ctx.stroke();
+    text(ctx, label, x + w / 2, y + 74, 25, '#ffffff', 'center', '900');
+  } else {
+    ctx.fillStyle = '#2e9e5b'; rr(ctx, x + w / 2 - 92, y + 52, 184, 42, 21); ctx.fill();
+    text(ctx, 'DOOR OPEN', x + w / 2, y + 74, 25, '#ffffff', 'center', '900');
+  }
+  // giant keypad on the door, half-entered at the climax
+  const k = LAYOUT.keypad;
+  ctx.fillStyle = grad(ctx, k.x, k.y, k.x, k.y + k.h, [[0, '#8a5a20'], [1, '#5d3c10']]);
+  rr(ctx, k.x, k.y, k.w, k.h, 14); ctx.fill();
+  ctx.strokeStyle = '#3a2a12'; ctx.lineWidth = 4; ctx.stroke();
+  ctx.fillStyle = '#0d2b3a'; rr(ctx, k.x + 14, k.y + 12, k.w - 28, 44, 8); ctx.fill();
+  const entry = state.keypadOpen || state.staged ? (state.keypadEntry || '738') : '----';
+  const shown = state.doorLocks.code ? '7381 ✓' : `${entry}${'·'.repeat(Math.max(0, 4 - entry.length))}`;
+  text(ctx, shown, k.x + k.w / 2, k.y + 35, 36, '#7fe8c9', 'center', '900', 'Courier New, monospace');
+  const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'C', '0', '⏎'];
+  keys.forEach((key, i) => {
+    const kx = k.x + 16 + (i % 3) * 48, ky = k.y + 62 + Math.floor(i / 3) * 23;
+    circle(ctx, kx + 17, ky + 10, 13, '#fdf3d8');
+    text(ctx, key, kx + 17, ky + 11, 17, INK, 'center', '900');
+  });
+  text(ctx, 'FINAL LOCK', x + w / 2, k.y + k.h + 17, 18, '#ffd98a', 'center', '900');
+}
+
+function drawStairsAndProps(ctx, state) {
+  // Spiral stair curving down behind the keeper (left of the door)
+  ctx.save();
+  // curved flight descending to the floors below
+  for (let i = 0; i < 6; i++) {
+    const sx = 742 + i * 30, sy = 486 + i * 21;
+    ctx.fillStyle = i % 2 ? '#5d4226' : '#6e4f2a';
+    poly(ctx, [[sx, sy], [sx + 64, sy + 10], [sx + 64, sy + 24], [sx, sy + 14]], ctx.fillStyle);
+    ctx.strokeStyle = 'rgba(0,0,0,0.35)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx + 64, sy + 10); ctx.stroke();
+  }
+  ctx.strokeStyle = BRASS; ctx.lineWidth = 6; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(736, 448);
+  ctx.quadraticCurveTo(836, 486, 928, 556); ctx.stroke();
+  ctx.lineWidth = 4.5;
+  for (let i = 0; i < 5; i++) {
+    const bx = 752 + i * 42, by = 462 + i * 20;
+    ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx + 6, by + 52); ctx.stroke();
+  }
+  ctx.restore();
+  // crate + oil cans bottom-left, desk edge
+  ctx.fillStyle = '#6e4f2a'; rr(ctx, 330, 540, 96, 72, 6); ctx.fill();
+  ctx.strokeStyle = '#3a2a12'; ctx.lineWidth = 3; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(330, 540); ctx.lineTo(426, 612); ctx.moveTo(426, 540); ctx.lineTo(330, 612); ctx.stroke();
+  for (const [cx, s] of [[452, 1], [492, 0.8]]) {
+    ctx.fillStyle = '#8a5a20'; rr(ctx, cx, 612 - 52 * s, 34 * s, 52 * s, 6); ctx.fill();
+    ctx.fillStyle = BRASS; ctx.fillRect(cx + 11 * s, 612 - 62 * s, 12 * s, 11 * s);
+    text(ctx, 'OIL', cx + 17 * s, 612 - 24 * s, 15 * s + 3, '#ffe9b0', 'center', '900');
+  }
+}
+
+export function drawLampRoom(ctx, state, cover) {
+  const brightness = lampBrightness(state);
+  drawWall(ctx, brightness);
+  drawWindow(ctx, state, brightness);
+  drawStairsAndProps(ctx, state);
+  drawChart(ctx);
+  drawDoor(ctx, state);
+  drawLensAssembly(ctx, state, brightness);
+  // keeper large, centre, animated pose
+  drawKeeper(ctx, LAYOUT.keeper.x, LAYOUT.keeper.feet, LAYOUT.keeper.h, state.pose, state.phase);
+  // dimming as oil runs out (visual price of every light)
+  const dim = (1 - brightness) * 0.34;
+  if (dim > 0.01) { ctx.fillStyle = `rgba(6,14,28,${dim})`; ctx.fillRect(0, 0, W, SCENE_BOTTOM); }
+  // vignette
+  ctx.fillStyle = radial(ctx, W / 2, 300, 820, [[0.62, 'rgba(0,0,0,0)'], [1, 'rgba(4,10,20,0.42)']]);
+  ctx.fillRect(0, 0, W, SCENE_BOTTOM);
+
+  if (cover) {
+    // Title top-left, ship clock top-right
+    ctx.fillStyle = 'rgba(8,22,36,0.72)'; rr(ctx, 14, 12, 560, 78, 14); ctx.fill();
+    text(ctx, 'THE LAST LIGHT', 34, 44, 52, '#fff3d6', 'left', '900', 'Georgia, serif');
+    text(ctx, 'TOMAS THE KEEPER · LOCKED IN THE LAMP ROOM', 36, 76, 16.5, '#ffd98a', 'left', '800');
+    ctx.fillStyle = '#b3311f'; rr(ctx, 1012, 10, 254, 82, 16); ctx.fill();
+    ctx.strokeStyle = '#ffd98a'; ctx.lineWidth = 3.5; ctx.stroke();
+    text(ctx, formatClock(state.timeLeft), 1139, 44, 54, '#ffffff', 'center', '900');
+    text(ctx, 'SHIP ON THE ROCKS IN', 1139, 79, 15, '#ffe9b0', 'center', '900');
+  } else {
+    // playable room: slim status bar + message + hotspot labels
+    ctx.fillStyle = 'rgba(8,22,36,0.85)'; ctx.fillRect(0, 0, W, 54);
+    text(ctx, 'THE LAST LIGHT', 22, 28, 27, '#fff3d6', 'left', '900', 'Georgia, serif');
+    text(ctx, state.objective, 330, 28, 20, '#ffd98a', 'left', '800');
+    text(ctx, `OIL ${oilText(state.oilLitres)}`, 986, 28, 24, '#ffd98a', 'right', '900');
+    ctx.fillStyle = '#b3311f'; rr(ctx, 1006, 7, 140, 40, 10); ctx.fill();
+    text(ctx, formatClock(state.timeLeft), 1076, 28, 30, '#ffffff', 'center', '900');
+    text(ctx, 'H hint · C logbook · M tower · F fast spin', 1262, 28, 15, '#bcd6e8', 'right', '700');
+    if (state.message) {
+      ctx.fillStyle = 'rgba(8,22,36,0.88)'; rr(ctx, 18, SCENE_BOTTOM - 52, 880, 42, 10); ctx.fill();
+      text(ctx, state.message, 34, SCENE_BOTTOM - 30, 19, '#fff3d6', 'left', '700');
+    }
+  }
+}
+
+export function drawCoverScene(ctx, state) { drawLampRoom(ctx, state, true); }
+export function drawRoomScene(ctx, state) { drawLampRoom(ctx, state, false); }
