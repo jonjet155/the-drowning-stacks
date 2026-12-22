@@ -739,6 +739,19 @@ export function drawCoverScene(ctx, state) {
   ctx.fillStyle = WOOD_D; ctx.fillRect(0, 0, W, 88);
   ctx.fillStyle = BRASS; ctx.fillRect(0, 84, W, 4);
   text(ctx, 'THE DROWNING STACKS', 28, 36, 52, PAPER, 'left', '900');
+  // The title itself is drowning: a teal waterline eats the letter
+  // bottoms and drips fall toward the subtitle.
+  ctx.save();
+  ctx.beginPath(); ctx.rect(24, 44, 660, 20); ctx.clip();
+  text(ctx, 'THE DROWNING STACKS', 28, 36, 52, '#57c4ba', 'left', '900');
+  ctx.restore();
+  ctx.fillStyle = '#57c4ba';
+  [[92, 10], [238, 14], [386, 9], [512, 13], [634, 10]].forEach(([dx, len]) => {
+    ctx.beginPath();
+    ctx.moveTo(dx, 52); ctx.quadraticCurveTo(dx + 5, 52 + len * 0.6, dx, 52 + len);
+    ctx.quadraticCurveTo(dx - 5, 52 + len * 0.6, dx, 52);
+    ctx.fill();
+  });
   text(ctx, 'MARA VOSS, ARCHIVIST  •  THE RIVER IS COMING IN', 30, 70, 17, '#e8cf9e', 'left', '700', SANS);
   const mm = String(Math.floor(state.timeLeft / 60)).padStart(2, '0');
   const ss = String(Math.floor(state.timeLeft % 60)).padStart(2, '0');
