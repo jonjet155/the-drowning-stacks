@@ -600,6 +600,21 @@ export function drawProgressMap(ctx, state) {
     ctx.fillStyle = BRASS; ctx.beginPath(); ctx.arc(dx + 12, dy, 5, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = WOOD_D;
   }
+  // v59: red route chevrons on the doors Mara actually walked —
+  // 1→2→3 across the top and 4→5 into the sluice gate; the strongroom door gets a red ✕ instead.
+  ctx.strokeStyle = RED; ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  const chevron = (x, y, dir) => {
+    ctx.beginPath();
+    if (dir === 'right') { ctx.moveTo(x - 6, y - 13); ctx.lineTo(x + 8, y); ctx.lineTo(x - 6, y + 13); }
+    else { ctx.moveTo(x - 13, y - 6); ctx.lineTo(x, y + 8); ctx.lineTo(x + 13, y - 6); }
+    ctx.stroke();
+  };
+  chevron(436, 296, 'right'); chevron(844, 296, 'right');
+  chevron(436, 534, 'right');
+  ctx.beginPath();
+  ctx.moveTo(838, 522); ctx.lineTo(862, 546);
+  ctx.moveTo(862, 522); ctx.lineTo(838, 546);
+  ctx.stroke();
   // Staged shot 3 only: label the clock arithmetic between shot 2 (14:42,
   // before the drain) and this moment (09:42, after it), so the missing
   // 5:00 is accounted for in pixels, not just in the staged-shots comment:
