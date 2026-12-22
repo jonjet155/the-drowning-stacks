@@ -771,6 +771,22 @@ export function drawCoverScene(ctx, state) {
     }
     ctx.stroke();
   }
+  // Daylight shafts slanting through the gate bars: the way out glows
+  ctx.save();
+  rr(ctx, cx - gw / 2, top, gw, gh, 72); ctx.clip();
+  ctx.fillStyle = 'rgba(253,240,190,0.20)';
+  for (let i = 0; i < 4; i++) {
+    const rx = cx - gw / 2 + 60 + i * 118;
+    ctx.beginPath();
+    ctx.moveTo(rx, top); ctx.lineTo(rx + 54, top);
+    ctx.lineTo(rx - 66, top + gh); ctx.lineTo(rx - 150, top + gh);
+    ctx.closePath(); ctx.fill();
+  }
+  const glow = ctx.createRadialGradient(cx, top + 120, 30, cx, top + 120, 330);
+  glow.addColorStop(0, 'rgba(255,244,196,0.42)');
+  glow.addColorStop(1, 'rgba(255,244,196,0)');
+  ctx.fillStyle = glow; ctx.fillRect(cx - gw / 2, top, gw, gh);
+  ctx.restore();
   ctx.fillStyle = '#3d3a36';
   for (let i = 0; i < 11; i++) {
     const x = cx - gw / 2 + 30 + i * ((gw - 60) / 10);
