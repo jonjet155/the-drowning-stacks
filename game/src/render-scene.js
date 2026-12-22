@@ -241,17 +241,37 @@ export function drawKeyIcon(ctx, x, y, s, color = BRASS) {
 }
 
 export function drawValveWheel(ctx, x, y, r) {
-  ctx.strokeStyle = RED; ctx.lineWidth = r * 0.2;
+  // Cast-iron wheel: shadowed rim, lit upper arc, tapered spokes with
+  // highlight, brass hub with centre bolt and grease sheen.
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = '#7e1f16'; ctx.lineWidth = r * 0.24;
   ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.stroke();
-  ctx.lineWidth = r * 0.14;
+  ctx.strokeStyle = RED; ctx.lineWidth = r * 0.17;
+  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,190,170,0.65)'; ctx.lineWidth = r * 0.06;
+  ctx.beginPath(); ctx.arc(x, y, r - r * 0.03, Math.PI * 1.08, Math.PI * 1.62); ctx.stroke();
+  ctx.strokeStyle = 'rgba(90,16,10,0.55)';
+  ctx.beginPath(); ctx.arc(x, y, r + r * 0.03, Math.PI * 0.12, Math.PI * 0.62); ctx.stroke();
   for (let i = 0; i < 4; i++) {
     const a = i * Math.PI / 4 + 0.4;
+    ctx.strokeStyle = '#7e1f16'; ctx.lineWidth = r * 0.17;
     ctx.beginPath();
     ctx.moveTo(x - Math.cos(a) * r, y - Math.sin(a) * r);
     ctx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r);
     ctx.stroke();
+    ctx.strokeStyle = RED; ctx.lineWidth = r * 0.11;
+    ctx.beginPath();
+    ctx.moveTo(x - Math.cos(a) * r, y - Math.sin(a) * r - r * 0.02);
+    ctx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r - r * 0.02);
+    ctx.stroke();
   }
-  ctx.fillStyle = BRASS; ctx.beginPath(); ctx.arc(x, y, r * 0.24, 0, Math.PI * 2); ctx.fill();
+  const hubGrad = ctx.createRadialGradient(x - r * 0.08, y - r * 0.08, r * 0.04, x, y, r * 0.26);
+  hubGrad.addColorStop(0, '#e3b45c'); hubGrad.addColorStop(1, '#8a6420');
+  ctx.fillStyle = hubGrad; ctx.beginPath(); ctx.arc(x, y, r * 0.24, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = BRASS_D; ctx.lineWidth = Math.max(2, r * 0.05); ctx.stroke();
+  ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(x, y, r * 0.08, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = 'rgba(255,240,200,0.85)';
+  ctx.beginPath(); ctx.arc(x - r * 0.09, y - r * 0.1, r * 0.045, 0, Math.PI * 2); ctx.fill();
 }
 
 function drawMara(ctx, state) {
