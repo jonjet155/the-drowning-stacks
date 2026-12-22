@@ -536,15 +536,33 @@ export function drawClueDesk(ctx, state) {
     ctx.save();
     ctx.translate(1032, y + 52); ctx.rotate(chosen ? -0.012 : 0.008); ctx.translate(-1032, -(y + 52));
     ctx.fillStyle = 'rgba(51,36,26,0.3)'; rr(ctx, 838, y + 6, 400, 104, 12); ctx.fill();
-    ctx.fillStyle = chosen ? '#d9efe9' : '#f3dfae';
+    // v89: price tags as aged paper — gradient, fibre specks, damp
+    // bottom edge wicking up, brass eyelets with shading.
+    const tagGrad = ctx.createLinearGradient(0, y, 0, y + 104);
+    if (chosen) { tagGrad.addColorStop(0, '#e8f6f0'); tagGrad.addColorStop(1, '#bcdcd2'); }
+    else { tagGrad.addColorStop(0, '#f9ecc4'); tagGrad.addColorStop(1, '#e3c98d'); }
+    ctx.fillStyle = tagGrad;
     rr(ctx, 832, y, 400, 104, 12); ctx.fill();
-    ctx.strokeStyle = chosen ? TEAL : BRASS_D; ctx.lineWidth = chosen ? 6 : 4; ctx.stroke();
-    ctx.fillStyle = '#9db3ac';
-    ctx.beginPath(); ctx.arc(848, y + 12, 7, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.arc(1216, y + 12, 7, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = BRASS_D; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.arc(848, y + 12, 7, 0, Math.PI * 2); ctx.stroke();
-    ctx.beginPath(); ctx.arc(1216, y + 12, 7, 0, Math.PI * 2); ctx.stroke();
+    ctx.save();
+    rr(ctx, 832, y, 400, 104, 12); ctx.clip();
+    ctx.fillStyle = 'rgba(120,90,40,0.16)';
+    for (let fI = 0; fI < 46; fI++) {
+      ctx.fillRect(840 + det(i * 101 + fI * 7) * 384, y + 6 + det(fI * 13 + i) * 92, 3.2, 1.3);
+    }
+    const damp = ctx.createLinearGradient(0, y + 78, 0, y + 104);
+    damp.addColorStop(0, 'rgba(23,126,120,0)'); damp.addColorStop(1, 'rgba(23,126,120,0.30)');
+    ctx.fillStyle = damp; ctx.fillRect(832, y + 78, 400, 26);
+    ctx.restore();
+    ctx.strokeStyle = chosen ? TEAL : BRASS_D; ctx.lineWidth = chosen ? 6 : 4;
+    rr(ctx, 832, y, 400, 104, 12); ctx.stroke();
+    [848, 1216].forEach((ex) => {
+      const eyelet = ctx.createRadialGradient(ex - 2, y + 10, 0.5, ex, y + 12, 8);
+      eyelet.addColorStop(0, '#f2d488'); eyelet.addColorStop(0.7, '#c9973f'); eyelet.addColorStop(1, '#7d5a18');
+      ctx.fillStyle = eyelet;
+      ctx.beginPath(); ctx.arc(ex, y + 12, 7, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#4a3410';
+      ctx.beginPath(); ctx.arc(ex, y + 12, 2.8, 0, Math.PI * 2); ctx.fill();
+    });
     text(ctx, choice.name, 866, y + 30, 27, INK, 'left', '900', SANS);
     text(ctx, choice.price, 1198, y + 30, 32, RED, 'right', '900', SANS);
     text(ctx, choice.waterNote, 1212, y + 60, 18, TEAL, 'right', '900', SANS);
