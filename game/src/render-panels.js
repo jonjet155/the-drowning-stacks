@@ -1039,41 +1039,192 @@ export function drawDebrief(ctx, state) {
   ctx.fillStyle = '#9a8a72';
   for (let st = 0; st < 4; st++) ctx.fillRect(452 - st * 26, 340 - 14 - st * 2, 136 + st * 52, 14);
   const mx = 520, my = 232;
-  ctx.fillStyle = '#e8a91c'; rr(ctx, mx - 26, my + 24, 52, 66, 14); ctx.fill();
-  ctx.strokeStyle = '#e8a91c'; ctx.lineWidth = 17; ctx.lineCap = 'round';
+  // v102: Mara at cover detail — same pose, size and layout, but wet
+  // stranded hair, a shaded face, and a folded/stitched raincoat with
+  // soft shadow, matching drawCoverMara's treatment.
+  const maraShadow = ctx.createRadialGradient(mx, my + 52, 8, mx, my + 52, 74);
+  maraShadow.addColorStop(0, 'rgba(70,44,20,0.34)');
+  maraShadow.addColorStop(1, 'rgba(70,44,20,0)');
+  ctx.fillStyle = maraShadow;
+  ctx.beginPath(); ctx.ellipse(mx, my + 52, 66, 62, 0, 0, Math.PI * 2); ctx.fill();
+  // Back hair: wet clumps with pointed dripping tips, swept to her left
+  ctx.fillStyle = '#4a2e1c';
+  ctx.beginPath();
+  ctx.moveTo(mx - 24, my - 34);
+  ctx.quadraticCurveTo(mx - 38, my - 6, mx - 34, my + 26);
+  ctx.quadraticCurveTo(mx - 30, my + 44, mx - 25, my + 52);
+  ctx.quadraticCurveTo(mx - 22, my + 34, mx - 20, my + 20);
+  ctx.lineTo(mx + 20, my + 20);
+  ctx.quadraticCurveTo(mx + 24, my + 40, mx + 28, my + 50);
+  ctx.quadraticCurveTo(mx + 34, my + 22, mx + 32, my - 8);
+  ctx.quadraticCurveTo(mx + 28, my - 34, mx, my - 38);
+  ctx.quadraticCurveTo(mx - 14, my - 38, mx - 24, my - 34);
+  ctx.closePath(); ctx.fill();
+  // Raincoat body, cylindrical shading like the cover: lit left flank,
+  // warm core, shaded right side, wet band below the belt.
+  const coatGrad = ctx.createLinearGradient(mx - 26, 0, mx + 26, 0);
+  coatGrad.addColorStop(0, '#f5c33c');
+  coatGrad.addColorStop(0.38, '#e8a91c');
+  coatGrad.addColorStop(0.78, '#cf8f10');
+  coatGrad.addColorStop(1, '#a86f08');
+  ctx.fillStyle = coatGrad; rr(ctx, mx - 26, my + 24, 52, 66, 14); ctx.fill();
+  ctx.save(); rr(ctx, mx - 26, my + 24, 52, 66, 14); ctx.clip();
+  ctx.fillStyle = 'rgba(146,96,10,0.45)';
+  ctx.beginPath();
+  ctx.moveTo(mx - 26, my + 74);
+  ctx.quadraticCurveTo(mx, my + 82, mx + 26, my + 72);
+  ctx.lineTo(mx + 26, my + 90); ctx.lineTo(mx - 26, my + 90);
+  ctx.closePath(); ctx.fill();
+  // Fold lines + sheen, swept like the cover coat
+  ctx.strokeStyle = 'rgba(120,72,6,0.65)'; ctx.lineWidth = 2.2; ctx.lineCap = 'round';
+  [[-16, 36, -20, 86], [-4, 44, -7, 88], [15, 38, 19, 84]].forEach(([dx1, y1, dx2, y2]) => {
+    ctx.beginPath(); ctx.moveTo(mx + dx1, my + y1);
+    ctx.quadraticCurveTo(mx + dx1 - 3, my + (y1 + y2) / 2, mx + dx2, my + y2); ctx.stroke();
+  });
+  ctx.strokeStyle = 'rgba(255,226,150,0.6)'; ctx.lineWidth = 3;
+  [[-20, 34, -23, 78], [9, 36, 12, 80]].forEach(([dx1, y1, dx2, y2]) => {
+    ctx.beginPath(); ctx.moveTo(mx + dx1, my + y1);
+    ctx.quadraticCurveTo(mx + dx1 - 2, my + (y1 + y2) / 2, mx + dx2, my + y2); ctx.stroke();
+  });
+  ctx.restore();
+  // Arms: shaded sleeve under a lit sleeve, cuff at each wrist
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = '#c98a12'; ctx.lineWidth = 17;
   ctx.beginPath(); ctx.moveTo(mx + 22, my + 40); ctx.lineTo(mx + 58, my + 6); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(mx - 22, my + 40); ctx.lineTo(mx - 48, my + 70); ctx.stroke();
+  ctx.strokeStyle = '#f0b52a'; ctx.lineWidth = 12;
+  ctx.beginPath(); ctx.moveTo(mx + 21, my + 38); ctx.lineTo(mx + 55, my + 7); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(mx - 23, my + 38); ctx.lineTo(mx - 47, my + 67); ctx.stroke();
+  ctx.strokeStyle = '#c98a12'; ctx.lineWidth = 6;
+  ctx.beginPath(); ctx.moveTo(mx + 50, my + 15); ctx.lineTo(mx + 56, my + 9); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(mx - 42, my + 62); ctx.lineTo(mx - 47, my + 68); ctx.stroke();
+  // Hands with finger grooves (key fist right, chart hand left)
+  ctx.fillStyle = '#f2c49b';
+  ctx.beginPath(); ctx.arc(mx + 58, my + 5, 8, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(mx - 49, my + 71, 7.5, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#c98a5e'; ctx.lineWidth = 1.8;
+  [-3.5, 0, 3.5].forEach((dy) => {
+    ctx.beginPath(); ctx.arc(mx + 58, my + 5 + dy, 5.5, -0.4 * Math.PI, 0.55 * Math.PI); ctx.stroke();
+  });
+  // Bun with wet strand arcs, as on the cover
   ctx.fillStyle = '#4a2e1c'; ctx.beginPath(); ctx.arc(mx - 23, my - 29, 13, 0, Math.PI * 2); ctx.fill();
   ctx.strokeStyle = 'rgba(253,246,227,0.35)'; ctx.lineWidth = 3;
   ctx.beginPath(); ctx.arc(mx - 23, my - 29, 8, Math.PI * 1.05, Math.PI * 1.55); ctx.stroke();
-  ctx.fillStyle = '#f2c49b'; ctx.beginPath(); ctx.arc(mx, my, 27, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = 'rgba(226,120,90,0.55)';
-  ctx.beginPath(); ctx.arc(mx - 16, my + 10, 7, 0, Math.PI * 2); ctx.fill();
-  ctx.beginPath(); ctx.arc(mx + 16, my + 10, 7, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#4a2e1c'; ctx.beginPath(); ctx.arc(mx, my - 10, 27, Math.PI, Math.PI * 2); ctx.fill();
-  ctx.fillRect(mx - 30, my - 10, 11, 52); ctx.fillRect(mx + 19, my - 10, 11, 52);
+  ctx.strokeStyle = 'rgba(122,78,44,0.8)'; ctx.lineWidth = 1.8;
+  ctx.beginPath(); ctx.arc(mx - 23, my - 29, 10.5, Math.PI * 0.7, Math.PI * 1.7); ctx.stroke();
+  ctx.beginPath(); ctx.arc(mx - 23, my - 29, 5.5, Math.PI * 0.9, Math.PI * 1.9); ctx.stroke();
+  // Neck + ears, then the face with soft side shading like the cover
+  ctx.fillStyle = '#e8b088'; ctx.fillRect(mx - 7, my + 18, 14, 14);
+  ctx.fillStyle = '#f2c49b';
+  ctx.beginPath(); ctx.arc(mx - 26, my + 3, 6, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(mx + 26, my + 3, 6, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(mx, my, 27, 29, 0, 0, Math.PI * 2); ctx.fill();
+  const faceShade = ctx.createLinearGradient(mx - 27, my, mx + 27, my);
+  faceShade.addColorStop(0, 'rgba(160,90,50,0)');
+  faceShade.addColorStop(1, 'rgba(160,90,50,0.20)');
+  ctx.fillStyle = faceShade;
+  ctx.beginPath(); ctx.ellipse(mx, my, 27, 29, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = 'rgba(226,120,90,0.5)';
+  ctx.beginPath(); ctx.arc(mx - 16, my + 11, 6, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(mx + 16, my + 11, 6, 0, Math.PI * 2); ctx.fill();
+  // Fringe + side locks as wet clumps, not slabs
+  ctx.fillStyle = '#4a2e1c';
+  ctx.beginPath(); ctx.ellipse(mx - 2, my - 15, 28, 19, -0.1, Math.PI * 0.98, Math.PI * 2.02); ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(mx - 27, my - 12);
+  ctx.quadraticCurveTo(mx - 30, my + 18, mx - 23, my + 42);
+  ctx.quadraticCurveTo(mx - 18, my + 16, mx - 19, my - 8);
+  ctx.closePath(); ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(mx + 26, my - 13);
+  ctx.quadraticCurveTo(mx + 29, my + 14, mx + 23, my + 38);
+  ctx.quadraticCurveTo(mx + 18, my + 12, mx + 19, my - 9);
+  ctx.closePath(); ctx.fill();
+  // Wet strands over the fringe and down the locks
+  ctx.strokeStyle = 'rgba(122,78,44,0.85)'; ctx.lineWidth = 1.7; ctx.lineCap = 'round';
+  for (let i = 0; i < 7; i++) {
+    const sx0 = mx - 21 + i * 7, sy0 = my - 29 + det(i * 3 + 40) * 5;
+    ctx.beginPath(); ctx.moveTo(sx0, sy0);
+    ctx.quadraticCurveTo(sx0 + 3, sy0 + 11, sx0 + 1 + det(i + 40) * 4, sy0 + 21);
+    ctx.stroke();
+  }
+  ctx.strokeStyle = 'rgba(46,26,14,0.85)'; ctx.lineWidth = 2.2;
+  [[-25, -6, -27, 30], [24, -7, 26, 26], [-18, -24, -21, -2], [17, -25, 19, -3]]
+    .forEach(([dx1, dy1, dx2, dy2]) => {
+      ctx.beginPath(); ctx.moveTo(mx + dx1, my + dy1);
+      ctx.quadraticCurveTo(mx + dx1 - 2, my + (dy1 + dy2) / 2, mx + dx2, my + dy2);
+      ctx.stroke();
+    });
+  // Relaxed raised brows; eyes with whites, iris, lashes like the cover
+  ctx.strokeStyle = INK; ctx.lineWidth = 2.8; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(mx - 17, my - 11); ctx.quadraticCurveTo(mx - 10, my - 16, mx - 3, my - 13); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(mx + 17, my - 11); ctx.quadraticCurveTo(mx + 10, my - 16, mx + 3, my - 13); ctx.stroke();
   [-9, 9].forEach((dx) => {
-    ctx.fillStyle = '#5a3a1e';
-    ctx.beginPath(); ctx.arc(mx + dx, my + 3, 4.4, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = INK;
-    ctx.beginPath(); ctx.arc(mx + dx, my + 3, 2.4, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#ffffff';
-    ctx.beginPath(); ctx.arc(mx + dx - 1.4, my + 1.4, 1.3, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.ellipse(mx + dx, my + 2, 6, 7, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#5a3a1e';
+    ctx.beginPath(); ctx.arc(mx + dx, my + 3, 3.6, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = INK;
+    ctx.beginPath(); ctx.arc(mx + dx, my + 3, 1.9, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath(); ctx.arc(mx + dx - 1.3, my + 1.5, 1.1, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = INK; ctx.lineWidth = 1.8; ctx.lineCap = 'round';
     [-4, 0, 4].forEach((lx) => {
-      ctx.beginPath(); ctx.moveTo(mx + dx + lx, my - 2);
-      ctx.lineTo(mx + dx + lx * 1.3, my - 6); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(mx + dx + lx, my - 3);
+      ctx.lineTo(mx + dx + lx * 1.3, my - 6.5); ctx.stroke();
     });
   });
-  // Coat stitching + belt, matching the cover Mara
+  // Nose shading + relieved open smile with teeth
+  ctx.strokeStyle = '#c98a5e'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(mx + 1, my + 7); ctx.lineTo(mx - 2, my + 14); ctx.stroke();
+  ctx.strokeStyle = 'rgba(190,120,74,0.8)'; ctx.lineWidth = 1.8;
+  ctx.beginPath(); ctx.moveTo(mx - 3, my + 15);
+  ctx.quadraticCurveTo(mx, my + 17, mx + 4, my + 15); ctx.stroke();
+  ctx.fillStyle = '#7a2e22';
+  ctx.beginPath(); ctx.ellipse(mx, my + 20, 8, 5.5, 0, 0, Math.PI); ctx.fill();
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(mx - 6.5, my + 19.5, 13, 3);
+  ctx.strokeStyle = INK; ctx.lineWidth = 2.4;
+  ctx.beginPath(); ctx.arc(mx, my + 15, 10, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+  // Collar flaps, placket and buttons, as on the cover coat
+  ctx.fillStyle = '#c98a12';
+  ctx.beginPath();
+  ctx.moveTo(mx - 15, my + 26); ctx.lineTo(mx + 15, my + 26);
+  ctx.lineTo(mx + 1, my + 46); ctx.closePath(); ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(mx - 15, my + 26); ctx.lineTo(mx - 26, my + 36);
+  ctx.lineTo(mx - 12, my + 44); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = '#a86f08'; ctx.lineWidth = 2.4;
+  ctx.beginPath(); ctx.moveTo(mx + 1, my + 46); ctx.lineTo(mx + 1, my + 88); ctx.stroke();
+  ctx.fillStyle = WOOD_D;
+  [57, 80].forEach((dy) => {
+    ctx.beginPath(); ctx.arc(mx + 9, my + dy, 3.2, 0, Math.PI * 2); ctx.fill();
+  });
+  // Pocket flaps with buttons, matching the cover
+  [[-23, 48], [8, 48]].forEach(([dx, py]) => {
+    ctx.fillStyle = '#d1940f'; rr(ctx, mx + dx, my + py, 15, 8, 3); ctx.fill();
+    ctx.strokeStyle = '#a86f08'; ctx.lineWidth = 1.8; ctx.stroke();
+    ctx.fillStyle = WOOD_D;
+    ctx.beginPath(); ctx.arc(mx + dx + 7.5, my + py + 4, 2, 0, Math.PI * 2); ctx.fill();
+  });
+  // Coat stitching + belt with holes, matching the cover Mara
   ctx.strokeStyle = 'rgba(146,96,10,0.9)'; ctx.lineWidth = 2; ctx.setLineDash([5, 4]);
   ctx.beginPath(); ctx.moveTo(mx - 20, my + 34); ctx.lineTo(mx - 22, my + 86); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(mx + 20, my + 34); ctx.lineTo(mx + 22, my + 86); ctx.stroke();
   ctx.setLineDash([]);
   ctx.fillStyle = '#8a5a12'; ctx.fillRect(mx - 26, my + 62, 52, 9);
   ctx.fillStyle = BRASS; rr(ctx, mx - 8, my + 63, 16, 7, 2); ctx.fill();
-  ctx.strokeStyle = INK; ctx.lineWidth = 3.4;
-  ctx.beginPath(); ctx.arc(mx, my + 9, 10, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+  ctx.strokeStyle = BRASS_D; ctx.lineWidth = 1.6; ctx.stroke();
+  ctx.fillStyle = 'rgba(40,24,8,0.85)';
+  [-19, -13, 13, 19].forEach((dx) => {
+    ctx.beginPath(); ctx.arc(mx + dx, my + 66.5, 1.6, 0, Math.PI * 2); ctx.fill();
+  });
+  // Rain droplets beading on hair and shoulders, as on the cover
+  ctx.fillStyle = 'rgba(235,255,252,0.9)';
+  for (let i = 0; i < 16; i++) {
+    const dx = -26 + det(i * 7 + 60) * 52, dy = -32 + det(i * 11 + 65) * 58;
+    if (dy > -14 && dy < 30) continue;             // keep face + collar clean
+    ctx.beginPath(); ctx.arc(mx + dx, my + dy, 1 + det(i + 60) * 1.3, 0, Math.PI * 2); ctx.fill();
+  }
   ctx.save(); ctx.translate(mx - 66, my + 84); ctx.rotate(-0.14);
   ctx.fillStyle = PAPER; rr(ctx, -34, -24, 68, 48, 4); ctx.fill();
   ctx.strokeStyle = BRASS_D; ctx.lineWidth = 3; ctx.stroke();
