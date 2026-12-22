@@ -1122,6 +1122,13 @@ export function drawDebrief(ctx, state) {
   ctx.fillStyle = '#9a8a72';
   for (let st = 0; st < 4; st++) ctx.fillRect(452 - st * 26, 340 - 14 - st * 2, 136 + st * 52, 14);
   const mx = 520, my = 232;
+  // v111: Mara larger, climbing bob + key-arm wave phase (staged
+  // freezes mid-wave), droplets shaken off her coat.
+  const phase = state.staged ? 1.15 : state.tick / 26;
+  ctx.save();
+  ctx.translate(mx, my + 90 + Math.sin(phase * 2) * 3);
+  ctx.scale(1.3, 1.3); ctx.rotate(Math.sin(phase) * 0.02);
+  ctx.translate(-mx, -(my + 90));
   // v102: Mara at cover detail — same pose, size and layout, but wet
   // stranded hair, a shaded face, and a folded/stitched raincoat with
   // soft shadow, matching drawCoverMara's treatment.
@@ -1338,6 +1345,16 @@ export function drawDebrief(ctx, state) {
   ctx.moveTo(gx, gy - gr); ctx.quadraticCurveTo(gx, gy, gx + gr, gy);
   ctx.quadraticCurveTo(gx, gy, gx, gy + gr); ctx.quadraticCurveTo(gx, gy, gx - gr, gy);
   ctx.quadraticCurveTo(gx, gy, gx, gy - gr); ctx.fill();
+  // Droplets shaken off as she climbs, on phase-driven arcs
+  ctx.fillStyle = 'rgba(235,255,252,0.95)';
+  for (let i = 0; i < 16; i++) {
+    const side = i % 2 ? 1 : -1;
+    const t = (det(i * 13 + 80) + phase * 0.22) % 1;
+    ctx.beginPath();
+    ctx.arc(mx + side * (34 + t * 40), my + 70 - Math.sin(t * Math.PI) * 30,
+      1.6 + det(i * 3 + 80) * 2.2, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.restore();
   // river across the bottom of the scene
   const river = ctx.createLinearGradient(0, 316, 0, 340);
   river.addColorStop(0, 'rgba(47,168,160,0.85)'); river.addColorStop(1, 'rgba(13,84,82,0.95)');
@@ -1467,7 +1484,7 @@ export function drawDebrief(ctx, state) {
   1023, 594, 22, '#eafffb', 'center', '900', SANS);
   const toolsHeld = [['wrench', 'WRENCH'], ['seal-ring', 'SEAL RING']]
     .filter(([id]) => state.inventory.includes(id)).map(([, name]) => name);
-  text(ctx, toolsHeld.length ? `${toolsHeld.join(' + ')} HELD` : 'TOOLS LEFT BEHIND',
+  text(ctx, toolsHeld.length ? `${toolsHeld.join(' + ')} DID IT` : 'TOOLS LEFT BEHIND',
     1023, 622, 22, '#bfe8e2', 'center', '900', SANS);
   if (state.staged) {
     ctx.fillStyle = '#173f3d'; rr(ctx, 310, 650, 660, 32, 16); ctx.fill();
