@@ -1229,15 +1229,39 @@ export function drawCoverScene(ctx, state) {
   // Big brass keypad on the gate frame, first two digits of the 3-digit
   // final gate code 739 entered — one dot left, not two.
   const kx = 872, ky = 498;
-  ctx.fillStyle = BRASS; rr(ctx, kx - 76, ky - 96, 152, 192, 14); ctx.fill();
+  ctx.fillStyle = 'rgba(20,40,38,0.35)'; rr(ctx, kx - 70, ky - 88, 152, 192, 14); ctx.fill();
+  const kpGrad = ctx.createLinearGradient(kx - 76, ky - 96, kx + 76, ky + 96);
+  kpGrad.addColorStop(0, '#e3b45c'); kpGrad.addColorStop(0.5, BRASS); kpGrad.addColorStop(1, '#8a6420');
+  ctx.fillStyle = kpGrad; rr(ctx, kx - 76, ky - 96, 152, 192, 14); ctx.fill();
   ctx.strokeStyle = BRASS_D; ctx.lineWidth = 5; ctx.stroke();
+  ctx.strokeStyle = 'rgba(90,58,14,0.30)'; ctx.lineWidth = 1.6;
+  for (let i = 0; i < 9; i++) {
+    const sy = ky - 84 + i * 21;
+    ctx.beginPath(); ctx.moveTo(kx - 66, sy); ctx.lineTo(kx + 66, sy + det(i + 90) * 3); ctx.stroke();
+  }
+  [[-64, -84], [64, -84], [-64, 84], [64, 84]].forEach(([dx, dy]) => {
+    ctx.fillStyle = '#7a5518';
+    ctx.beginPath(); ctx.arc(kx + dx, ky + dy, 5, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#4a3408'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(kx + dx - 3.4, ky + dy); ctx.lineTo(kx + dx + 3.4, ky + dy); ctx.stroke();
+  });
   ctx.fillStyle = '#173f3d'; rr(ctx, kx - 58, ky - 80, 116, 44, 6); ctx.fill();
+  const dispGlow = ctx.createRadialGradient(kx, ky - 58, 6, kx, ky - 58, 66);
+  dispGlow.addColorStop(0, 'rgba(127,232,220,0.4)');
+  dispGlow.addColorStop(1, 'rgba(127,232,220,0)');
+  ctx.fillStyle = dispGlow; ctx.fillRect(kx - 66, ky - 88, 132, 60);
   text(ctx, '73·', kx, ky - 57, 34, '#7fe8dc', 'center', '900', 'monospace');
   const keyRows = [['1', '2', '3'], ['4', '5', '6'], ['7', '8', '9'], ['C', '0', '↵']];
   keyRows.forEach((row, r) => row.forEach((label, c) => {
     const bx = kx - 44 + c * 44, by = ky - 20 + r * 34;
-    ctx.fillStyle = label === '↵' ? TEAL : PAPER;
+    ctx.fillStyle = 'rgba(60,40,10,0.45)';
+    ctx.beginPath(); ctx.arc(bx + 1.6, by + 2.4, 15, 0, Math.PI * 2); ctx.fill();
+    const keyGrad = ctx.createRadialGradient(bx - 5, by - 6, 3, bx, by, 16);
+    if (label === '↵') { keyGrad.addColorStop(0, '#3fae9f'); keyGrad.addColorStop(1, '#0f5f5c'); }
+    else { keyGrad.addColorStop(0, '#fffdf4'); keyGrad.addColorStop(1, '#e3d3ac'); }
+    ctx.fillStyle = keyGrad;
     ctx.beginPath(); ctx.arc(bx, by, 15, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(122,84,32,0.55)'; ctx.lineWidth = 2; ctx.stroke();
     text(ctx, label, bx, by + 1, 20, label === '↵' ? '#ffffff' : INK, 'center', '900', SANS);
   }));
   // Nameplate under the keypad: this is the last gate lock (739), not the
