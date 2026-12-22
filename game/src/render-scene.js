@@ -826,6 +826,12 @@ export function drawCoverScene(ctx, state) {
   drawCoverPadlock(ctx, cx - 148, top + 212, 118, true);
   drawCoverPadlock(ctx, cx, top + 226, 118, true);
   drawCoverPadlock(ctx, cx + 148, top + 212, 118, false);
+  // v60: dashed red target ring on the last locked keyhole — the one
+  // lock still shut is the cover's focal point, distinct from the two
+  // green-checked open locks.
+  ctx.strokeStyle = RED; ctx.lineWidth = 6; ctx.setLineDash([14, 10]); ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.arc(cx + 148, top + 222, 40, 0, Math.PI * 2); ctx.stroke();
+  ctx.setLineDash([]);
 
   // Shelf marks 4-1-9-2, huge plaques on the shelf ends
   [['4', 155, 208, '1st'], ['1', 155, 388, '2nd'], ['9', W - 155, 208, '3rd'], ['2', W - 155, 388, '4th']]
