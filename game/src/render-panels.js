@@ -317,8 +317,18 @@ export function drawProgressMap(ctx, state) {
     ctx.fillStyle = room.hue; rr(ctx, x, y, w, 52, 14); ctx.fill();
     ctx.fillRect(x, y + 30, w, 22);
     text(ctx, `${i + 1}. ${room.name}`, x + 18, y + 27, 21, PAPER, 'left', '900', SANS);
-    ctx.fillStyle = statusColor[status]; rr(ctx, x + w - 128, y + 62, 110, 34, 17); ctx.fill();
-    text(ctx, status, x + w - 73, y + 80, 18, '#ffffff', 'center', '900', SANS);
+    if (status === 'MARA HERE') {
+      text(ctx, 'MARA HERE', x + w - 18, y + 27, 17, '#ffe9a8', 'right', '900', SANS);
+      // Mara herself, wading: hair, face, yellow coat above the waterline
+      const mx = x + w - 134, my = y + 27;
+      ctx.fillStyle = '#f2c14e'; rr(ctx, mx - 11, my + 2, 22, 16, 6); ctx.fill();
+      ctx.fillStyle = '#f6c9a0'; ctx.beginPath(); ctx.arc(mx, my - 6, 10, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#4a2f22'; ctx.beginPath(); ctx.arc(mx, my - 10, 10, Math.PI, Math.PI * 2); ctx.fill();
+      ctx.fillRect(mx - 11, my - 10, 5, 16); ctx.fillRect(mx + 6, my - 10, 5, 16);
+    } else {
+      ctx.fillStyle = statusColor[status]; rr(ctx, x + w - 128, y + 62, 110, 34, 17); ctx.fill();
+      text(ctx, status, x + w - 73, y + 80, 18, '#ffffff', 'center', '900', SANS);
+    }
     // Staged Sluice Gate: the five dots are this room's ARCHIVE locks
     // (3 solved, 2 bypassed — part of the 20 solved + 10 drowned/bypassed
     // total); the final gate lock 739 is separate and drawn below as its
@@ -431,7 +441,7 @@ export function drawDebrief(ctx, state) {
   ctx.fillStyle = '#173f3d'; rr(ctx, 828, 112, 416, 552, 14); ctx.fill();
   text(ctx, 'TIME LEFT', 1036, 168, 22, '#7fe8dc', 'center', '900', SANS);
   text(ctx, formatClock(state.timeLeft), 1036, 232, 84, '#fff7e8', 'center', '900', SANS);
-  text(ctx, 'clock stopped — she beat the river', 1036, 284, 18, '#bfe8e2', 'center', '400', SANS);
+  text(ctx, 'daylight above the sluice — she beat the river', 1036, 284, 18, '#bfe8e2', 'center', '400', SANS);
   ctx.fillStyle = 'rgba(255,247,232,0.25)'; ctx.fillRect(876, 316, 320, 3);
   const rows = [
     ['HINT BILL', `-${formatClock(state.hintBillSeconds)}`],
