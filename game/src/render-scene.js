@@ -705,13 +705,21 @@ export function drawCoverScene(ctx, state) {
   drawCoverPadlock(ctx, cx + 148, top + 212, 118, false);
 
   // Shelf marks 4-1-9-2, huge plaques on the shelf ends
-  [['4', 155, 208], ['1', 155, 388], ['9', W - 155, 208], ['2', W - 155, 388]]
-    .forEach(([mark, x, y]) => {
+  [['4', 155, 208, '1st'], ['1', 155, 388, '2nd'], ['9', W - 155, 208, '3rd'], ['2', W - 155, 388, '4th']]
+    .forEach(([mark, x, y, order]) => {
       ctx.fillStyle = PAPER;
       rr(ctx, x - 48, y - 60, 96, 120, 10); ctx.fill();
       ctx.strokeStyle = BRASS_D; ctx.lineWidth = 6; ctx.stroke();
       text(ctx, mark, x, y + 4, 86, RED, 'center', '900');
+      ctx.fillStyle = RED;
+      ctx.beginPath(); ctx.arc(x + 40, y - 52, 17, 0, Math.PI * 2); ctx.fill();
+      text(ctx, order, x + 40, y - 51, 13, '#fff7e8', 'center', '900', SANS);
     });
+  // Name the shelf-mark code so it does not compete with the gate lock
+  [['MAP VAULT CODE', 163], ['SHELF MARKS', W - 155]].forEach(([label, x]) => {
+    ctx.fillStyle = RED; rr(ctx, x - 80, 276, 160, 30, 8); ctx.fill();
+    text(ctx, label, x, 292, 15, '#fff7e8', 'center', '900', SANS);
+  });
 
   drawCoverMara(ctx);
 

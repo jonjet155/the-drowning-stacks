@@ -56,23 +56,28 @@ export function applyStagedShot(state, shot) {
     // Cover moment: at the gate at 09:42 entering 73·; opening the last
     // gate lock costs the final 2:00, stopping the clock at 07:42.
     state.timeLeft = 9 * 60 + 42;
+    state.selectedItem = 'brass-key';
     state.message = 'ELIAS (radio): "Mara — sluice gate in nine minutes."';
   }
   if (shot === 2) {
     state.view = 'clue'; state.roomIndex = 3;
     state.timeLeft = 14 * 60 + 42;  // 14:42, before the drain decision
     state.clockLabel = 'BEFORE THE DRAIN';
+    state.selectedItem = 'flood-chart';
+    state.message = 'The Map Vault code is in plain sight. The drain choice prices the folios.';
   }
   if (shot === 3) {
     state.view = 'map'; state.roomIndex = 0;
     state.timeLeft = 9 * 60 + 42;   // 09:42, after the drain
     state.clockLabel = 'AFTER THE DRAIN';
+    state.selectedItem = 'valve-handle';
   }
   if (shot === 4) {
     state.view = 'debrief';
     state.ended = 'escaped';
     // Out through the sluice gate: the strongroom and its charter stay
     // behind with the other bypassed locks — 20/30 archive locks solved.
+    state.selectedItem = 'wrench';
     state.message = 'Out through the sluice gate, with 07:42 to spare. Ten locks drowned behind her.';
     state.radio = 'ELIAS REN (radio): "Mara? Mara — I can see daylight on you."';
   }

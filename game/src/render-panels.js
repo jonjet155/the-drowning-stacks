@@ -299,7 +299,7 @@ export function drawProgressMap(ctx, state) {
     : `EVERY CLUE COSTS WATER  •  ${roomsOpen(state)} of 6 rooms open`
       + `  •  paid water +${state.waterPaidCm} cm  •  ${PUZZLE_STATE_COUNT} puzzle states`,
     40, 162, 20, INK, 'left', '700', SANS);
-  const statusColor = { DRY: TEAL, FLOODING: RED, FLOODED: RED, LOCKED: '#8a6d3b', BYPASSED: '#8a6d3b', OPEN: TEAL, 'AT GATE': TEAL };
+  const statusColor = { DRY: TEAL, FLOODING: RED, FLOODED: RED, LOCKED: '#8a6d3b', BYPASSED: '#8a6d3b', OPEN: TEAL, 'MARA HERE': TEAL };
   ROOMS.forEach((room, i) => {
     const x = 40 + (i % 3) * 408, y = 188 + Math.floor(i / 3) * 238, w = 384, h = 216;
     let status = i < roomsOpen(state) ? (room.status === 'LOCKED' ? 'OPEN' : room.status) : 'LOCKED';
@@ -311,7 +311,7 @@ export function drawProgressMap(ctx, state) {
       && !state.flags.has('strongroom-open')) status = 'BYPASSED';
     // Staged climax: she is AT the sluice gate, not through it — the
     // final gate lock 739 below is still pending, so OPEN would lie.
-    if (state.staged && room.id === 'sluice-gate') status = 'AT GATE';
+    if (state.staged && room.id === 'sluice-gate') status = 'MARA HERE';
     ctx.fillStyle = PAPER; rr(ctx, x, y, w, h, 14); ctx.fill();
     ctx.strokeStyle = room.hue; ctx.lineWidth = 5; ctx.stroke();
     ctx.fillStyle = room.hue; rr(ctx, x, y, w, 52, 14); ctx.fill();
