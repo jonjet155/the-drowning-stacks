@@ -275,6 +275,23 @@ export function drawClueDesk(ctx, state) {
     text(ctx, tile.sub, tx + 52, ty + 70, 12.5, INK, 'center', '700', SANS);
     if (i < 4) text(ctx, '›', tx + 111, ty + 42, 30, BRASS_D, 'center', '900', SANS);
   });
+  // v52: detective red string pinned across the five finds, sagging
+  // between brass pins on each tile's top edge — the chain made literal
+  // without crossing any label or digit.
+  ctx.strokeStyle = RED; ctx.lineWidth = 3.5; ctx.lineCap = 'round';
+  ctx.beginPath();
+  for (let i = 0; i < 5; i++) {
+    const px = -284 + i * 118 + 52, py = -40;
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.quadraticCurveTo(px - 59, py + 13, px, py);
+  }
+  ctx.stroke();
+  for (let i = 0; i < 5; i++) {
+    const px = -284 + i * 118 + 52, py = -40;
+    ctx.fillStyle = RED; ctx.beginPath(); ctx.arc(px, py, 7, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(253,246,227,0.9)';
+    ctx.beginPath(); ctx.arc(px - 2, py - 2, 2.4, 0, Math.PI * 2); ctx.fill();
+  }
   ctx.fillStyle = '#173f3d'; rr(ctx, -284, 56, 568, 30, 15); ctx.fill();
   text(ctx, 'FINAL GATE LOCK:  7 - 3 - 9', 0, 72, 20, '#fdf6e3', 'center', '900', SANS);
   ctx.restore();
