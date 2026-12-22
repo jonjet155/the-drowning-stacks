@@ -1045,8 +1045,36 @@ export function drawDebrief(ctx, state) {
   text(ctx, 'daylight above the sluice', 42, 298, 18, WOOD_D, 'left', '700', SANS);
   const grade = gradeFor(state);
   ctx.save(); ctx.translate(1028, 268); ctx.rotate(-0.06);
-  ctx.fillStyle = BRASS; rr(ctx, -196, -40, 392, 80, 14); ctx.fill();
-  ctx.strokeStyle = BRASS_D; ctx.lineWidth = 5; ctx.stroke();
+  // v87: grade plaque as a screwed brass plate — shadow, brushed
+  // gradient, corner screws, embossed lettering.
+  ctx.fillStyle = 'rgba(50,32,12,0.35)';
+  rr(ctx, -190, -32, 392, 80, 14); ctx.fill();
+  const plaqueGrad = ctx.createLinearGradient(0, -40, 0, 40);
+  plaqueGrad.addColorStop(0, '#e0b45e'); plaqueGrad.addColorStop(0.5, BRASS); plaqueGrad.addColorStop(1, '#a67c2e');
+  ctx.fillStyle = plaqueGrad; rr(ctx, -196, -40, 392, 80, 14); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,236,180,0.4)'; ctx.lineWidth = 1.4;
+  for (let sLine = 0; sLine < 7; sLine++) {
+    ctx.beginPath();
+    ctx.moveTo(-188, -32 + sLine * 11 + det(sLine * 31) * 4);
+    ctx.lineTo(188, -34 + sLine * 11 + det(sLine * 17) * 4);
+    ctx.stroke();
+  }
+  ctx.strokeStyle = BRASS_D; ctx.lineWidth = 5;
+  rr(ctx, -196, -40, 392, 80, 14); ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,244,200,0.65)'; ctx.lineWidth = 1.8;
+  rr(ctx, -188, -32, 376, 64, 10); ctx.stroke();
+  [[-180, -26], [180, -26], [-180, 26], [180, 26]].forEach(([sx, sy], si) => {
+    const screw = ctx.createRadialGradient(sx - 1.5, sy - 1.5, 0.5, sx, sy, 7);
+    screw.addColorStop(0, '#f2d488'); screw.addColorStop(1, '#7d5a18');
+    ctx.fillStyle = screw;
+    ctx.beginPath(); ctx.arc(sx, sy, 6, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(70,48,10,0.85)'; ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(sx - 4, sy + (si % 2 ? 2.6 : -2.6));
+    ctx.lineTo(sx + 4, sy + (si % 2 ? -2.6 : 2.6));
+    ctx.stroke();
+  });
+  text(ctx, grade, 0, 3.5, grade.length > 16 ? 30 : 38, 'rgba(255,240,195,0.75)', 'center', '900', SANS);
   text(ctx, grade, 0, 2, grade.length > 16 ? 30 : 38, WOOD_D, 'center', '900', SANS);
   ctx.restore();
   // below the scene: the five steps left, the bill right
