@@ -1007,6 +1007,9 @@ export function drawCoverScene(ctx, state) {
   ctx.fillStyle = '#e9d9b8'; ctx.fillRect(0, 88, W, 600);
   drawCoverShelf(ctx, 'left');
   drawCoverShelf(ctx, 'right');
+  // focus pass: shelves recede, gate + Mara + criteria carry the thumbnail
+  ctx.fillStyle = 'rgba(16,34,44,0.22)';
+  ctx.fillRect(0, 88, 330, 540); ctx.fillRect(950, 88, 330, 540);
 
   // Sluice gate, centre, river behind the bars
   const cx = 640, top = 150, gw = 500, gh = 430;
@@ -1198,7 +1201,10 @@ export function drawCoverScene(ctx, state) {
     text(ctx, label, x, 296, 18, '#fff7e8', 'center', '900', SANS);
   });
 
+  ctx.save();
+  ctx.translate(352, 612); ctx.scale(1.13, 1.13); ctx.translate(-352, -612);
   drawCoverMara(ctx, state);
+  ctx.restore();
 
   // Floodwater surging in from the gate: the surface slants down away
   // from the sluice (higher at the right), crests and foam caps ride it,
