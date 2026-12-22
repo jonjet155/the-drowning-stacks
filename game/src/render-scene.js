@@ -970,5 +970,175 @@ export function drawLampRoom(ctx, state, cover) {
   }
 }
 
-export function drawCoverScene(ctx, state) { drawLampRoom(ctx, state, true); }
+export function drawCoverScene(ctx, state) { drawCinematicCover(ctx, state); }
 export function drawRoomScene(ctx, state) { drawLampRoom(ctx, state, false); }
+
+// ---------- cinematic cover: one moment, thumbnail-first ----------
+// Full-bleed storm window, beam raking the ship, keeper huge and backlit
+// mid-crank with the brass key raised, iron door with three giant locks
+// and a giant keypad, keepers' count plaques giant top-left.
+export function drawCinematicCover(ctx, state) {
+  const brightness = lampBrightness(state);
+  const phase = state.phase;
+  // storm outside fills the frame
+  drawStormSea(ctx, 0, 0, W, SCENE_BOTTOM, phase);
+  drawBeam(ctx, 168, 392, 836, 372 + Math.sin(phase * 0.55) * 14, 104, 1);
+  drawRocks(ctx, 742, 548, 220, phase);
+  drawShip(ctx, 836, 386, 252, phase);
+  // lightning + gulls + rain
+  ctx.strokeStyle = 'rgba(235,245,255,0.85)'; ctx.lineWidth = 4; ctx.lineJoin = 'round';
+  ctx.shadowColor = 'rgba(180,220,255,0.9)'; ctx.shadowBlur = 18;
+  ctx.beginPath(); let bx = 700, by = 8; ctx.moveTo(bx, by);
+  for (const [dx, dy] of [[20, 52], [-16, 36], [26, 60], [-10, 40], [18, 52]]) { bx += dx; by += dy; ctx.lineTo(bx, by); }
+  ctx.stroke(); ctx.shadowBlur = 0;
+  ctx.strokeStyle = 'rgba(235,246,255,0.92)'; ctx.lineWidth = 3.4; ctx.lineCap = 'round';
+  for (let i = 0; i < 6; i++) {
+    const gx = 430 + i * 84 + Math.sin(phase * 1.4 + i * 2.1) * 14;
+    const gy = 128 + (i % 3) * 38 + Math.cos(phase * 1.8 + i) * 7;
+    const flap = Math.sin(phase * 7 + i * 1.9) * 8;
+    ctx.beginPath();
+    ctx.moveTo(gx - 19, gy + flap); ctx.quadraticCurveTo(gx - 7, gy - 8, gx, gy);
+    ctx.quadraticCurveTo(gx + 7, gy - 8, gx + 19, gy + flap); ctx.stroke();
+    circle(ctx, gx, gy + 1, 3.8, 'rgba(235,246,255,0.95)');
+  }
+  ctx.strokeStyle = 'rgba(190,225,255,0.45)'; ctx.lineWidth = 2.2;
+  for (let i = 0; i < 70; i++) {
+    const rx = rnd(i * 3 + 1) * W;
+    const ry = ((rnd(i * 7 + 2) + phase * 0.55) % 1) * SCENE_BOTTOM;
+    ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx - 8, ry + 26); ctx.stroke();
+  }
+  // stone arch interior framing the window (dark foreground edges)
+  ctx.fillStyle = grad(ctx, 0, 0, 0, SCENE_BOTTOM, [[0, '#1d3a4c'], [1, '#0e2434']]);
+  ctx.beginPath();
+  ctx.rect(0, 0, W, SCENE_BOTTOM);
+  ctx.moveTo(70, SCENE_BOTTOM); ctx.lineTo(70, 210);
+  ctx.quadraticCurveTo(70, 66, W / 2, 52);
+  ctx.quadraticCurveTo(W - 70, 66, W - 70, 210);
+  ctx.lineTo(W - 70, SCENE_BOTTOM); ctx.closePath();
+  ctx.fill('evenodd');
+  // stone courses on the arch pillars
+  ctx.strokeStyle = 'rgba(0,0,0,0.4)'; ctx.lineWidth = 2.5;
+  for (let y = 60; y < SCENE_BOTTOM; y += 56) {
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(72, y); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(W - 72, y); ctx.lineTo(W, y); ctx.stroke();
+  }
+  ctx.strokeStyle = 'rgba(255,214,140,0.5)'; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.moveTo(70, SCENE_BOTTOM); ctx.lineTo(70, 210);
+  ctx.quadraticCurveTo(70, 66, W / 2, 52);
+  ctx.quadraticCurveTo(W - 70, 66, W - 70, 210); ctx.lineTo(W - 70, SCENE_BOTTOM); ctx.stroke();
+  // floor planks + warm pool
+  ctx.fillStyle = grad(ctx, 0, 548, 0, SCENE_BOTTOM, [[0, '#4a3423'], [1, '#2c1e10']]);
+  ctx.fillRect(0, 548, W, SCENE_BOTTOM - 548);
+  ctx.strokeStyle = 'rgba(0,0,0,0.4)'; ctx.lineWidth = 2;
+  for (let x = 0; x < W; x += 96) { ctx.beginPath(); ctx.moveTo(x, 548); ctx.lineTo(x - 28, SCENE_BOTTOM); ctx.stroke(); }
+  ctx.fillStyle = radial(ctx, 330, 596, 460, [[0, `rgba(255,190,90,${0.34 * brightness})`], [1, 'rgba(255,180,80,0)']]);
+  ctx.save(); ctx.translate(330, 596); ctx.scale(1, 0.22);
+  ctx.beginPath(); ctx.arc(0, 0, 460, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+
+  // keepers' count plaques, giant, top-left under the title
+  drawChart(ctx);
+  // Fresnel lens huge left, on its pedestal, oil gauge + tank
+  const lx = 178, ly = 402;
+  ctx.fillStyle = grad(ctx, lx - 96, 0, lx + 96, 0, [[0, '#3a2a18'], [0.5, '#5d4226'], [1, '#33241a']]);
+  rr(ctx, lx - 96, ly + 96, 192, SCENE_BOTTOM - ly - 96, 8); ctx.fill();
+  ctx.strokeStyle = 'rgba(0,0,0,0.4)'; ctx.lineWidth = 2.5; ctx.stroke();
+  drawLens(ctx, lx, ly, 104, brightness, phase);
+  ctx.strokeStyle = 'rgba(74,53,18,0.85)'; ctx.lineWidth = 7;
+  ctx.beginPath(); ctx.moveTo(lx, ly - 104); ctx.lineTo(lx, ly + 104); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(lx - 104, ly); ctx.lineTo(lx + 104, ly); ctx.stroke();
+  ctx.lineWidth = 4;
+  for (const off of [-52, 52]) {
+    const chord = Math.sqrt(104 * 104 - off * off);
+    ctx.beginPath(); ctx.moveTo(lx + off, ly - chord); ctx.lineTo(lx + off, ly + chord); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(lx - chord, ly + off); ctx.lineTo(lx + chord, ly + off); ctx.stroke();
+  }
+  // oil gauge on pedestal
+  const gx2 = lx - 48, gy2 = ly + 148;
+  circle(ctx, gx2, gy2, 33, '#fdf3d8');
+  ctx.strokeStyle = BRASS; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(gx2, gy2, 33, 0, Math.PI * 2); ctx.stroke();
+  const frac = Math.max(0, Math.min(1, state.oilLitres / 7.2));
+  const na = Math.PI * 0.75 + frac * Math.PI * 1.5;
+  ctx.strokeStyle = '#b3311f'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(gx2, gy2); ctx.lineTo(gx2 + Math.cos(na) * 26, gy2 + Math.sin(na) * 26); ctx.stroke();
+  circle(ctx, gx2, gy2, 4.5, INK);
+  text(ctx, 'OIL', gx2, gy2 + 19, 13, '#6e4f1e', 'center', '900');
+  text(ctx, oilText(state.oilLitres), lx + 34, gy2 - 8, 30, '#ffd98a', 'center', '900');
+  text(ctx, 'LEFT', lx + 34, gy2 + 20, 14, '#e8cf9e', 'center', '800');
+
+  // iron door right, integrated in the arch, giant locks + keypad
+  const dx = 912, dy = 116, dw = 352, dh = SCENE_BOTTOM - dy;
+  ctx.fillStyle = 'rgba(0,0,0,0.45)'; rr(ctx, dx + 10, dy + 12, dw, dh, 16); ctx.fill();
+  ctx.fillStyle = grad(ctx, dx, dy, dx + dw, dy, [[0, '#2c4356'], [0.5, '#3e5a72'], [1, '#22364a']]);
+  rr(ctx, dx, dy, dw, dh, 16); ctx.fill();
+  ctx.strokeStyle = '#101e2a'; ctx.lineWidth = 7; ctx.stroke();
+  ctx.strokeStyle = 'rgba(170,200,225,0.35)'; ctx.lineWidth = 3;
+  rr(ctx, dx + 18, dy + 18, dw - 36, dh - 36, 12); ctx.stroke();
+  for (let i = 0; i < 8; i++) {
+    circle(ctx, dx + 24, dy + 36 + i * (dh - 72) / 7, 5.5, '#8fa9bd');
+    circle(ctx, dx + dw - 24, dy + 36 + i * (dh - 72) / 7, 5.5, '#8fa9bd');
+  }
+  ctx.fillStyle = '#1a2c3c';
+  ctx.fillRect(dx, dy + 168, dw, 22); ctx.fillRect(dx, dy + 284, dw, 22);
+  const locks = [
+    { open: state.doorLocks.key, label: 'BRASS KEY' },
+    { open: state.doorLocks.lens, label: 'LENS GEAR' },
+    { open: state.doorLocks.code, label: 'CODE 7381' },
+  ];
+  locks.forEach((lock, i) => drawPadlock(ctx, dx + 66 + i * 112, dy + 226, 106, lock.open, lock.label));
+  const left = 3 - doorLocksOpen(state);
+  ctx.fillStyle = left > 0 ? '#b3311f' : '#2e9e5b';
+  rr(ctx, dx + dw / 2 - 104, dy + 34, 208, 48, 24); ctx.fill();
+  ctx.strokeStyle = '#ffd98a'; ctx.lineWidth = 3.5; ctx.stroke();
+  text(ctx, left === 1 ? '1 LOCK LEFT' : left > 0 ? `${left} LOCKS LEFT` : 'DOOR OPEN',
+    dx + dw / 2, dy + 59, 28, '#ffffff', 'center', '900');
+  // giant keypad
+  const kx = dx + 62, ky = dy + 316, kw = 228, kh = 148;
+  ctx.fillStyle = grad(ctx, kx, ky, kx, ky + kh, [[0, '#8a5a20'], [1, '#5d3c10']]);
+  rr(ctx, kx, ky, kw, kh, 16); ctx.fill();
+  ctx.strokeStyle = '#3a2a12'; ctx.lineWidth = 4; ctx.stroke();
+  ctx.fillStyle = '#0d2b3a'; rr(ctx, kx + 16, ky + 12, kw - 32, 48, 9); ctx.fill();
+  const entry = state.keypadEntry || '738';
+  const shown = state.doorLocks.code ? '7381 ✓' : `${entry}${'·'.repeat(Math.max(0, 4 - entry.length))}`;
+  text(ctx, shown, kx + kw / 2, ky + 37, 44, '#7fe8c9', 'center', '900', 'Courier New, monospace');
+  ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'C', '0', '⏎'].forEach((key, i) => {
+    const px = kx + 24 + (i % 3) * 66, py = ky + 66 + Math.floor(i / 3) * 21;
+    circle(ctx, px + 16, py + 9, 10, '#fdf3d8');
+    text(ctx, key, px + 16, py + 10, 14.5, INK, 'center', '900');
+  });
+  text(ctx, 'FINAL LOCK', dx + dw / 2, ky + kh + 16, 19, '#ffd98a', 'center', '900');
+
+  // crank wheel + belt from lens to keeper's hand
+  const wx = 438, wy = 474, wr = 46;
+  ctx.strokeStyle = 'rgba(58,42,18,0.9)'; ctx.lineWidth = 7;
+  ctx.beginPath(); ctx.moveTo(lx + 92, ly + 70); ctx.lineTo(wx - 10, wy - 34); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(lx + 92, ly + 116); ctx.lineTo(wx - 10, wy + 38); ctx.stroke();
+  ctx.strokeStyle = '#8a5a20'; ctx.lineWidth = 10;
+  ctx.beginPath(); ctx.arc(wx, wy, wr, 0, Math.PI * 2); ctx.stroke();
+  ctx.lineWidth = 7;
+  for (let i = 0; i < 4; i++) {
+    const a = phase * 2.6 + (i * Math.PI) / 2;
+    ctx.beginPath(); ctx.moveTo(wx, wy); ctx.lineTo(wx + Math.cos(a) * wr, wy + Math.sin(a) * wr); ctx.stroke();
+  }
+  circle(ctx, wx, wy, 11, BRASS);
+  const ha = phase * 2.6;
+  circle(ctx, wx + Math.cos(ha) * wr, wy + Math.sin(ha) * wr, 10, '#5d3c10');
+
+  // keeper huge centre, backlit by the beam, mid-crank, key raised
+  drawKeeper(ctx, 598, SCENE_BOTTOM - 2, 500, state.pose, phase);
+  // foreground spray bursting in at the sill
+  for (let i = 0; i < 44; i++) {
+    const sx = 90 + rnd(i * 19 + 4) * 760;
+    const sy = SCENE_BOTTOM - 6 - Math.abs(Math.sin(phase * 1.8 + i * 1.3)) * 54 - rnd(i * 7) * 22;
+    circle(ctx, sx, sy, 2.6 + rnd(i * 3) * 5, 'rgba(238,250,255,0.8)');
+  }
+  // vignette + title + clock
+  ctx.fillStyle = radial(ctx, W / 2, 300, 840, [[0.6, 'rgba(0,0,0,0)'], [1, 'rgba(4,10,20,0.45)']]);
+  ctx.fillRect(0, 0, W, SCENE_BOTTOM);
+  ctx.fillStyle = 'rgba(8,22,36,0.78)'; rr(ctx, 14, 10, 574, 80, 14); ctx.fill();
+  text(ctx, 'THE LAST LIGHT', 34, 42, 54, '#fff3d6', 'left', '900', 'Georgia, serif');
+  text(ctx, 'TOMAS THE KEEPER · LOCKED IN THE LAMP ROOM', 36, 75, 16.5, '#ffd98a', 'left', '800');
+  ctx.fillStyle = '#b3311f'; rr(ctx, 1012, 10, 254, 82, 16); ctx.fill();
+  ctx.strokeStyle = '#ffd98a'; ctx.lineWidth = 3.5; ctx.stroke();
+  text(ctx, formatClock(state.timeLeft), 1139, 44, 54, '#ffffff', 'center', '900');
+  text(ctx, 'SHIP ON THE ROCKS IN', 1139, 79, 15, '#ffe9b0', 'center', '900');
+}
