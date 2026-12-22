@@ -64,7 +64,9 @@ export function applyStagedShot(state, shot) {
     state.timeLeft = 14 * 60 + 42;  // 14:42, before the drain decision
     state.clockLabel = 'BEFORE THE DRAIN';
     state.selectedItem = 'flood-chart';
-    state.message = 'The Map Vault code is in plain sight. The drain choice prices the folios.';
+    // No caption under the clue desk: the enlarged mantra strip is the
+    // one bottom line, and the chain + drain cards say the rest.
+    state.message = '';
   }
   if (shot === 3) {
     state.view = 'map'; state.roomIndex = 0;

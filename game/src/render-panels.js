@@ -2,7 +2,7 @@
 // the clue desk (shot 2), the progress map (shot 3) and the debrief (shot 4).
 
 import {
-  ROOMS, ITEMS, VALVE_CHOICES, PUMP_PARTS, WATER_PRICES_CM,
+  ROOMS, ITEMS, VALVE_CHOICES, WATER_PRICES_CM,
 } from './room-data.js';
 import { formatClock, roomsOpen } from './game-state.js';
 import { gradeFor } from './puzzle-logic.js';
@@ -28,7 +28,7 @@ function detailOverlay(ctx, spray) {
     ctx.fillStyle = 'rgba(235,255,252,0.8)';
     for (let i = 0; i < 44; i++) {
       const x = 40 + det(i * 29 + 9) * 1200;
-      const y = 618 + det(i * 31 + 3) * 26;
+      const y = 604 + det(i * 31 + 3) * 22;
       ctx.beginPath(); ctx.arc(x, y, 1.3 + det(i + 40) * 2.1, 0, Math.PI * 2); ctx.fill();
     }
     // Warm lamp reflections on the floor water
@@ -368,19 +368,19 @@ export function drawClueDesk(ctx, state) {
     ctx.lineTo(sx + 3.6, sy + (si % 2 ? -2.4 : 2.4));
     ctx.stroke();
   });
-  text(ctx, 'SHELF MARKS, PAINTED ON THE SHELF ENDS', 234, 272, 16, WOOD_D, 'center', '900', SANS);
-  text(ctx, '4 - 1 - 9 - 2', 234, 317.5, 58, 'rgba(120,30,20,0.45)', 'center', '900');
-  text(ctx, '4 - 1 - 9 - 2', 234, 316, 58, RED, 'center', '900');
-  text(ctx, 'CLUE DESK — HIDDEN IN PLAIN SIGHT', 234, 126, 17, PAPER, 'center', '900', SANS);
+  text(ctx, 'SHELF MARKS, PAINTED', 234, 274, 21, WOOD_D, 'center', '900', SANS);
+  text(ctx, '4 - 1 - 9 - 2', 234, 321.5, 64, 'rgba(120,30,20,0.45)', 'center', '900');
+  text(ctx, '4 - 1 - 9 - 2', 234, 320, 64, RED, 'center', '900');
+  text(ctx, 'CLUE DESK — HIDDEN IN PLAIN SIGHT', 234, 125, 19, PAPER, 'center', '900', SANS);
   // Wall clock confirming the code: hands at 4:19, second hand on 2
-  const cx = 566, cy = 216;
-  ctx.fillStyle = PAPER; ctx.beginPath(); ctx.arc(cx, cy, 74, 0, Math.PI * 2); ctx.fill();
-  ctx.strokeStyle = WOOD_D; ctx.lineWidth = 8; ctx.stroke();
+  const cx = 566, cy = 214;
+  ctx.fillStyle = PAPER; ctx.beginPath(); ctx.arc(cx, cy, 80, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = WOOD_D; ctx.lineWidth = 9; ctx.stroke();
   for (let i = 0; i < 12; i++) {
     const a = i * Math.PI / 6;
     ctx.fillStyle = WOOD_D;
     ctx.beginPath();
-    ctx.arc(cx + Math.sin(a) * 60, cy - Math.cos(a) * 60, i % 3 === 0 ? 5 : 3, 0, Math.PI * 2);
+    ctx.arc(cx + Math.sin(a) * 66, cy - Math.cos(a) * 66, i % 3 === 0 ? 5.5 : 3.2, 0, Math.PI * 2);
     ctx.fill();
   }
   const hand = (angle, len, width, color) => {
@@ -389,237 +389,232 @@ export function drawClueDesk(ctx, state) {
     ctx.lineTo(cx + Math.sin(angle) * len, cy - Math.cos(angle) * len); ctx.stroke();
   };
   // v62: quarter numerals so the 4:19 reading is checkable at a glance
-  text(ctx, '12', cx, cy - 48, 17, WOOD_D, 'center', '900', SANS);
-  text(ctx, '3', cx + 50, cy + 1, 17, WOOD_D, 'center', '900', SANS);
-  text(ctx, '6', cx, cy + 50, 17, WOOD_D, 'center', '900', SANS);
-  text(ctx, '9', cx - 50, cy + 1, 17, WOOD_D, 'center', '900', SANS);
-  hand((4 + 19 / 60) * Math.PI / 6, 38, 9, INK);   // hour hand near 4
-  hand(19 * Math.PI / 30, 56, 6, INK);              // minute hand on 19
-  hand(2 * Math.PI / 30, 62, 3, RED);               // second hand on 2
-  ctx.fillStyle = BRASS; ctx.beginPath(); ctx.arc(cx, cy, 8, 0, Math.PI * 2); ctx.fill();
+  text(ctx, '12', cx, cy - 52, 20, WOOD_D, 'center', '900', SANS);
+  text(ctx, '3', cx + 55, cy + 1, 20, WOOD_D, 'center', '900', SANS);
+  text(ctx, '6', cx, cy + 54, 20, WOOD_D, 'center', '900', SANS);
+  text(ctx, '9', cx - 55, cy + 1, 20, WOOD_D, 'center', '900', SANS);
+  hand((4 + 19 / 60) * Math.PI / 6, 42, 10, INK);  // hour hand near 4
+  hand(19 * Math.PI / 30, 62, 7, INK);              // minute hand on 19
+  hand(2 * Math.PI / 30, 68, 3.5, RED);             // second hand on 2
+  ctx.fillStyle = BRASS; ctx.beginPath(); ctx.arc(cx, cy, 9, 0, Math.PI * 2); ctx.fill();
   // Clock glass: diagonal glint + soft wall shadow
   ctx.save();
-  ctx.beginPath(); ctx.arc(cx, cy, 70, 0, Math.PI * 2); ctx.clip();
-  const glass = ctx.createLinearGradient(cx - 70, cy - 70, cx + 30, cy + 70);
+  ctx.beginPath(); ctx.arc(cx, cy, 76, 0, Math.PI * 2); ctx.clip();
+  const glass = ctx.createLinearGradient(cx - 76, cy - 76, cx + 32, cy + 76);
   glass.addColorStop(0, 'rgba(255,255,255,0.34)');
   glass.addColorStop(0.45, 'rgba(255,255,255,0.05)');
   glass.addColorStop(1, 'rgba(255,255,255,0)');
-  ctx.fillStyle = glass; ctx.fillRect(cx - 70, cy - 70, 140, 140);
+  ctx.fillStyle = glass; ctx.fillRect(cx - 76, cy - 76, 152, 152);
   ctx.restore();
   ctx.strokeStyle = 'rgba(90,64,36,0.35)'; ctx.lineWidth = 10;
-  ctx.beginPath(); ctx.arc(cx + 5, cy + 7, 76, Math.PI * 0.15, Math.PI * 0.85); ctx.stroke();
-  text(ctx, 'THE CLOCK AGREES: 4:19', cx, cy + 98, 18, WOOD_D, 'center', '900', SANS);
-  text(ctx, 'one code, seen twice', cx, cy + 122, 16, INK, 'center', '400', SANS);
-  // Desk foreground with the chain-of-clues paper
-  ctx.fillStyle = WOOD_D; rr(ctx, 24, 596, 640, 48, 8); ctx.fill();
-  // Desk front: two drawers with brass pulls, so the foreground reads
-  // as furniture in the room, not an empty band.
+  ctx.beginPath(); ctx.arc(cx + 5, cy + 7, 82, Math.PI * 0.15, Math.PI * 0.85); ctx.stroke();
+  text(ctx, 'CLOCK AGREES 4:19', cx, cy + 108, 23, WOOD_D, 'center', '900', SANS);
+  text(ctx, 'one code, seen twice', cx, cy + 138, 21, WOOD_D, 'center', '900', SANS);
+  // Desk foreground with the chain-of-clues paper. R3 thumbnail pass:
+  // paper, tiles and final-code strip enlarged; sublabels explicit
+  // but still big, small captions removed, slogan/labels kept giant.
+  ctx.fillStyle = WOOD_D; rr(ctx, 16, 592, 656, 34, 8); ctx.fill();
+  ctx.strokeStyle = '#a97a4a'; ctx.lineWidth = 3;
   for (let d = 0; d < 2; d++) {
-    const dx = 52 + d * 312;
-    ctx.strokeStyle = '#a97a4a'; ctx.lineWidth = 3;
-    rr(ctx, dx, 606, 284, 30, 6); ctx.stroke();
+    const dx = 44 + d * 328;
+    rr(ctx, dx, 600, 300, 20, 6); ctx.stroke();
     ctx.strokeStyle = BRASS; ctx.lineWidth = 5; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(dx + 112, 621); ctx.lineTo(dx + 172, 621); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(dx + 120, 610); ctx.lineTo(dx + 180, 610); ctx.stroke();
+    ctx.strokeStyle = '#a97a4a'; ctx.lineWidth = 3;
   }
-  ctx.fillStyle = WOOD; rr(ctx, 24, 584, 640, 22, 8); ctx.fill();
-  ctx.strokeStyle = 'rgba(46,26,12,0.55)'; ctx.lineWidth = 1.8;
-  for (let g = 0; g < 3; g++) {
-    ctx.beginPath();
-    ctx.moveTo(32, 590 + g * 6);
-    ctx.quadraticCurveTo(344, 588 + g * 6 + det(g) * 3, 656, 590 + g * 6);
-    ctx.stroke();
-  }
-  ctx.strokeStyle = 'rgba(255,220,160,0.4)'; ctx.lineWidth = 2.4;
-  ctx.beginPath(); ctx.moveTo(28, 586); ctx.lineTo(660, 586); ctx.stroke();
-  // Pencil + inkwell resting on the desk edge beside the paper
-  ctx.save(); ctx.translate(512, 593); ctx.rotate(-0.06);
-  ctx.fillStyle = '#c23b2e'; rr(ctx, -52, -4, 88, 8, 3); ctx.fill();
-  ctx.fillStyle = '#f3dfae';
-  ctx.beginPath(); ctx.moveTo(36, -4); ctx.lineTo(54, 0); ctx.lineTo(36, 4); ctx.closePath(); ctx.fill();
-  ctx.fillStyle = INK;
-  ctx.beginPath(); ctx.moveTo(47, -1.8); ctx.lineTo(54, 0); ctx.lineTo(47, 1.8); ctx.closePath(); ctx.fill();
-  ctx.fillStyle = '#e8a0a0'; rr(ctx, -60, -4, 9, 8, 2); ctx.fill();
-  ctx.fillStyle = BRASS; ctx.fillRect(-52, -4, 4, 8);
-  ctx.restore();
-  ctx.fillStyle = '#173f3d'; rr(ctx, 612, 574, 30, 20, 5); ctx.fill();
-  ctx.fillStyle = '#0d2a28'; ctx.beginPath(); ctx.ellipse(627, 576, 10, 4, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.strokeStyle = BRASS; ctx.lineWidth = 2.4;
-  ctx.beginPath(); ctx.ellipse(627, 576, 12, 5, 0, 0, Math.PI * 2); ctx.stroke();
   ctx.save();
-  ctx.translate(344, 486); ctx.rotate(-0.012);
+  ctx.translate(344, 490); ctx.rotate(-0.012);
   // Stacked sheets under the chain paper, soft shadow, curled corner
-  ctx.fillStyle = 'rgba(51,36,26,0.30)'; rr(ctx, -300, -76, 616, 172, 8); ctx.fill();
-  ctx.fillStyle = '#e9d9b8'; rr(ctx, -312, -82, 616, 172, 8); ctx.fill();
+  ctx.fillStyle = 'rgba(51,36,26,0.30)'; rr(ctx, -322, -96, 656, 208, 8); ctx.fill();
+  ctx.fillStyle = '#e9d9b8'; rr(ctx, -332, -100, 656, 208, 8); ctx.fill();
   ctx.strokeStyle = 'rgba(154,114,39,0.6)'; ctx.lineWidth = 2; ctx.stroke();
-  const paperGrad = ctx.createLinearGradient(-308, -86, 308, 86);
+  const paperGrad = ctx.createLinearGradient(-328, -104, 328, 104);
   paperGrad.addColorStop(0, '#fffdf4'); paperGrad.addColorStop(1, '#f3e5c8');
-  ctx.fillStyle = paperGrad; rr(ctx, -308, -86, 616, 172, 8); ctx.fill();
+  ctx.fillStyle = paperGrad; rr(ctx, -328, -104, 656, 208, 8); ctx.fill();
   ctx.strokeStyle = BRASS_D; ctx.lineWidth = 3; ctx.stroke();
   ctx.fillStyle = '#e9d9b8';
   ctx.beginPath();
-  ctx.moveTo(308, 52); ctx.lineTo(308, 86); ctx.lineTo(274, 86);
-  ctx.quadraticCurveTo(296, 72, 308, 52);
+  ctx.moveTo(328, 68); ctx.lineTo(328, 104); ctx.lineTo(292, 104);
+  ctx.quadraticCurveTo(314, 88, 328, 68);
   ctx.closePath(); ctx.fill();
   ctx.strokeStyle = 'rgba(154,114,39,0.7)'; ctx.lineWidth = 2; ctx.stroke();
-  text(ctx, 'THE CHAIN OF CLUES', -284, -60, 21, WOOD_D, 'left', '900', SANS);
-  text(ctx, 'five finds, one final code', 284, -60, 16, WOOD_D, 'right', '700', SANS);
-  // v39: the chain as five found-object tiles with arrows, not five
-  // lines of text — each clue is a thing Mara picked up, and the last
-  // three tiles assemble the final code in big digits below.
+  text(ctx, 'THE CHAIN OF CLUES', -304, -80, 27, WOOD_D, 'left', '900', SANS);
+  text(ctx, 'ONE FINAL CODE', 304, -80, 23, RED, 'right', '900', SANS);
+  // Five found-object tiles with arrows: giant digits, big labels,
+  // explicit sublabels. The last three assemble the final code below.
   const tiles = [
-    { top: 'SHELF', big: '4-1-9-2', sub: 'opens Map Vault' },
-    { top: 'CHART', big: '+cm', sub: 'prices choices' },
-    { top: 'FRAME', big: '7', sub: 'first number' },
-    { top: 'GAUGE', big: '3', sub: 'second number' },
-    { top: 'RIVETS', big: '9', sub: 'third number' },
+    { top: 'SHELF', big: '4-1-9-2', sub: 'OPENS VAULT' },
+    { top: 'CHART', big: '+cm', sub: 'PRICES IT' },
+    { top: 'FRAME', big: '7', sub: 'FIRST' },
+    { top: 'GAUGE', big: '3', sub: 'SECOND' },
+    { top: 'RIVETS', big: '9', sub: 'THIRD' },
   ];
   tiles.forEach((tile, i) => {
-    const tx = -284 + i * 118, ty = -38;
+    const tx = -316 + i * 128, ty = -56;
     ctx.fillStyle = i >= 2 ? '#f3dfae' : '#e9d9b8';
-    rr(ctx, tx, ty, 104, 84, 10); ctx.fill();
+    rr(ctx, tx, ty, 120, 108, 10); ctx.fill();
     ctx.strokeStyle = BRASS_D; ctx.lineWidth = 3; ctx.stroke();
-    ctx.fillStyle = TEAL; ctx.beginPath(); ctx.arc(tx + 16, ty + 16, 11, 0, Math.PI * 2); ctx.fill();
-    text(ctx, String(i + 1), tx + 16, ty + 17, 14, '#fff', 'center', '900', SANS);
-    text(ctx, tile.top, tx + 52, ty + 17, 14, WOOD_D, 'center', '900', SANS);
-    text(ctx, tile.big, tx + 52, ty + 46, tile.big.length > 3 ? 24 : 36, RED, 'center', '900', SANS);
-    text(ctx, tile.sub, tx + 52, ty + 70, 12.5, INK, 'center', '700', SANS);
-    // v66: spent finds carry a green check — shelf code and chart have
-    // already done their work; 7, 3, 9 are still live.
+    text(ctx, `${i + 1} ${tile.top}`, tx + 60, ty + 22, 20, WOOD_D, 'center', '900', SANS);
+    text(ctx, tile.big, tx + 60, ty + 60,
+      tile.big.length > 3 ? 32 : tile.big === '+cm' ? 50 : 60,
+      RED, 'center', '900', SANS);
+    text(ctx, tile.sub, tx + 60, ty + 95, 15, WOOD_D, 'center', '900', SANS);
+    // Spent finds carry a green check on the tile's top corner —
+    // shelf code and chart have already done their work; 7, 3, 9
+    // are still live. Corner placement keeps the explicit sublabel
+    // (OPENS VAULT / PRICES IT) clear across the tile's full width.
     if (i < 2) {
       ctx.fillStyle = '#1e8a5a';
-      ctx.beginPath(); ctx.arc(tx + 92, ty + 12, 11, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(tx + 112, ty + 11, 10, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = '#fff'; ctx.lineWidth = 3.5; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
       ctx.beginPath();
-      ctx.moveTo(tx + 86, ty + 12); ctx.lineTo(tx + 90, ty + 17); ctx.lineTo(tx + 99, ty + 6);
+      ctx.moveTo(tx + 106, ty + 11); ctx.lineTo(tx + 110, ty + 16); ctx.lineTo(tx + 118, ty + 5);
       ctx.stroke();
     }
-    if (i < 4) text(ctx, '›', tx + 111, ty + 42, 30, BRASS_D, 'center', '900', SANS);
+    if (i < 4) text(ctx, '\u203a', tx + 124, ty + 54, 28, BRASS_D, 'center', '900', SANS);
   });
-  // v52: detective red string pinned across the five finds, sagging
-  // between brass pins on each tile's top edge — the chain made literal
+  // Detective red string pinned across the five finds, sagging between
+  // brass pins on each tile's top edge — the chain made literal
   // without crossing any label or digit.
   ctx.strokeStyle = RED; ctx.lineWidth = 3.5; ctx.lineCap = 'round';
   ctx.beginPath();
   for (let i = 0; i < 5; i++) {
-    const px = -284 + i * 118 + 52, py = -40;
+    const px = -316 + i * 128 + 60, py = -58;
     if (i === 0) ctx.moveTo(px, py);
-    else ctx.quadraticCurveTo(px - 59, py + 13, px, py);
+    else ctx.quadraticCurveTo(px - 64, py + 14, px, py);
   }
   ctx.stroke();
   for (let i = 0; i < 5; i++) {
-    const px = -284 + i * 118 + 52, py = -40;
+    const px = -316 + i * 128 + 60, py = -58;
     ctx.fillStyle = RED; ctx.beginPath(); ctx.arc(px, py, 7, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = 'rgba(253,246,227,0.9)';
     ctx.beginPath(); ctx.arc(px - 2, py - 2, 2.4, 0, Math.PI * 2); ctx.fill();
   }
-  ctx.fillStyle = '#173f3d'; rr(ctx, -284, 56, 568, 30, 15); ctx.fill();
-  text(ctx, 'FINAL GATE LOCK:  7 - 3 - 9', 0, 72, 20, '#fdf6e3', 'center', '900', SANS);
+  ctx.fillStyle = '#173f3d'; rr(ctx, -316, 62, 632, 36, 18); ctx.fill();
+  text(ctx, 'FINAL GATE LOCK:  7 - 3 - 9', 0, 81, 30, '#fdf6e3', 'center', '900', SANS);
   ctx.restore();
-  // Right: pipe wall with three valve wheels and priced tags
-  ctx.fillStyle = '#9db3ac'; rr(ctx, 688, 104, 568, 452, 10); ctx.fill();
+  // Right: pipe wall with three valve wheels and priced tags —
+  // giant names, time/water prices, one big flavor line per card.
+  // Cards run 120 tall (prices stay 44px) so Ingrid's pump plate
+  // fits as a big two-line strip under them, inside the wall.
+  ctx.fillStyle = '#9db3ac'; rr(ctx, 688, 104, 568, 520, 10); ctx.fill();
   ctx.strokeStyle = '#46585e'; ctx.lineWidth = 5; ctx.stroke();
   ctx.strokeStyle = 'rgba(70,88,94,0.45)'; ctx.lineWidth = 3;
   for (let px = 688 + 142; px < 1256; px += 142) {
-    ctx.beginPath(); ctx.moveTo(px, 108); ctx.lineTo(px, 552); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(px, 108); ctx.lineTo(px, 620); ctx.stroke();
   }
-  for (let py = 104 + 113; py < 556; py += 113) {
+  for (let py = 104 + 130; py < 624; py += 130) {
     ctx.beginPath(); ctx.moveTo(692, py); ctx.lineTo(1252, py); ctx.stroke();
   }
   ctx.fillStyle = '#46585e';
-  for (let rx = 712; rx <= 1232; rx += 104) for (let ry = 128; ry <= 532; ry += 101) {
+  for (let rx = 712; rx <= 1232; rx += 104) for (let ry = 128; ry <= 600; ry += 118) {
     ctx.beginPath(); ctx.arc(rx, ry, 5, 0, Math.PI * 2); ctx.fill();
   }
-  // v42: header on a solid enamel nameplate screwed over the plate seams
+  // Header on a solid enamel nameplate screwed over the plate seams
   // and rivet row, so no pipework crosses the letters.
-  ctx.fillStyle = '#173f3d'; rr(ctx, 772, 112, 400, 40, 8); ctx.fill();
+  ctx.fillStyle = '#173f3d'; rr(ctx, 752, 112, 440, 46, 8); ctx.fill();
   ctx.strokeStyle = BRASS; ctx.lineWidth = 3; ctx.stroke();
   ctx.fillStyle = BRASS;
-  for (const sx of [788, 1156]) { ctx.beginPath(); ctx.arc(sx, 132, 5, 0, Math.PI * 2); ctx.fill(); }
-  text(ctx, 'DRAIN VALVE — PICK 1 OF 3', 972, 133, 24, '#fdf6e3', 'center', '900', SANS);
+  for (const sx of [768, 1176]) { ctx.beginPath(); ctx.arc(sx, 135, 5, 0, Math.PI * 2); ctx.fill(); }
+  text(ctx, 'DRAIN VALVE \u2014 PICK 1 OF 3', 972, 136, 27, '#fdf6e3', 'center', '900', SANS);
+  const flavor = {
+    fast: 'Cheap here. Vault pays.',
+    slow: "Folios live. Minutes don't.",
+    overdrive: 'Free minutes. Water rises.',
+  };
   VALVE_CHOICES.forEach((choice, i) => {
-    const y = 160 + i * 128;
+    const y = 174 + i * 128;
     const chosen = state.valveChoice === choice.id;
-    ctx.strokeStyle = '#6d7a7d'; ctx.lineWidth = 14;
-    ctx.beginPath(); ctx.moveTo(712, y + 52); ctx.lineTo(1232, y + 52); ctx.stroke();
+    ctx.strokeStyle = '#6d7a7d'; ctx.lineWidth = 15;
+    ctx.beginPath(); ctx.moveTo(712, y + 60); ctx.lineTo(1232, y + 60); ctx.stroke();
     // Pipe realism: lit crown, shaded belly, flange rings, rust weep
     ctx.strokeStyle = 'rgba(240,248,250,0.55)'; ctx.lineWidth = 4; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(716, y + 47); ctx.lineTo(1228, y + 47); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(716, y + 55); ctx.lineTo(1228, y + 55); ctx.stroke();
     ctx.strokeStyle = 'rgba(30,42,46,0.5)';
-    ctx.beginPath(); ctx.moveTo(716, y + 58); ctx.lineTo(1228, y + 58); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(716, y + 66); ctx.lineTo(1228, y + 66); ctx.stroke();
     [724, 820].forEach((fx) => {
-      ctx.fillStyle = '#54666c'; rr(ctx, fx - 7, y + 34, 14, 36, 4); ctx.fill();
+      ctx.fillStyle = '#54666c'; rr(ctx, fx - 7, y + 41, 14, 38, 4); ctx.fill();
       ctx.strokeStyle = '#33434a'; ctx.lineWidth = 2.4; ctx.stroke();
       ctx.fillStyle = BRASS;
-      [y + 42, y + 62].forEach((by) => {
+      [y + 50, y + 70].forEach((by) => {
         ctx.beginPath(); ctx.arc(fx, by, 3.2, 0, Math.PI * 2); ctx.fill();
       });
     });
     for (let rI = 0; rI < 5; rI++) {
       const rx = 730 + det(i * 31 + rI * 7) * 90;
-      const len = 22 + det(rI + i) * 40;
-      const rust = ctx.createLinearGradient(0, y + 58, 0, y + 58 + len);
+      const len = 18 + det(rI + i) * 34;
+      const rust = ctx.createLinearGradient(0, y + 67, 0, y + 67 + len);
       rust.addColorStop(0, 'rgba(146,74,32,0.42)'); rust.addColorStop(1, 'rgba(146,74,32,0)');
-      ctx.fillStyle = rust; ctx.fillRect(rx, y + 58, 6, len);
+      ctx.fillStyle = rust; ctx.fillRect(rx, y + 67, 6, len);
     }
-    drawValveWheel(ctx, 772, y + 52, 42);
+    drawValveWheel(ctx, 772, y + 60, 46);
     // price tag hanging from the pipe on a string, punched hole + ring
     ctx.strokeStyle = '#5d3620'; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.moveTo(846, y + 52); ctx.lineTo(848, y + 10); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(1218, y + 52); ctx.lineTo(1216, y + 10); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(846, y + 60); ctx.lineTo(848, y + 10); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(1218, y + 60); ctx.lineTo(1216, y + 10); ctx.stroke();
     ctx.save();
-    ctx.translate(1032, y + 52); ctx.rotate(chosen ? -0.012 : 0.008); ctx.translate(-1032, -(y + 52));
-    ctx.fillStyle = 'rgba(51,36,26,0.3)'; rr(ctx, 838, y + 6, 400, 104, 12); ctx.fill();
-    // v89: price tags as aged paper — gradient, fibre specks, damp
+    ctx.translate(1032, y + 60); ctx.rotate(chosen ? -0.012 : 0.008); ctx.translate(-1032, -(y + 60));
+    ctx.fillStyle = 'rgba(51,36,26,0.3)'; rr(ctx, 838, y + 6, 400, 120, 12); ctx.fill();
+    // Price tags as aged paper — gradient, fibre specks, damp
     // bottom edge wicking up, brass eyelets with shading.
-    const tagGrad = ctx.createLinearGradient(0, y, 0, y + 104);
+    const tagGrad = ctx.createLinearGradient(0, y, 0, y + 120);
     if (chosen) { tagGrad.addColorStop(0, '#e8f6f0'); tagGrad.addColorStop(1, '#bcdcd2'); }
     else { tagGrad.addColorStop(0, '#f9ecc4'); tagGrad.addColorStop(1, '#e3c98d'); }
     ctx.fillStyle = tagGrad;
-    rr(ctx, 832, y, 400, 104, 12); ctx.fill();
+    rr(ctx, 832, y, 400, 120, 12); ctx.fill();
     ctx.save();
-    rr(ctx, 832, y, 400, 104, 12); ctx.clip();
+    rr(ctx, 832, y, 400, 120, 12); ctx.clip();
     ctx.fillStyle = 'rgba(120,90,40,0.16)';
     for (let fI = 0; fI < 46; fI++) {
-      ctx.fillRect(840 + det(i * 101 + fI * 7) * 384, y + 6 + det(fI * 13 + i) * 92, 3.2, 1.3);
+      ctx.fillRect(840 + det(i * 101 + fI * 7) * 384, y + 6 + det(fI * 13 + i) * 104, 3.2, 1.3);
     }
-    const damp = ctx.createLinearGradient(0, y + 78, 0, y + 104);
+    const damp = ctx.createLinearGradient(0, y + 88, 0, y + 120);
     damp.addColorStop(0, 'rgba(23,126,120,0)'); damp.addColorStop(1, 'rgba(23,126,120,0.30)');
-    ctx.fillStyle = damp; ctx.fillRect(832, y + 78, 400, 26);
+    ctx.fillStyle = damp; ctx.fillRect(832, y + 88, 400, 32);
     ctx.restore();
     ctx.strokeStyle = chosen ? TEAL : BRASS_D; ctx.lineWidth = chosen ? 6 : 4;
-    rr(ctx, 832, y, 400, 104, 12); ctx.stroke();
+    rr(ctx, 832, y, 400, 120, 12); ctx.stroke();
     [848, 1216].forEach((ex) => {
-      const eyelet = ctx.createRadialGradient(ex - 2, y + 10, 0.5, ex, y + 12, 8);
+      const eyelet = ctx.createRadialGradient(ex - 2, y + 12, 0.5, ex, y + 14, 8);
       eyelet.addColorStop(0, '#f2d488'); eyelet.addColorStop(0.7, '#c9973f'); eyelet.addColorStop(1, '#7d5a18');
       ctx.fillStyle = eyelet;
-      ctx.beginPath(); ctx.arc(ex, y + 12, 7, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(ex, y + 14, 7, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#4a3410';
-      ctx.beginPath(); ctx.arc(ex, y + 12, 2.8, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(ex, y + 14, 2.8, 0, Math.PI * 2); ctx.fill();
     });
-    text(ctx, choice.name, 866, y + 30, 27, INK, 'left', '900', SANS);
-    text(ctx, choice.price, 1198, y + 30, 32, RED, 'right', '900', SANS);
-    text(ctx, choice.waterNote, 1212, y + 60, 18, TEAL, 'right', '900', SANS);
-    text(ctx, choice.consequence, 852, y + 84, 18, INK, 'left', '400', SANS);
+    text(ctx, choice.name, 856, y + 33, choice.name.length > 11 ? 27 : 35, INK, 'left', '900', SANS);
+    text(ctx, choice.price, 1212, y + 33, 44, RED, 'right', '900', SANS);
+    text(ctx, choice.waterNote, 1212, y + 74, 24, TEAL, 'right', '900', SANS);
+    text(ctx, flavor[choice.id], 856, y + 102, 22, INK, 'left', '700', SANS);
     ctx.restore();
     if (chosen) {
-      ctx.fillStyle = TEAL; rr(ctx, 1096, y - 13, 122, 26, 13); ctx.fill();
-      text(ctx, '✓ CHOSEN', 1157, y, 16, '#ffffff', 'center', '900', SANS);
+      ctx.fillStyle = TEAL; rr(ctx, 1088, y - 15, 140, 30, 15); ctx.fill();
+      text(ctx, '\u2713 CHOSEN', 1158, y, 18, '#ffffff', 'center', '900', SANS);
     }
   });
-  // Pump plate under the valves
-  ctx.fillStyle = '#f3dfae'; rr(ctx, 688, 560, 568, 84, 10); ctx.fill();
-  ctx.strokeStyle = BRASS_D; ctx.lineWidth = 3; ctx.stroke();
-  text(ctx, 'PUMP — INGRID HALVORSEN\'S PLATE', 712, 582, 18, WOOD_D, 'left', '900', SANS);
-  PUMP_PARTS.forEach((p, i) => {
-    text(ctx, `${p.part}: ${p.status}`, 712 + [0, 172, 352][i], 612, 14,
-      i === 2 ? TEAL : RED, 'left', '900', SANS);
-  });
-  // Mantra strip over the water
-  ctx.fillStyle = '#173f3d'; rr(ctx, 130, 648, 1020, 34, 17); ctx.fill();
-  ctx.strokeStyle = BRASS; ctx.lineWidth = 3; ctx.stroke();
-  text(ctx, `EVERY CLUE COSTS WATER · HINT 1 -2:00 +${WATER_PRICES_CM.hint1} cm · HINT 2 -5:00 +${WATER_PRICES_CM.hint2} cm · WRONG CODE -3:00 +${WATER_PRICES_CM.wrongCode} cm`,
-    640, 666, 17, '#fdf6e3', 'center', '900', SANS);
   detailOverlay(ctx, true);
+  // Ingrid's pump plate, back as a big two-line brass strip under
+  // the drain cards: it is the source of gauge 3 (the chain's
+  // second number) and of the wrench / seal-ring work, so it reads
+  // at thumbnail size, not as a caption. Drawn after the overlay
+  // so no spray dot crosses its letters.
+  const plateGrad = ctx.createLinearGradient(0, 558, 0, 618);
+  plateGrad.addColorStop(0, '#f9ecc4'); plateGrad.addColorStop(1, '#e3c98d');
+  ctx.fillStyle = 'rgba(51,36,26,0.3)'; rr(ctx, 710, 562, 536, 60, 10); ctx.fill();
+  ctx.fillStyle = plateGrad; rr(ctx, 704, 558, 536, 60, 10); ctx.fill();
+  ctx.strokeStyle = BRASS_D; ctx.lineWidth = 4; ctx.stroke();
+  ctx.fillStyle = BRASS_D;
+  for (const sx of [720, 1224]) for (const sy of [572, 604]) {
+    ctx.beginPath(); ctx.arc(sx, sy, 4.5, 0, Math.PI * 2); ctx.fill();
+  }
+  text(ctx, "INGRID'S PUMP \u00b7 SEAL WEEPING", 972, 575, 27, WOOD_D, 'center', '900', SANS);
+  text(ctx, 'IMPELLER SCREAMING \u00b7 GAUGE 3', 972, 603, 27, RED, 'center', '900', SANS);
+  // Mantra strip over the water, enlarged into the freed caption
+  // space and drawn last so no reflection stroke crosses its text.
+  ctx.fillStyle = '#173f3d'; rr(ctx, 60, 630, 1160, 52, 26); ctx.fill();
+  ctx.strokeStyle = BRASS; ctx.lineWidth = 3; ctx.stroke();
+  text(ctx, `EVERY CLUE COSTS WATER \u00b7 HINT 1 -2:00 +${WATER_PRICES_CM.hint1} cm \u00b7 HINT 2 -5:00 +${WATER_PRICES_CM.hint2} cm \u00b7 WRONG CODE -3:00 +${WATER_PRICES_CM.wrongCode} cm`,
+    640, 657, 23, '#fdf6e3', 'center', '900', SANS);
 }
 
 export function drawProgressMap(ctx, state) {
