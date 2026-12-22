@@ -246,13 +246,13 @@ export function drawBeam(ctx, x, y, tx, ty, spread, brightness) {
   const len = Math.hypot(tx - x, ty - y);
   ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
   const g = grad(ctx, 0, 0, len, 0, [
-    [0, `rgba(255,224,150,${0.85 * brightness})`],
+    [0, `rgba(255,232,170,${0.95 * brightness})`],
     [0.6, `rgba(255,200,100,${0.45 * brightness})`],
     [1, 'rgba(255,190,90,0)'],
   ]);
   poly(ctx, [[0, -6], [len, -spread], [len, spread], [0, 6]], g);
   poly(ctx, [[0, -2.5], [len, -spread * 0.42], [len, spread * 0.42], [0, 2.5]],
-    `rgba(255,246,210,${0.55 * brightness})`);
+    `rgba(255,252,230,${0.75 * brightness})`);
   ctx.restore();
 }
 
@@ -326,7 +326,7 @@ export function drawKeeper(ctx, x, feetY, hgt, pose, phase, opts = {}) {
     sleeve(12, -68, 24, -80, 28, -94);
     drawKeyIcon(ctx, 28 * u, -99 * u, 11 * u, '#ffd98a');
     const a = phase * 2.6;
-    sleeve(-12, -68, -26, -62, -40 + Math.cos(a) * 4.5, -36 + Math.sin(a) * 4.5);
+    sleeve(-12, -68, -25, -60, -36 + Math.cos(a) * 4.2, -32 + Math.sin(a) * 4.2);
   } else if (pose === 'pour') {
     sleeve(-12, -68, -22, -58, -16, -46);
     sleeve(12, -68, 24, -64, 27, -54);
@@ -349,9 +349,16 @@ export function drawKeeper(ctx, x, feetY, hgt, pose, phase, opts = {}) {
     sleeve(-12, -68, -21, -54, -18, -41);
   }
 
-  // head: face, grey beard, sou'wester hat
+  // head: face, grey beard, sou'wester hat — big, facing the player
   const hy = -84 * u;
-  circle(ctx, 0, hy, 10.5 * u, '#eec39c');
+  circle(ctx, 0, hy, 12 * u, '#eec39c');
+  // sweat drops flying off in panic
+  ctx.fillStyle = 'rgba(190,230,255,0.95)';
+  for (let i = 0; i < 5; i++) {
+    const a = -0.6 - i * 0.55 + Math.sin(phase * 4 + i * 2) * 0.12;
+    const dx = Math.cos(a) * (17 + (i % 2) * 4) * u, dy = hy + Math.sin(a) * 13 * u;
+    ctx.beginPath(); ctx.ellipse(dx, dy, 1.5 * u, 2.4 * u, a + 1.2, 0, Math.PI * 2); ctx.fill();
+  }
   // beard
   ctx.fillStyle = '#cfd6dd';
   ctx.beginPath();
@@ -371,7 +378,7 @@ export function drawKeeper(ctx, x, feetY, hgt, pose, phase, opts = {}) {
   circle(ctx, -6.4 * u, hy + 2.6 * u, 2.6 * u, 'rgba(232,130,110,0.5)');
   circle(ctx, 7.6 * u, hy + 2.6 * u, 2.6 * u, 'rgba(232,130,110,0.45)');
   for (const ex of [-3.8, 4.8]) {
-    circle(ctx, ex * u, hy - 2.4 * u, 2.6 * u, '#ffffff');
+    circle(ctx, ex * u, hy - 2.4 * u, 3.1 * u, '#ffffff');
     circle(ctx, (ex + 1.1) * u, hy - 2.9 * u, 1.3 * u, INK); // eyes locked on the ship
     circle(ctx, (ex + 1.5) * u, hy - 3.4 * u, 0.45 * u, '#ffffff');
   }
@@ -381,7 +388,7 @@ export function drawKeeper(ctx, x, feetY, hgt, pose, phase, opts = {}) {
   ctx.beginPath(); ctx.moveTo(8 * u, hy - 7.6 * u); ctx.lineTo(2.4 * u, hy - 5.2 * u); ctx.stroke();
   // open shouting mouth in the beard
   ctx.fillStyle = '#5d2418';
-  ctx.beginPath(); ctx.ellipse(1.6 * u, hy + 6.8 * u, 2.5 * u, 3.2 * u, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(1.6 * u, hy + 7 * u, 3.1 * u, 4 * u, 0, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = '#e8e2d4';
   ctx.fillRect(-0.4 * u, hy + 4.4 * u, 4 * u, 1.5 * u);
   // sou'wester: dome + wide brim, longer at back
@@ -461,7 +468,7 @@ export const LAYOUT = {
   door: { x: 934, y: 128, w: 322, h: SCENE_BOTTOM - 128 },
   keypad: { x: 1012, y: 420, w: 166, h: 154 },
   chart: { x: 24, y: 98, w: 344, h: 134 },
-  keeper: { x: 618, feet: SCENE_BOTTOM - 4, h: 392 },
+  keeper: { x: 612, feet: SCENE_BOTTOM - 4, h: 428 },
   window: { x: 386, y: 104, w: 528, h: 372 },
 };
 
@@ -534,9 +541,9 @@ function drawWindow(ctx, state, brightness) {
   drawStormSea(ctx, x, y, w, h, phase);
   // beam sweeping out to the ship
   const sweep = Math.sin(phase * 0.55) * 26;
-  drawBeam(ctx, LAYOUT.lens.x + 60, LAYOUT.lens.y - 30, x + w * 0.8, y + h * 0.55 + sweep, 74, Math.min(1, brightness + 0.25));
-  drawRocks(ctx, x + w * 0.68, y + h * 0.88, 165, phase);
-  drawShip(ctx, x + w * 0.78, y + h * 0.64, 205, phase);
+  drawBeam(ctx, LAYOUT.lens.x + 60, LAYOUT.lens.y - 30, x + w * 0.78, y + h * 0.52 + sweep, 96, 1);
+  drawRocks(ctx, x + w * 0.66, y + h * 0.92, 185, phase);
+  drawShip(ctx, x + w * 0.74, y + h * 0.6, 318, phase);
   // lightning fork, flickering with phase
   const boltA = 0.55 + 0.45 * Math.abs(Math.sin(phase * 2.7));
   ctx.strokeStyle = `rgba(235,245,255,${boltA})`; ctx.lineWidth = 3.4; ctx.lineJoin = 'round';
@@ -566,6 +573,28 @@ function drawWindow(ctx, state, brightness) {
       ctx.strokeStyle = 'rgba(200,232,255,0.45)'; ctx.lineWidth = 2.4;
       ctx.beginPath(); ctx.moveTo(dx, dy); ctx.lineTo(dx + 2, dy + 26 + rnd(i) * 30); ctx.stroke();
     }
+  }
+  // a wave smashing the glass: crest silhouette + foam burst
+  ctx.beginPath(); ctx.moveTo(x, y + h);
+  for (let px = 0; px <= w; px += 10) {
+    const wy = y + h - 34 - Math.abs(Math.sin(px / 68 + phase * 1.4)) * 58
+      - Math.sin(px / 23 + phase * 2.2) * 10;
+    ctx.lineTo(x + px, wy);
+  }
+  ctx.lineTo(x + w, y + h); ctx.closePath();
+  ctx.fillStyle = 'rgba(16,74,104,0.88)'; ctx.fill();
+  ctx.strokeStyle = 'rgba(240,252,255,0.95)'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+  ctx.beginPath();
+  for (let px = 0; px <= w; px += 10) {
+    const wy = y + h - 34 - Math.abs(Math.sin(px / 68 + phase * 1.4)) * 58
+      - Math.sin(px / 23 + phase * 2.2) * 10;
+    if (px === 0) ctx.moveTo(x + px, wy); else ctx.lineTo(x + px, wy);
+  }
+  ctx.stroke();
+  for (let i = 0; i < 40; i++) {
+    const sx = x + rnd(i * 23 + 6) * w;
+    const sy = y + h - 40 - Math.abs(Math.sin(phase * 2 + i * 1.1)) * 92 - rnd(i * 5) * 26;
+    circle(ctx, sx, sy, 2.6 + rnd(i * 3) * 5, 'rgba(240,252,255,0.9)');
   }
   // wave spray bursting against the glass bottom
   for (let i = 0; i < 26; i++) {
@@ -676,8 +705,23 @@ function drawLensAssembly(ctx, state, brightness) {
   ctx.beginPath(); ctx.moveTo(gx, gy); ctx.lineTo(gx + Math.cos(na) * 27, gy + Math.sin(na) * 27); ctx.stroke();
   circle(ctx, gx, gy, 4.5, INK);
   text(ctx, 'OIL', gx, gy + 20, 13, '#6e4f1e', 'center', '900');
-  text(ctx, oilText(state.oilLitres), x + 42, gy - 6, 30, '#ffd98a', 'center', '900');
-  text(ctx, 'LEFT', x + 42, gy + 20, 14, '#e8cf9e', 'center', '800');
+  text(ctx, oilText(state.oilLitres), x + 30, gy - 6, 28, '#ffd98a', 'center', '900');
+  text(ctx, 'LEFT', x + 30, gy + 20, 14, '#e8cf9e', 'center', '800');
+  // glass oil tank: amber level visibly dropping with the reserve
+  const tx2 = x + 62, ty2 = y + r + 30, tw2 = 30, th2 = 104;
+  ctx.fillStyle = 'rgba(190,225,240,0.28)'; rr(ctx, tx2, ty2, tw2, th2, 9); ctx.fill();
+  const lvl = Math.max(0, Math.min(1, state.oilLitres / 7.2));
+  ctx.fillStyle = grad(ctx, tx2, ty2 + th2 * (1 - lvl), tx2, ty2 + th2, [[0, '#ffb43a'], [1, '#c46a10']]);
+  rr(ctx, tx2 + 3, ty2 + th2 * (1 - lvl) + 3, tw2 - 6, th2 * lvl - 6, 7); ctx.fill();
+  ctx.fillStyle = 'rgba(255,240,200,0.85)';
+  ctx.beginPath(); ctx.ellipse(tx2 + tw2 / 2, ty2 + th2 * (1 - lvl) + 4, tw2 / 2 - 4, 4, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = BRASS; ctx.lineWidth = 3.5; rr(ctx, tx2, ty2, tw2, th2, 9); ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,243,214,0.8)'; ctx.lineWidth = 2;
+  for (let i = 1; i < 4; i++) {
+    ctx.beginPath(); ctx.moveTo(tx2 + tw2 - 9, ty2 + th2 * i / 4);
+    ctx.lineTo(tx2 + tw2 - 3, ty2 + th2 * i / 4); ctx.stroke();
+  }
+  ctx.fillStyle = BRASS; ctx.fillRect(tx2 + 8, ty2 - 9, tw2 - 16, 10);
   // drive belt from pedestal to the crank wheel
   ctx.strokeStyle = 'rgba(58,42,18,0.85)'; ctx.lineWidth = 6;
   ctx.beginPath(); ctx.moveTo(x + 88, y + 96); ctx.lineTo(x + 262, y + 88); ctx.stroke();

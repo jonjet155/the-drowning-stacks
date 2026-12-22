@@ -118,10 +118,10 @@ export function drawInventory(ctx, state) {
     ctx.lineWidth = selected ? 5 : 2.5; ctx.stroke();
     ctx.save();
     if (!slot.held) ctx.globalAlpha = 0.35;
-    drawItemIcon(ctx, slot.item.id, slot.x + 33, slot.y + slot.h / 2, 40);
+    drawItemIcon(ctx, slot.item.id, slot.x + 31, slot.y + slot.h / 2, 38);
     const words = slot.item.name.split(' ');
     words.forEach((word, i) => {
-      text(ctx, word, slot.x + 70, slot.y + slot.h / 2 + (i - (words.length - 1) / 2) * 25, 19, INK, 'left', '900');
+      text(ctx, word, slot.x + 66, slot.y + slot.h / 2 + (i - (words.length - 1) / 2) * 25, 17.5, INK, 'left', '900');
     });
     ctx.restore();
     if (selected) {
@@ -286,86 +286,66 @@ function drawFloorFurniture(ctx, id, x, y, phase) {
 // ---------- shot 3: tower cutaway progress ----------
 export function drawProgressMap(ctx, state) {
   drawStormSea(ctx, 0, 0, W, SCENE_BOTTOM, state.phase);
-  ctx.fillStyle = 'rgba(6,18,32,0.35)'; ctx.fillRect(0, 0, W, SCENE_BOTTOM);
-  drawHeader(ctx, state, 'SIX FLOORS OF LIGHT', 'THE TOWER CUTAWAY · EVERY FLOOR, EVERY LOCK, COUNTED');
+  ctx.fillStyle = 'rgba(6,18,32,0.3)'; ctx.fillRect(0, 0, W, SCENE_BOTTOM);
+  drawHeader(ctx, state, 'SIX FLOORS OF LIGHT', 'THE TOWER CUTAWAY · EVERY FLOOR A ROOM, EVERY LOCK COUNTED');
 
-  // tower body, tapered, cutaway floors
-  const tx = 44, tw = 344, topY = 206, floorH = 62;
-  const towerH = floorH * 6;
-  // beam + ship + rocks
-  drawBeam(ctx, tx + tw / 2, 152, 520, 300 + Math.sin(state.phase * 0.55) * 20, 58, Math.min(1, lampBrightness(state) + 0.2));
-  drawShip(ctx, 512, 356, 196, state.phase);
-  drawRocks(ctx, 452, 492, 150, state.phase);
-  // lamp room cap
-  ctx.fillStyle = '#20313f'; rr(ctx, tx + 52, 116, tw - 104, 78, 10); ctx.fill();
+  // sea drama on the right: beam, ship, rocks
+  const tx = 36, tw = 668, topY = 204, floorH = 63;
+  drawBeam(ctx, tx + tw / 2, 150, 1050, 292 + Math.sin(state.phase * 0.55) * 20, 72, 1);
+  drawShip(ctx, 1062, 386, 300, state.phase);
+  drawRocks(ctx, 980, 540, 220, state.phase);
+  drawRocks(ctx, 8, SCENE_BOTTOM - 2, 200, state.phase);
+
+  // lamp cap + keeper on the gallery
+  ctx.fillStyle = '#20313f'; rr(ctx, tx + tw / 2 - 104, 112, 208, 82, 12); ctx.fill();
   ctx.strokeStyle = '#7d93a8'; ctx.lineWidth = 3; ctx.stroke();
-  drawLens(ctx, tx + tw / 2, 155, 34, lampBrightness(state), state.phase);
+  drawLens(ctx, tx + tw / 2, 153, 36, lampBrightness(state), state.phase);
   ctx.fillStyle = '#16242f';
-  ctx.beginPath(); ctx.moveTo(tx + 34, 120); ctx.lineTo(tx + tw / 2, 96); ctx.lineTo(tx + tw - 34, 120); ctx.closePath(); ctx.fill();
-  drawRocks(ctx, 16, SCENE_BOTTOM - 2, 200, state.phase);
-  // floors
+  ctx.beginPath(); ctx.moveTo(tx + tw / 2 - 122, 116); ctx.lineTo(tx + tw / 2, 94);
+  ctx.lineTo(tx + tw / 2 + 122, 116); ctx.closePath(); ctx.fill();
+  drawKeeper(ctx, tx + 74, topY + 2, 62, 'crank', state.phase);
+
+  // each floor a wide visual room slice
+  const wallTones = ['#f7e3b0', '#eeddB4', '#e6d3a2', '#dfc896', '#d8bd8a', '#d0b47e'];
   FLOORS.forEach((floor, i) => {
     const fy = topY + i * floorH;
-    const inset = i * 4;
-    ctx.fillStyle = i === 0 ? '#f7e3b0' : ['#e8d9ae', '#dfd0a4', '#d6c69a', '#cdbd90', '#c4b386'][i - 1] || '#e8d9ae';
-    rr(ctx, tx + inset, fy, tw - inset * 2, floorH - 5, 7); ctx.fill();
+    const inset = i * 5;
+    const fx = tx + inset, fw = tw - inset * 2;
+    ctx.fillStyle = 'rgba(0,0,0,0.35)'; rr(ctx, fx + 5, fy + 6, fw, floorH - 6, 9); ctx.fill();
+    ctx.fillStyle = grad(ctx, fx, fy, fx, fy + floorH, [[0, wallTones[i]], [1, '#c9ae76']]);
+    rr(ctx, fx, fy, fw, floorH - 6, 9); ctx.fill();
     ctx.strokeStyle = '#6e4f1e'; ctx.lineWidth = 2.5; ctx.stroke();
-    // red/white tower stripes on the outer walls
+    // tower stripes on outer walls
     ctx.fillStyle = i % 2 ? '#b3311f' : '#fdf6de';
-    ctx.fillRect(tx + inset, fy, 20, floorH - 5);
-    ctx.fillRect(tx + tw - inset - 20, fy, 20, floorH - 5);
-    text(ctx, floor.name, tx + tw / 2 + 26, fy + 18, 18, INK, 'center', '900');
-    drawFloorFurniture(ctx, floor.id, tx + 34, fy + 8, state.phase);
+    ctx.fillRect(fx, fy, 22, floorH - 6);
+    ctx.fillRect(fx + fw - 22, fy, 22, floorH - 6);
+    // room furniture, scaled up
+    ctx.save(); ctx.translate(fx + 36, fy + 4); ctx.scale(1.35, 1.35);
+    drawFloorFurniture(ctx, floor.id, 0, 0, state.phase);
+    ctx.restore();
+    // name + job
+    text(ctx, floor.name, fx + 158, fy + 20, 20, INK, 'left', '900');
+    text(ctx, floor.job, fx + 158, fy + 44, 16, '#6e4f1e', 'left', '700');
+    // lock pips with clear air before the big count
+    floor.locks.forEach((lock, li) => {
+      drawPadlock(ctx, fx + 402 + li * 30, fy + 30, 25, state.solvedLocks.has(lock.id));
+    });
     const solved = floor.locks.filter((l) => state.solvedLocks.has(l.id)).length;
     const found = floor.clues.filter((c) => state.foundClues.has(c.id)).length;
-    // mini lock pips
-    floor.locks.forEach((lock, li) => {
-      const px2 = tx + tw / 2 - 36 + li * 34;
-      drawPadlock(ctx, px2, fy + 44, 24, state.solvedLocks.has(lock.id));
-    });
-    text(ctx, `${solved}/5`, tx + tw - inset - 40, fy + 44, 24, INK, 'center', '900');
+    text(ctx, `${solved}/5`, fx + fw - 58, fy + 22, 28, INK, 'center', '900');
+    text(ctx, `${found}/4 clues`, fx + fw - 58, fy + 46, 14, '#6e4f1e', 'center', '800');
   });
-  // keeper tiny in the lamp room floor, cranking
-  drawKeeper(ctx, tx + 58, topY + 2, 58, 'crank', state.phase);
-  // spiral stair hint down the tower
-  ctx.strokeStyle = 'rgba(32,49,63,0.75)'; ctx.lineWidth = 4; ctx.setLineDash([7, 6]);
-  ctx.beginPath();
-  for (let i = 0; i <= 40; i++) {
-    const t = i / 40;
-    const sx = tx + tw - 52 - Math.abs(Math.sin(t * Math.PI * 5)) * 26;
-    const sy = topY + 30 + t * (towerH - 50);
-    if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
-  }
-  ctx.stroke(); ctx.setLineDash([]);
 
-  // right panel: honest totals + oil arithmetic
-  const px = 628, py = 112, pw = 618, ph = 484;
-  ctx.fillStyle = 'rgba(8,26,40,0.92)'; rr(ctx, px, py, pw, ph, 18); ctx.fill();
+  // floating arithmetic card over the sea (no table)
+  const px = 736, py = 112, pw = 510, ph = 148;
+  ctx.fillStyle = 'rgba(8,26,40,0.94)'; rr(ctx, px, py, pw, ph, 18); ctx.fill();
   ctx.strokeStyle = AMBER; ctx.lineWidth = 3.5; ctx.stroke();
-  const solvedTotal = state.solvedLocks.size;
-  const foundTotal = state.foundClues.size;
-  text(ctx, `${FLOORS.length} FLOORS × 5 LOCKS × 4 CLUES`, px + pw / 2, py + 36, 28, '#ffd98a', 'center', '900');
-  text(ctx, `LOCKS OPEN ${solvedTotal}/${LOCK_COUNT} · CLUES FOUND ${foundTotal}/${CLUE_COUNT} · DOOR 2 OF 3 OPEN`,
-    px + pw / 2, py + 72, 19, '#ffffff', 'center', '900');
-  FLOORS.forEach((floor, i) => {
-    const ry = py + 98 + i * 46;
-    const solved = floor.locks.filter((l) => state.solvedLocks.has(l.id)).length;
-    const found = floor.clues.filter((c) => state.foundClues.has(c.id)).length;
-    ctx.fillStyle = i === 0 ? 'rgba(255,180,58,0.2)' : 'rgba(255,255,255,0.06)';
-    rr(ctx, px + 24, ry, pw - 48, 40, 9); ctx.fill();
-    text(ctx, floor.name, px + 36, ry + 21, 18, '#ffffff', 'left', '900');
-    floor.locks.forEach((lock, li) => {
-      drawPadlock(ctx, px + 272 + li * 30, ry + 20, 20, state.solvedLocks.has(lock.id));
-    });
-    text(ctx, `${solved}/5 · ${found}/4`, px + pw - 36, ry + 21, 22, '#ffd98a', 'right', '900');
-  });
-  // oil arithmetic that closes
-  const ay = py + 386;
-  ctx.fillStyle = 'rgba(255,180,58,0.16)'; rr(ctx, px + 24, ay, pw - 48, 76, 12); ctx.fill();
-  ctx.strokeStyle = AMBER; ctx.lineWidth = 2.5; ctx.stroke();
+  text(ctx, `${FLOORS.length} FLOORS × 5 LOCKS × 4 CLUES`, px + pw / 2, py + 34, 29, '#ffd98a', 'center', '900');
+  text(ctx, `LOCKS ${state.solvedLocks.size}/${LOCK_COUNT} · CLUES ${state.foundClues.size}/${CLUE_COUNT} · 9 BYPASSED IN STORM`,
+    px + pw / 2, py + 68, 19, '#ffffff', 'center', '900');
   text(ctx, `OIL ${OIL_START_L.toFixed(1)} − HINTS ${state.oilBreakdown.hints.toFixed(1)} − WRONG ${state.oilBreakdown.wrongCodes.toFixed(1)} = ${oilText(state.oilLitres)} LEFT`,
-    px + pw / 2, ay + 27, 23, '#ffffff', 'center', '900');
-  text(ctx, 'ONE LOCK LEFT: THE CODE LOCK, 7381', px + pw / 2, ay + 57, 20, '#ffd98a', 'center', '900');
+    px + pw / 2, py + 100, 21.5, '#ffffff', 'center', '900');
+  text(ctx, 'ONE LOCK TO GO: THE CODE LOCK, 7381', px + pw / 2, py + 128, 19, '#ffd98a', 'center', '900');
 }
 
 // ---------- shot 4: debrief ----------
@@ -425,7 +405,7 @@ export function drawDebrief(ctx, state) {
   ctx.beginPath(); ctx.moveTo(px + 32, billY + 188); ctx.lineTo(px + pw - 32, billY + 188); ctx.stroke();
   text(ctx, 'OIL LEFT IN THE LAMP', px + 32, billY + 214, 22, '#ffffff', 'left', '900');
   text(ctx, oilText(state.oilLitres), px + pw - 32, billY + 216, 36, '#ffd98a', 'right', '900');
-  text(ctx, `PAID FOR LIGHT: ${oilText(state.oilPaid)} · LOCKS ${state.solvedLocks.size}/${LOCK_COUNT} · CLUES ${state.foundClues.size}/${CLUE_COUNT}`,
+  text(ctx, `PAID ${oilText(state.oilPaid)} · LOCKS ${state.solvedLocks.size}/${LOCK_COUNT} · 9 BYPASSED · CLUES ${state.foundClues.size}/${CLUE_COUNT}`,
     px + pw / 2, billY + 250, 18, '#bcd6e8', 'center', '800');
   text(ctx, 'Key, wick, matches, logbook, telescope — all used.',
     px + pw / 2, billY + 276, 18, '#ffffff', 'center', '700');
