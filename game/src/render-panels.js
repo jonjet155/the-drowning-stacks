@@ -161,6 +161,12 @@ export function drawInventory(ctx, state) {
     ctx.fillStyle = selected ? '#f3dfae' : owned ? PAPER : 'rgba(253,246,227,0.16)';
     rr(ctx, slot.x, slot.y, slot.w, slot.h, 10); ctx.fill();
     if (selected) { ctx.strokeStyle = RED; ctx.lineWidth = 4; ctx.stroke(); }
+    // v64: name the selection — the red outline alone never said why
+    // this item is lit in each shot.
+    if (selected) {
+      ctx.fillStyle = RED; rr(ctx, slot.x + slot.w - 74, slot.y - 15, 74, 22, 11); ctx.fill();
+      text(ctx, 'IN HAND', slot.x + slot.w - 37, slot.y - 4, 13, '#fff7e8', 'center', '900', SANS);
+    }
     if (owned) {
       drawItemIcon(ctx, slot.item.icon, slot.x + 34, slot.y + 31, 24);
       const words = slot.item.label.split(' ');
